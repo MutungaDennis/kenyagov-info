@@ -8,22 +8,56 @@ import { recordPageVote } from "./actions";
 const SITE_URL = "https://www.citizenguide.ke";
 
 function PageHelpLinks({ pathname }: { pathname: string }) {
-  const shareText = encodeURIComponent(`${SITE_URL}${pathname}`);
+  const [copied, setCopied] = useState(false);
+  const pageUrl = `${SITE_URL}${pathname}`;
+  const shareText = encodeURIComponent(pageUrl);
+  const shareTitle = encodeURIComponent("CitizenGuide.KE");
+  const platforms = [
+    { label: "WhatsApp", href: `https://wa.me/?text=${shareText}` },
+    { label: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${shareText}` },
+    { label: "X", href: `https://twitter.com/intent/tweet?url=${shareText}&text=${shareTitle}` },
+    { label: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?url=${shareText}` },
+    { label: "Telegram", href: `https://t.me/share/url?url=${shareText}&text=${shareTitle}` },
+    { label: "Reddit", href: `https://www.reddit.com/submit?url=${shareText}&title=${shareTitle}` },
+    { label: "Pinterest", href: `https://www.pinterest.com/pin/create/button/?url=${shareText}&description=${shareTitle}` },
+    { label: "Bluesky", href: `https://bsky.app/intent/compose?text=${encodeURIComponent(`CitizenGuide.KE ${pageUrl}`)}` },
+    { label: "Email", href: `mailto:?subject=${shareTitle}&body=${shareText}` },
+  ];
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(pageUrl);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+
   return (
-    <ul className="govuk-list govuk-body-s govuk-!-margin-top-2">
-      <li>
-        <a
-          className="govuk-link"
-          href={`https://wa.me/?text=${shareText}`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Share this page on WhatsApp
-          <ExternalLinkIcon />
-          <span className="govuk-visually-hidden"> (opens in a new tab)</span>
-        </a>
-      </li>
-    </ul>
+    <section className="page-share" aria-labelledby="page-share-heading">
+      <h3 className="govuk-heading-s" id="page-share-heading">Share this page</h3>
+      <ul className="govuk-list page-share__links">
+        {platforms.map(({ label, href }) => (
+          <li key={label}>
+            <a className="govuk-link" href={href} target={href.startsWith("mailto:") ? undefined : "_blank"} rel={href.startsWith("mailto:") ? undefined : "noopener noreferrer"}>
+              {label}{href.startsWith("mailto:") ? null : <><ExternalLinkIcon /><span className="govuk-visually-hidden"> (opens in a new tab)</span></>}
+            </a>
+          </li>
+        ))}
+        <li>
+          <button className="govuk-link page-share__copy" type="button" onClick={copyLink} aria-live="polite">
+            {copied ? "Link copied" : "Copy link"}
+          </button>
+        </li>
+      </ul>
+      <style jsx>{`
+        .page-share { margin-top: 1rem; }
+        .page-share__links { align-items: center; display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-bottom: 0; }
+        .page-share__copy { background: none; border: 0; cursor: pointer; font-size: inherit; padding: 0; text-decoration: underline; }
+        .page-share__copy:focus-visible { outline: 3px solid #ffdd00; outline-offset: 2px; }
+      `}</style>
+    </section>
   );
 }
 
