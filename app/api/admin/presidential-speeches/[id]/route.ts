@@ -97,11 +97,25 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     return NextResponse.json({ error: "No changes were provided." }, { status: 400 });
   }
 
-  const { error } = await auth.supabase
+  const { data: updated, error } = await auth.supabase
     .from("presidential_speeches")
     .update(update)
-    .eq("id", id);
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
 
-  if (error) return NextResponse.json({ error: "Could not save this presidential publication." }, { status: 400 });
-  return NextResponse.json({ id }, { headers: { "Cache-Control": "no-store" } });
+  if (error) {
+    console.error("[admin/presidential-speeches] Save failed:", error.message);
+    return NextResponse.json(
+      { error: `Could not save this presidential publication: ${error.message}` },
+      { status: 400 },
+    );
+  }
+  if (!updated) {
+    return NextResponse.json(
+      { error: "No publication was updated. It may have been removed or your admin access may not permit editing it." },
+      { status: 404 },
+    );
+  }
+  return NextResponse.json({ id: updated.id }, { headers: { "Cache-Control": "no-store" } });
 }
