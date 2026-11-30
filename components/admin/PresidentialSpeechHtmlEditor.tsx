@@ -124,6 +124,10 @@ export default function PresidentialSpeechHtmlEditor({ initialHtml, onChange }: 
     const range = current.getRangeAt(0).cloneRange();
     setSelection(range);
     updateSpeechSelectionHighlight(range.collapsed ? null : range);
+    if (!range.collapsed) {
+      setQuery(range.toString().trim());
+      setSearchOffset(0);
+    }
     setActiveLink(null);
   };
 
@@ -145,13 +149,18 @@ export default function PresidentialSpeechHtmlEditor({ initialHtml, onChange }: 
       setStatus("Select the words to link in the publication text first.");
       return;
     }
+    editor.focus();
+    const current = window.getSelection();
+    current?.removeAllRanges();
+    current?.addRange(selection);
+
+    const range = selection.cloneRange();
     const anchor = document.createElement("a");
     anchor.setAttribute("href", href);
     anchor.setAttribute("class", "govuk-link");
-    anchor.append(selection.extractContents());
-    selection.insertNode(anchor);
-    const current = window.getSelection();
-    current?.removeAllRanges();
+    anchor.append(range.extractContents());
+    range.insertNode(anchor);
+    window.getSelection()?.removeAllRanges();
     updateSpeechSelectionHighlight(null);
     emitChange();
     setSelection(null);
@@ -270,7 +279,7 @@ export default function PresidentialSpeechHtmlEditor({ initialHtml, onChange }: 
             <ul className="govuk-list govuk-list--spaced" aria-label="Internal record search results">
               {data.data.map((result) => (
                 <li key={`${result.type}-${result.id}`}>
-                  <button type="button" className="govuk-button govuk-button--secondary" onClick={() => setLink(result.href)}>{result.name}{result.detail ? ` — ${result.detail}` : ""}</button>
+                  <button type="button" className="govuk-button govuk-button--secondary" onMouseDown={(event) => event.preventDefault()} onClick={() => setLink(result.href)}>{result.name}{result.detail ? ` — ${result.detail}` : ""}</button>
                 </li>
               ))}
               {data.data.length === 0 && <li>No matching internal records.</li>}
@@ -298,6 +307,9 @@ export default function PresidentialSpeechHtmlEditor({ initialHtml, onChange }: 
         </div>
       )}
       <p className="govuk-hint" role="status" aria-live="polite">{status}</p>
+      <style jsx global>{`
+        ::highlight(speech-link-selection) { background-color: #ffdd00; color: #0b0c0c; }
+      `}</style>
       <style jsx>{`
         .speech-html-editor { min-height: 20rem; max-height: 48rem; overflow: auto; padding: 1rem; border: 2px solid #505a5f; background: #fff; }
         .speech-html-editor:focus { outline: 3px solid #ffdd00; outline-offset: 0; }

@@ -76,6 +76,8 @@ type Leader = {
   profile_visibility?: Record<string, boolean> | null;
   is_active: boolean;
   status: string;
+  created_at?: string | null;
+  updated_at?: string | null;
   leader_roles: LeaderRole[] | null;
 };
 
@@ -138,7 +140,7 @@ export default function PersonProfileClient({
               `
               id, slug, first_name, other_names, surname, full_name, title,
               category, bio, current_organization, current_constituency,
-              current_county, current_party, is_active, status,
+              current_county, current_party, is_active, status, created_at, updated_at,
               leader_roles (
                 id, title, organization, institution_id, constituency, county, ward, party,
                 term_start_date, term_end_date, status, official_email,
@@ -169,6 +171,7 @@ export default function PersonProfileClient({
             id, slug, first_name, other_names, surname, gender, education_level,
             seat_type, nomination_category, assembly_role, status, term_start_date, term_end_date,
             official_email, ward_office_location, committees, bio, image_url, phone, social_media,
+            created_at, updated_at,
             counties (name),
             wards (name),
             political_parties (name, abbreviation)
@@ -206,6 +209,8 @@ export default function PersonProfileClient({
             image_url: mcaData.image_url || null,
             official_website: null,
             social_media: mcaData.social_media || null,
+            created_at: mcaData.created_at || null,
+            updated_at: mcaData.updated_at || null,
             contact_email: mcaData.official_email || null,
             phone: mcaData.phone || null,
             category: "Member of County Assembly",
@@ -401,10 +406,11 @@ export default function PersonProfileClient({
   const hasExtraDetails = isVisible("key_details") && Boolean(
     (isVisible("party") && party) || showConstituency || showCounty || showWard || person.level || person.sub_category
   );
-  const hasContact = isVisible("contact") && Boolean(
-    person.contact_email || person.phone || person.official_website ||
-      primaryRole?.official_email || primaryRole?.office_location ||
-      (isVisible("social_media") && socialLinks.length > 0),
+  const hasContact = Boolean(
+    (isVisible("contact") && (
+      person.contact_email || person.phone || person.official_website ||
+      primaryRole?.official_email || primaryRole?.office_location
+    )) || socialLinks.length > 0,
   );
 
   const contentsItems: { href: string; text: string }[] = [];
@@ -480,6 +486,13 @@ export default function PersonProfileClient({
               <h1 className="govuk-heading-xl govuk-!-margin-bottom-2">
                 {publicName}
               </h1>
+              {(person.created_at || person.updated_at) && (
+                <p className="govuk-body-s govuk-!-color-grey govuk-!-margin-bottom-4">
+                  {person.created_at ? `Profile created ${formatDate(person.created_at)}` : null}
+                  {person.created_at && person.updated_at ? " · " : null}
+                  {person.updated_at ? `Last updated ${formatDate(person.updated_at)}` : null}
+                </p>
+              )}
 
               <p className="govuk-body-l govuk-!-font-weight-bold govuk-!-margin-bottom-1">
                 {primary.isCurrent ? (
@@ -813,7 +826,7 @@ export default function PersonProfileClient({
                         </dd>
                       </div>
                     )}
-                    {isVisible("social_media") && socialLinks.map((link) => (
+                    {socialLinks.map((link) => (
                       <div
                         className="govuk-summary-list__row"
                         key={`${link.platform}-${link.url}`}

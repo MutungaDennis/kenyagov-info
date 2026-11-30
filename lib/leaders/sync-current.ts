@@ -19,8 +19,13 @@ export async function syncLeaderSnapshotFromActiveRoles(
     )
     .eq("leader_id", leaderId);
 
-  if (error || !roles?.length) {
-    // No roles: leave snapshot as-is (admin may clear later)
+  if (error) return;
+  if (!roles?.length) {
+    // No roles: leave the snapshot as-is (admin may clear later), but record the profile edit.
+    await supabase
+      .from("leaders")
+      .update({ updated_at: new Date().toISOString() })
+      .eq("id", leaderId);
     return;
   }
 
@@ -37,6 +42,7 @@ export async function syncLeaderSnapshotFromActiveRoles(
       current_county: role.county || null,
       current_organization: role.organization || null,
       level: role.level || null,
+      updated_at: new Date().toISOString(),
     })
     .eq("id", leaderId);
 }
