@@ -32,6 +32,8 @@ export default async function KenyaGazettePage() {
       notice_count:gazette_notices(count)
     `)
     .order("date", { ascending: false })
+    .order("issue_number", { ascending: false })
+    .order("id", { ascending: false })
     .limit(8);
 
   return (
