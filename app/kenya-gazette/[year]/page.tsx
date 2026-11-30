@@ -46,7 +46,7 @@ export default async function GazetteYearPage({
 
   if (
     Number.isNaN(year) ||
-    year < 1986 ||
+    year < 1899 ||
     year > currentYear
   ) {
     notFound();
@@ -174,7 +174,7 @@ export default async function GazetteYearPage({
             value
           ) =>
             value >=
-              1986 &&
+              1899 &&
             value <=
               currentYear
         )
