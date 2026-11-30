@@ -1584,6 +1584,11 @@ iframe {
   padding: 0;
   border-bottom: 1px solid #b1b4b6;
 }
+
+::highlight(speech-link-selection) {
+  background-color: #ffdd00;
+  color: #0b0c0c;
+}
 .app-popular-services__link {
   display: flex;
   align-items: center;

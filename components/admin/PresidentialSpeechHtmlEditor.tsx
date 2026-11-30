@@ -124,6 +124,10 @@ export default function PresidentialSpeechHtmlEditor({ initialHtml, onChange }: 
     const range = current.getRangeAt(0).cloneRange();
     setSelection(range);
     updateSpeechSelectionHighlight(range.collapsed ? null : range);
+    if (!range.collapsed) {
+      setQuery(range.toString().trim());
+      setSearchOffset(0);
+    }
     setActiveLink(null);
   };
 
@@ -145,13 +149,18 @@ export default function PresidentialSpeechHtmlEditor({ initialHtml, onChange }: 
       setStatus("Select the words to link in the publication text first.");
       return;
     }
+    editor.focus();
+    const current = window.getSelection();
+    current?.removeAllRanges();
+    current?.addRange(selection);
+
+    const range = selection.cloneRange();
     const anchor = document.createElement("a");
     anchor.setAttribute("href", href);
     anchor.setAttribute("class", "govuk-link");
-    anchor.append(selection.extractContents());
-    selection.insertNode(anchor);
-    const current = window.getSelection();
-    current?.removeAllRanges();
+    anchor.append(range.extractContents());
+    range.insertNode(anchor);
+    window.getSelection()?.removeAllRanges();
     updateSpeechSelectionHighlight(null);
     emitChange();
     setSelection(null);

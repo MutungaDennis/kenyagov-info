@@ -76,6 +76,8 @@ type Leader = {
   profile_visibility?: Record<string, boolean> | null;
   is_active: boolean;
   status: string;
+  created_at?: string | null;
+  updated_at?: string | null;
   leader_roles: LeaderRole[] | null;
 };
 
@@ -138,7 +140,7 @@ export default function PersonProfileClient({
               `
               id, slug, first_name, other_names, surname, full_name, title,
               category, bio, current_organization, current_constituency,
-              current_county, current_party, is_active, status,
+              current_county, current_party, is_active, status, created_at, updated_at,
               leader_roles (
                 id, title, organization, institution_id, constituency, county, ward, party,
                 term_start_date, term_end_date, status, official_email,
@@ -480,6 +482,13 @@ export default function PersonProfileClient({
               <h1 className="govuk-heading-xl govuk-!-margin-bottom-2">
                 {publicName}
               </h1>
+              {(person.created_at || person.updated_at) && (
+                <p className="govuk-body-s govuk-!-color-grey govuk-!-margin-bottom-4">
+                  {person.created_at ? `Profile created ${formatDate(person.created_at)}` : null}
+                  {person.created_at && person.updated_at ? " · " : null}
+                  {person.updated_at ? `Last updated ${formatDate(person.updated_at)}` : null}
+                </p>
+              )}
 
               <p className="govuk-body-l govuk-!-font-weight-bold govuk-!-margin-bottom-1">
                 {primary.isCurrent ? (

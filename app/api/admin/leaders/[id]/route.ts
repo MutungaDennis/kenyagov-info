@@ -419,6 +419,7 @@ export async function PATCH(request: NextRequest, context: Ctx) {
   }
 
   delete (patch as { full_name?: unknown }).full_name;
+  patch.updated_at = new Date().toISOString();
 
   // Dual-write academics only if we also try academic_qualifications
   if (patch.academic_qualifications != null && !("education" in patch)) {
