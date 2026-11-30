@@ -93,6 +93,7 @@ export default function PresidentialSpeechHtmlEditor({ initialHtml, onChange }: 
   const [searchOffset, setSearchOffset] = useState(0);
   const [destinationType, setDestinationType] = useState<"internal" | "external">("internal");
   const [externalUrl, setExternalUrl] = useState("");
+  const [internalUrl, setInternalUrl] = useState("");
   const [selection, setSelection] = useState<Range | null>(null);
   const [activeLink, setActiveLink] = useState<number | null>(null);
   const [status, setStatus] = useState("");
@@ -167,14 +168,31 @@ export default function PresidentialSpeechHtmlEditor({ initialHtml, onChange }: 
     }
   };
 
+  const applyInternalPath = () => {
+    const path = internalUrl.trim();
+    if (!path.startsWith("/") || path.startsWith("//") || /[\u0000-\u001f\s]/.test(path)) {
+      setStatus("Enter an internal path beginning with /, such as /government/institutions/example.");
+      return;
+    }
+    try {
+      const parsed = new URL(path, window.location.origin);
+      if (parsed.origin !== window.location.origin) throw new Error("Internal path required");
+      setLink(`${parsed.pathname}${parsed.search}${parsed.hash}`);
+    } catch {
+      setStatus("Enter a valid site-relative internal path beginning with /.");
+    }
+  };
+
   const focusLink = (index: number) => {
     const anchor = editorRef.current?.querySelectorAll("a[href]")[index];
     if (!anchor) return;
     setActiveLink(index);
     setSelection(null);
     updateSpeechSelectionHighlight(null);
-    setExternalUrl(anchor.getAttribute("href")?.startsWith("https://") ? anchor.getAttribute("href") || "" : "");
-    setDestinationType(anchor.getAttribute("href")?.startsWith("https://") ? "external" : "internal");
+    const href = anchor.getAttribute("href") || "";
+    setExternalUrl(href.startsWith("https://") ? href : "");
+    setInternalUrl(href.startsWith("/") && !href.startsWith("//") ? href : "");
+    setDestinationType(href.startsWith("https://") ? "external" : "internal");
     anchor.scrollIntoView({ block: "center", behavior: "smooth" });
     setStatus(`Selected “${anchor.textContent?.trim() || "linked text"}”. Choose a new destination or remove the link.`);
   };
@@ -265,6 +283,12 @@ export default function PresidentialSpeechHtmlEditor({ initialHtml, onChange }: 
               <button type="button" className="govuk-button govuk-button--secondary" disabled={!(data.hasNextPage ?? (searchOffset + (data.limit ?? 8) < (data.total ?? 0))) || isLoading} onClick={() => setSearchOffset((offset) => offset + (data.limit ?? 8))}>Next results</button>
             </div>
           )}
+          <div className="govuk-form-group govuk-!-margin-top-6">
+            <label className="govuk-label" htmlFor="speech-internal-path">Or enter an internal page path</label>
+            <p className="govuk-hint" id="speech-internal-path-hint">Use any page on this site, even if it is not in search results. Enter a path beginning with /.</p>
+            <input className="govuk-input" id="speech-internal-path" type="text" value={internalUrl} onChange={(event) => setInternalUrl(event.target.value)} placeholder="/government/institutions/example" aria-describedby="speech-internal-path-hint" />
+            <button type="button" className="govuk-button govuk-!-margin-top-2" onClick={applyInternalPath}>{activeLink !== null ? "Update internal destination" : "Add internal link"}</button>
+          </div>
         </div>
       ) : (
         <div className="govuk-form-group">
