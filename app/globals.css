@@ -31,7 +31,11 @@
   margin-bottom: 0;
 }
 
-.biography-link-editor__textarea::selection {
+.biography-link-editor__textarea::selection,
+.speech-html-editor::selection,
+.speech-html-editor *::selection,
+.tiptap-content::selection,
+.tiptap-content *::selection {
   color: #0b0c0c;
   background: #ffdd00;
 }

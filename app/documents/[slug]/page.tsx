@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import LinkedBiography from "@/components/site/LinkedBiography";
 
 import {
   DocumentContents,
@@ -61,7 +62,7 @@ export default async function DocumentPage({
             </span>
             <h1 className="govuk-heading-xl">{document.title}</h1>
             {document.summary && (
-              <p className="govuk-body-l">{document.summary}</p>
+              <LinkedBiography text={document.summary} className="govuk-body-l" />
             )}
 
             <dl className="govuk-summary-list govuk-!-margin-bottom-6">
@@ -103,7 +104,7 @@ export default async function DocumentPage({
             {document.description && (
               <>
                 <h2 className="govuk-heading-l">Overview</h2>
-                <p className="govuk-body">{document.description}</p>
+                <LinkedBiography text={document.description} className="govuk-body" />
               </>
             )}
 

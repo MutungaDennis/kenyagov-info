@@ -61,6 +61,10 @@ function getBiographyLinks(value: string) {
 type Props = {
   value: string;
   onChange: (value: string) => void;
+  fieldId?: string;
+  fieldName?: string;
+  label?: string;
+  rows?: number;
 };
 
 type TextSelection = {
@@ -130,8 +134,16 @@ async function fetchBiographyLinkSearch(url: string): Promise<BiographyLinkSearc
   };
 }
 
-export default function BiographyLinkEditor({ value, onChange }: Props) {
+export default function BiographyLinkEditor({
+  value,
+  onChange,
+  fieldId = "bio",
+  fieldName,
+  label = "Biography",
+  rows = 8,
+}: Props) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const contentLabel = label.toLowerCase();
   const [linkType, setLinkType] = useState<"internal" | "external">("internal");
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedQuery] = useDebounce(searchQuery.trim(), 250);
@@ -201,7 +213,7 @@ export default function BiographyLinkEditor({ value, onChange }: Props) {
   const applyLink = (href: string) => {
     const selectedText = selection.text;
     if (!selectedText.trim() || selection.start === selection.end) {
-      setStatus("Highlight the words you want to link in the biography first.");
+      setStatus(`Highlight the words you want to link in the ${contentLabel} first.`);
       return;
     }
 
@@ -277,17 +289,18 @@ export default function BiographyLinkEditor({ value, onChange }: Props) {
 
   return (
     <div className="govuk-form-group">
-      <label className="govuk-label" htmlFor="bio">
-        Biography
+      <label className="govuk-label" htmlFor={fieldId}>
+        {label}
       </label>
-      <p id="bio-link-help" className="govuk-hint">
-        Highlight a phrase, then choose where it should link. Internal record pages are selected by default.
+      <p id={`${fieldId}-link-help`} className="govuk-hint">
+        Highlight text, then choose an internal record or an external website as its destination.
       </p>
       <textarea
         ref={textareaRef}
-        id="bio"
+        id={fieldId}
+        name={fieldName}
         className="govuk-textarea biography-link-editor__textarea"
-        rows={8}
+        rows={rows}
         value={value}
         onSelect={(event) => captureSelection(event.currentTarget)}
         onKeyUp={(event) => captureSelection(event.currentTarget)}
@@ -301,12 +314,12 @@ export default function BiographyLinkEditor({ value, onChange }: Props) {
           });
           setStatus("");
         }}
-        aria-describedby="bio-link-help"
+        aria-describedby={`${fieldId}-link-help`}
       />
 
       {biographyLinks.length > 0 && (
-        <section className="govuk-inset-text govuk-!-margin-top-4" aria-labelledby="bio-existing-links-heading">
-          <h3 className="govuk-heading-s" id="bio-existing-links-heading">Links in this biography</h3>
+          <section className="govuk-inset-text govuk-!-margin-top-4" aria-labelledby={`${fieldId}-existing-links-heading`}>
+            <h3 className="govuk-heading-s" id={`${fieldId}-existing-links-heading`}>Links in this {contentLabel}</h3>
           <ul className="govuk-list govuk-list--spaced">
             {biographyLinks.map((link) => (
               <li key={`${link.start}-${link.href}`}>
@@ -331,7 +344,7 @@ export default function BiographyLinkEditor({ value, onChange }: Props) {
         <p className="govuk-body govuk-!-margin-bottom-0">
           {selection.text.trim()
             ? `“${selection.text}”`
-            : "Highlight a phrase in the biography above to choose link text."}
+            : `Highlight a phrase in the ${contentLabel} above to choose link text.`}
         </p>
       </div>
 
@@ -343,28 +356,28 @@ export default function BiographyLinkEditor({ value, onChange }: Props) {
           <div className="govuk-radios__item">
             <input
               className="govuk-radios__input"
-              id="bio-link-internal"
-              name="bio-link-type"
+              id={`${fieldId}-link-internal`}
+              name={`${fieldId}-link-type`}
               type="radio"
               value="internal"
               checked={linkType === "internal"}
               onChange={() => setLinkType("internal")}
             />
-            <label className="govuk-label govuk-radios__label" htmlFor="bio-link-internal">
+            <label className="govuk-label govuk-radios__label" htmlFor={`${fieldId}-link-internal`}>
               Internal record
             </label>
           </div>
           <div className="govuk-radios__item">
             <input
               className="govuk-radios__input"
-              id="bio-link-external"
-              name="bio-link-type"
+              id={`${fieldId}-link-external`}
+              name={`${fieldId}-link-type`}
               type="radio"
               value="external"
               checked={linkType === "external"}
               onChange={() => setLinkType("external")}
             />
-            <label className="govuk-label govuk-radios__label" htmlFor="bio-link-external">
+            <label className="govuk-label govuk-radios__label" htmlFor={`${fieldId}-link-external`}>
               External website
             </label>
           </div>
@@ -373,12 +386,12 @@ export default function BiographyLinkEditor({ value, onChange }: Props) {
 
       {linkType === "internal" ? (
         <div className="govuk-form-group govuk-!-margin-top-4">
-          <label className="govuk-label" htmlFor="bio-link-record-search">
+          <label className="govuk-label" htmlFor={`${fieldId}-link-record-search`}>
             Search linkable records
           </label>
           <input
             className="govuk-input"
-            id="bio-link-record-search"
+            id={`${fieldId}-link-record-search`}
             type="search"
             value={searchQuery}
             onChange={(event) => {
@@ -387,21 +400,21 @@ export default function BiographyLinkEditor({ value, onChange }: Props) {
             }}
             placeholder="Search by name, abbreviation or location"
             autoComplete="off"
-            aria-describedby="bio-link-record-search-hint"
+            aria-describedby={`${fieldId}-link-record-search-hint`}
           />
-          <p id="bio-link-record-search-hint" className="govuk-hint">
-            Search all record types by default. Highlighting text in the biography fills this search automatically; use record type to narrow results. School results are limited to published public profiles.
+          <p id={`${fieldId}-link-record-search-hint`} className="govuk-hint">
+            Search all record types by default. Highlighting text in the {contentLabel} fills this search automatically; use record type to narrow results. School results are limited to published public profiles.
           </p>
-          <fieldset className="govuk-fieldset govuk-!-margin-top-4" aria-describedby="bio-link-type-hint">
+          <fieldset className="govuk-fieldset govuk-!-margin-top-4" aria-describedby={`${fieldId}-link-type-hint`}>
             <legend className="govuk-fieldset__legend govuk-fieldset__legend--s">Record type</legend>
-            <p id="bio-link-type-hint" className="govuk-hint">Choose the type of internal page to link to.</p>
+            <p id={`${fieldId}-link-type-hint`} className="govuk-hint">Choose the type of internal page to link to.</p>
             <div className="govuk-radios govuk-radios--inline">
               {([{ value: "all", label: "All linkable records" }, ...SEARCH_GROUPS] as Array<{ value: SearchType; label: string }>).map((group) => (
                 <div className="govuk-radios__item" key={group.value}>
                   <input
                     className="govuk-radios__input"
-                    id={`bio-search-type-${group.value}`}
-                    name="bio-search-type"
+                    id={`${fieldId}-search-type-${group.value}`}
+                    name={`${fieldId}-search-type`}
                     type="radio"
                     value={group.value}
                     checked={searchType === group.value}
@@ -410,7 +423,7 @@ export default function BiographyLinkEditor({ value, onChange }: Props) {
                       setSearchOffset(0);
                     }}
                   />
-                  <label className="govuk-label govuk-radios__label" htmlFor={`bio-search-type-${group.value}`}>
+                  <label className="govuk-label govuk-radios__label" htmlFor={`${fieldId}-search-type-${group.value}`}>
                     {group.label}
                   </label>
                 </div>
@@ -441,10 +454,10 @@ export default function BiographyLinkEditor({ value, onChange }: Props) {
           {hasSearchTerm && searchIsCurrent && currentPage && resultGroups.length > 0 && (
             <>
               {resultGroups.map((group) => (
-                <section key={group.value} aria-labelledby={`bio-link-results-${group.value}`}>
+                <section key={group.value} aria-labelledby={`${fieldId}-link-results-${group.value}`}>
                   <h3
                     className="govuk-heading-s govuk-!-margin-top-3 govuk-!-margin-bottom-2"
-                    id={`bio-link-results-${group.value}`}
+                    id={`${fieldId}-link-results-${group.value}`}
                   >
                     {group.label} ({group.total.toLocaleString("en-KE")})
                   </h3>
@@ -494,12 +507,12 @@ export default function BiographyLinkEditor({ value, onChange }: Props) {
         </div>
       ) : (
         <div className="govuk-form-group govuk-!-margin-top-4">
-          <label className="govuk-label" htmlFor="bio-link-url">
+          <label className="govuk-label" htmlFor={`${fieldId}-link-url`}>
             External URL
           </label>
           <input
             className="govuk-input"
-            id="bio-link-url"
+            id={`${fieldId}-link-url`}
             type="url"
             value={externalUrl}
             onChange={(event) => setExternalUrl(event.target.value)}
@@ -523,7 +536,7 @@ export default function BiographyLinkEditor({ value, onChange }: Props) {
       <div className="govuk-inset-text govuk-!-margin-top-2">
         <strong>Preview</strong>
         <div className="govuk-!-margin-top-2">
-          <LinkedBiography text={value || "Your biography preview will appear here."} />
+          <LinkedBiography text={value || `Your ${contentLabel} preview will appear here.`} />
         </div>
       </div>
     </div>
