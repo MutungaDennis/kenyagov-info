@@ -1,16 +1,24 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useDebounce } from "use-debounce";
 import useSWR from "swr";
 
 type LinkType = "institution" | "person" | "party" | "coalition" | "committee" | "county" | "constituency" | "ward" | "article" | "school";
+type SearchType = LinkType | "all";
 type LinkResult = { id: string; type: LinkType; name: string; detail: string; href: string };
-type LinkResponse = { data: LinkResult[]; total?: number; offset?: number; limit?: number; error?: string };
+type LinkResponse = { data: LinkResult[]; total?: number; offset?: number; limit?: number; pageCount?: number; hasNextPage?: boolean; type?: SearchType; error?: string };
 type Props = { initialHtml: string; onChange: (html: string) => void };
 type LinkEntry = { index: number; label: string; href: string };
 
-const LINK_TYPES: Array<{ value: LinkType; label: string }> = [
+function updateSpeechSelectionHighlight(range: Range | null) {
+  if (typeof CSS === "undefined" || typeof Highlight === "undefined") return;
+  if (range) CSS.highlights.set("speech-link-selection", new Highlight(range));
+  else CSS.highlights.delete("speech-link-selection");
+}
+
+const LINK_TYPES: Array<{ value: SearchType; label: string }> = [
+  { value: "all", label: "All linkable records" },
   { value: "person", label: "People (officials and MCAs)" },
   { value: "institution", label: "Institutions" },
   { value: "party", label: "Political parties" },
@@ -24,6 +32,32 @@ const LINK_TYPES: Array<{ value: LinkType; label: string }> = [
 ];
 
 async function fetchLinks(url: string): Promise<LinkResponse> {
+  const requestUrl = new URL(url, window.location.origin);
+  const requestedType = requestUrl.searchParams.get("type") ?? "person";
+  if (requestedType === "all") {
+    const offset = requestUrl.searchParams.get("offset") ?? "0";
+    const query = requestUrl.searchParams.get("q") ?? "";
+    const settled = await Promise.allSettled(
+      LINK_TYPES.filter((item) => item.value !== "all").map((item) => {
+        const params = new URLSearchParams({ q: query, type: item.value, offset });
+        return fetchLinks(`/api/admin/biography-link-search?${params.toString()}`);
+      }),
+    );
+    const results = settled.flatMap((result) => result.status === "fulfilled" ? [result.value] : []);
+    if (results.length === 0) {
+      throw new Error("Search is temporarily unavailable. Try selecting a single record type.");
+    }
+    return {
+      data: results.flatMap((result) => result.data),
+      total: results.reduce((total, result) => total + (result.total ?? 0), 0),
+      offset: Number(offset),
+      limit: 8,
+      pageCount: Math.max(1, ...results.map((result) => Math.ceil((result.total ?? 0) / 8))),
+      hasNextPage: results.some((result) => (result.total ?? 0) > Number(offset) + 8),
+      type: "all",
+    };
+  }
+
   const response = await fetch(url, { credentials: "include", cache: "no-store" });
   const data = (await response.json()) as LinkResponse;
   if (!response.ok) throw new Error(data.error || "Could not search internal records.");
@@ -55,7 +89,7 @@ export default function PresidentialSpeechHtmlEditor({ initialHtml, onChange }: 
   const editorRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const [debouncedQuery] = useDebounce(query.trim(), 250);
-  const [linkType, setLinkType] = useState<LinkType>("person");
+  const [linkType, setLinkType] = useState<SearchType>("all");
   const [searchOffset, setSearchOffset] = useState(0);
   const [destinationType, setDestinationType] = useState<"internal" | "external">("internal");
   const [externalUrl, setExternalUrl] = useState("");
@@ -67,6 +101,8 @@ export default function PresidentialSpeechHtmlEditor({ initialHtml, onChange }: 
     ? `/api/admin/biography-link-search?q=${encodeURIComponent(debouncedQuery)}&type=${linkType}&offset=${searchOffset}`
     : null, [debouncedQuery, linkType, searchOffset]);
   const { data, error, isLoading } = useSWR(searchKey, fetchLinks, { revalidateOnFocus: false });
+
+  useEffect(() => () => updateSpeechSelectionHighlight(null), []);
 
   const emitChange = () => {
     const editor = editorRef.current;
@@ -84,7 +120,9 @@ export default function PresidentialSpeechHtmlEditor({ initialHtml, onChange }: 
   const captureSelection = () => {
     const current = window.getSelection();
     if (!current?.rangeCount || !editorRef.current?.contains(current.anchorNode)) return;
-    setSelection(current.getRangeAt(0).cloneRange());
+    const range = current.getRangeAt(0).cloneRange();
+    setSelection(range);
+    updateSpeechSelectionHighlight(range.collapsed ? null : range);
     setActiveLink(null);
   };
 
@@ -98,6 +136,7 @@ export default function PresidentialSpeechHtmlEditor({ initialHtml, onChange }: 
         emitChange();
         setStatus("Updated the selected link destination.");
         setActiveLink(null);
+        updateSpeechSelectionHighlight(null);
         return;
       }
     }
@@ -112,6 +151,7 @@ export default function PresidentialSpeechHtmlEditor({ initialHtml, onChange }: 
     selection.insertNode(anchor);
     const current = window.getSelection();
     current?.removeAllRanges();
+    updateSpeechSelectionHighlight(null);
     emitChange();
     setSelection(null);
     setStatus("Link added to the selected words.");
@@ -132,6 +172,7 @@ export default function PresidentialSpeechHtmlEditor({ initialHtml, onChange }: 
     if (!anchor) return;
     setActiveLink(index);
     setSelection(null);
+    updateSpeechSelectionHighlight(null);
     setExternalUrl(anchor.getAttribute("href")?.startsWith("https://") ? anchor.getAttribute("href") || "" : "");
     setDestinationType(anchor.getAttribute("href")?.startsWith("https://") ? "external" : "internal");
     anchor.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -200,7 +241,7 @@ export default function PresidentialSpeechHtmlEditor({ initialHtml, onChange }: 
       {destinationType === "internal" ? (
         <div className="govuk-form-group">
           <label className="govuk-label" htmlFor="speech-link-search">Search internal records</label>
-          <select className="govuk-select" id="speech-link-type" value={linkType} onChange={(event) => { setLinkType(event.target.value as LinkType); setSearchOffset(0); }}>
+          <select className="govuk-select" id="speech-link-type" value={linkType} onChange={(event) => { setLinkType(event.target.value as SearchType); setSearchOffset(0); }}>
             {LINK_TYPES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
           </select>
           <input className="govuk-input govuk-!-margin-top-2" id="speech-link-search" type="search" value={query} onChange={(event) => { setQuery(event.target.value); setSearchOffset(0); }} placeholder="Search people, institutions, parties and more" autoComplete="off" />
@@ -217,11 +258,11 @@ export default function PresidentialSpeechHtmlEditor({ initialHtml, onChange }: 
               {data.data.length === 0 && <li>No matching internal records.</li>}
             </ul>
           )}
-          {data && (data.total ?? 0) > (data.limit ?? 8) && (
+          {data && (searchOffset > 0 || data.hasNextPage || (data.total ?? 0) > (data.limit ?? 8)) && (
             <div className="govuk-button-group">
               <button type="button" className="govuk-button govuk-button--secondary" disabled={searchOffset === 0 || isLoading} onClick={() => setSearchOffset((offset) => Math.max(0, offset - (data.limit ?? 8)))}>Previous results</button>
-              <span className="govuk-body govuk-!-margin-top-2">Page {Math.floor(searchOffset / (data.limit ?? 8)) + 1} of {Math.ceil((data.total ?? 0) / (data.limit ?? 8))}</span>
-              <button type="button" className="govuk-button govuk-button--secondary" disabled={searchOffset + (data.limit ?? 8) >= (data.total ?? 0) || isLoading} onClick={() => setSearchOffset((offset) => offset + (data.limit ?? 8))}>Next results</button>
+              <span className="govuk-body govuk-!-margin-top-2">Page {Math.floor(searchOffset / (data.limit ?? 8)) + 1} of {data.pageCount ?? Math.ceil((data.total ?? 0) / (data.limit ?? 8))}</span>
+              <button type="button" className="govuk-button govuk-button--secondary" disabled={!(data.hasNextPage ?? (searchOffset + (data.limit ?? 8) < (data.total ?? 0))) || isLoading} onClick={() => setSearchOffset((offset) => offset + (data.limit ?? 8))}>Next results</button>
             </div>
           )}
         </div>
