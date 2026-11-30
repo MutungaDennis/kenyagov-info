@@ -97,6 +97,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     return NextResponse.json({ error: "No changes were provided." }, { status: 400 });
   }
 
+  update.updated_at = new Date().toISOString();
   const { data: updated, error } = await auth.supabase
     .from("presidential_speeches")
     .update(update)
