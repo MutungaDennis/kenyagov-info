@@ -1,9 +1,11 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 import Link from "next/link";
+import useSWR from "swr";
 import { adminPath } from "@/lib/admin-path";
 import { REVIEW_STATUSES } from "@/lib/gazette/relationship-types";
+import HistoricalDocumentsAdminList from "@/components/gazette/admin/HistoricalDocumentsAdminList";
 
 const PAGE_SIZE = 50;
 
@@ -25,66 +27,44 @@ type Row = {
   gazette_issues: Issue | Issue[] | null;
 };
 
+type NoticeList = { data: Row[]; total: number; error?: string };
+
+async function fetchNotices(url: string): Promise<NoticeList> {
+  const response = await fetch(url, { credentials: "include", cache: "no-store" });
+  const result = (await response.json()) as NoticeList;
+  if (!response.ok) throw new Error(result.error || "Failed to load Gazette notices");
+  return result;
+}
+
 function issueOf(row: Row): Issue | null {
   if (Array.isArray(row.gazette_issues)) return row.gazette_issues[0] || null;
   return row.gazette_issues || null;
 }
 
 export default function GazetteAdminPage() {
-  const [rows, setRows] = useState<Row[]>([]);
-  const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
-
   const [searchInput, setSearchInput] = useState("");
   const [q, setQ] = useState("");
   const [year, setYear] = useState("");
   const [issue, setIssue] = useState("");
   const [review, setReview] = useState("");
 
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const params = new URLSearchParams({
+    limit: String(PAGE_SIZE),
+    offset: String(offset),
+  });
+  if (q) params.set("q", q);
+  if (year) params.set("year", year);
+  if (issue) params.set("issue", issue);
+  if (review) params.set("review_status", review);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const params = new URLSearchParams({
-        limit: String(PAGE_SIZE),
-        offset: String(offset),
-      });
-
-      if (q) params.set("q", q);
-      if (year) params.set("year", year);
-      if (issue) params.set("issue", issue);
-      if (review) params.set("review_status", review);
-
-      const res = await fetch(`/api/admin/gazette/notices?${params.toString()}`, {
-        credentials: "include",
-        cache: "no-store",
-      });
-
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || "Failed to load Gazette notices");
-      }
-
-      setRows(json.data || []);
-      setTotal(json.total || 0);
-    } catch (err) {
-      setRows([]);
-      setTotal(0);
-      setError(
-        err instanceof Error ? err.message : "Failed to load Gazette notices",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [offset, q, year, issue, review]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const { data, error, isLoading } = useSWR(
+    `/api/admin/gazette/notices?${params.toString()}`,
+    fetchNotices,
+    { keepPreviousData: true, revalidateOnFocus: false },
+  );
+  const rows = data?.data || [];
+  const total = data?.total || 0;
 
   const applyFilters = (event: FormEvent) => {
     event.preventDefault();
@@ -119,6 +99,10 @@ export default function GazetteAdminPage() {
           manage links to people, institutions, Corrigenda and other notices.
         </p>
 
+        <HistoricalDocumentsAdminList />
+
+        <hr className="govuk-section-break govuk-section-break--visible govuk-section-break--l" />
+
         {error && (
           <div
             className="govuk-error-summary"
@@ -132,7 +116,7 @@ export default function GazetteAdminPage() {
               There is a problem
             </h2>
             <div className="govuk-error-summary__body">
-              <p className="govuk-body">{error}</p>
+              <p className="govuk-body">{error.message}</p>
             </div>
           </div>
         )}
@@ -293,12 +277,12 @@ export default function GazetteAdminPage() {
           </h2>
 
           <p className="govuk-body">
-            {loading
+            {isLoading
               ? "Loading Gazette notices…"
               : `Showing ${rows.length} of ${total.toLocaleString()} notices`}
           </p>
 
-          {!loading && hasFilters && (
+          {!isLoading && hasFilters && (
             <div className="govuk-inset-text">
               <strong>Current filters:</strong>
               <ul className="govuk-list govuk-list--bullet govuk-!-margin-bottom-0">
@@ -310,7 +294,7 @@ export default function GazetteAdminPage() {
             </div>
           )}
 
-          {!loading && rows.length > 0 && (
+          {!isLoading && rows.length > 0 && (
             <div className="govuk-table-wrapper">
               <table className="govuk-table">
                 <thead className="govuk-table__head">
@@ -432,7 +416,7 @@ export default function GazetteAdminPage() {
             </div>
           )}
 
-          {!loading && rows.length === 0 && (
+          {!isLoading && rows.length === 0 && (
             <div className="govuk-inset-text">
               No Gazette notices match the current search and filters.
             </div>
