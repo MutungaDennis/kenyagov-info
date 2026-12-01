@@ -629,7 +629,7 @@ export default async function GazetteIssuePage({
               <>
                 <dl className="govuk-summary-list">
                   {notices.map(
-                    (notice: any) => (
+                    (notice) => (
                       <div
                         key={notice.id}
                         className="govuk-summary-list__row"
