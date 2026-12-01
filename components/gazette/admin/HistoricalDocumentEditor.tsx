@@ -5,6 +5,9 @@ import Link from "next/link";
 import useSWR from "swr";
 import { adminPath } from "@/lib/admin-path";
 
+// Import the frontend gazette CSS so the admin preview matches exactly
+import "@/app/kenya-gazette/gazette.css";
+
 type Issue = {
   year: number;
   volume: string | null;
@@ -264,16 +267,22 @@ export default function HistoricalDocumentEditor({ id }: { id: string }) {
               </div>
             </form>
 
-            <details className="govuk-details govuk-!-margin-top-6">
+            <details className="govuk-details govuk-!-margin-top-6" open>
               <summary className="govuk-details__summary">
                 <span className="govuk-details__summary-text">
                   {previewIsOutdated ? "Preview is out of date — show last safe preview" : "Show safe formatted preview"}
                 </span>
               </summary>
               <div className="govuk-details__text">
-                <p className="govuk-hint">This preview is sanitized on the server. Click “Preview edited HTML” after changing the source to refresh it.</p>
+                <p className="govuk-hint">This preview is sanitized on the server and styled to match the public frontend. Click “Preview edited HTML” after changing the source to refresh it.</p>
                 {previewHtml ? (
-                  <div className="gazette-html-preview" role="region" aria-label="Sanitized transcription preview" dangerouslySetInnerHTML={{ __html: previewHtml }} />
+                  <div className="gazette-html-preview" role="region" aria-label="Sanitized transcription preview">
+                    {/* Apply the frontend wrapper class to force identical fonts, margins, and table scrolling */}
+                    <div 
+                      className="gazette-historical-document__content" 
+                      dangerouslySetInnerHTML={{ __html: previewHtml }} 
+                    />
+                  </div>
                 ) : (
                   <p className="govuk-body">There is no previewable HTML.</p>
                 )}
@@ -283,8 +292,33 @@ export default function HistoricalDocumentEditor({ id }: { id: string }) {
         )}
       </main>
       <style jsx>{`
-        .gazette-html-preview { max-height: 48rem; overflow: auto; padding: 1rem; border: 1px solid #b1b4b6; background: #fff; }
-        .gazette-html-preview :global(pre) { white-space: pre-wrap; overflow-wrap: anywhere; }
+        .gazette-html-preview { 
+          max-height: 60rem; 
+          overflow: auto; 
+          padding: 2rem; 
+          border: 1px solid #b1b4b6; 
+          background: #fff; 
+          box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+        
+        /* Ensure the inner content wrapper behaves exactly like the frontend */
+        .gazette-html-preview :global(.gazette-historical-document__content) {
+          max-width: 100%; /* Let the preview box handle the outer bounds */
+          margin-inline: auto;
+        }
+        
+        .gazette-html-preview :global(pre) { 
+          white-space: pre-wrap; 
+          overflow-wrap: anywhere; 
+        }
+        
+        /* Ensure tables inside the preview trigger horizontal scrolling if they are too wide */
+        .gazette-html-preview :global(table) {
+          display: block;
+          max-width: 100%;
+          overflow-x: auto;
+          -webkit-overflow-scrolling: touch;
+        }
       `}</style>
     </div>
   );
