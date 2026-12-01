@@ -24,6 +24,18 @@
   overflow-wrap: anywhere;
 }
 
+.gazette-historical-document__content > .gazette-page {
+  max-width: 44rem;
+  margin-inline: auto;
+}
+
+.gazette-historical-document__content .gazette-page pre {
+  box-sizing: border-box;
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .gazette-historical-document__content > p,
 .gazette-historical-document__content > h2,
 .gazette-historical-document__content > h3,
