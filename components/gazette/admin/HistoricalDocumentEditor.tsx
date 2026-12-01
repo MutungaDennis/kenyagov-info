@@ -273,7 +273,7 @@ export default function HistoricalDocumentEditor({ id }: { id: string }) {
               <div className="govuk-details__text">
                 <p className="govuk-hint">This preview is sanitized on the server. Click “Preview edited HTML” after changing the source to refresh it.</p>
                 {previewHtml ? (
-                  <div className="gazette-html-preview" aria-label="Sanitized transcription preview" dangerouslySetInnerHTML={{ __html: previewHtml }} />
+                  <div className="gazette-html-preview" role="region" aria-label="Sanitized transcription preview" dangerouslySetInnerHTML={{ __html: previewHtml }} />
                 ) : (
                   <p className="govuk-body">There is no previewable HTML.</p>
                 )}
