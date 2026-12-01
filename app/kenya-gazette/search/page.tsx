@@ -128,6 +128,22 @@ export default async function GazetteSearchPage({
                     : `${total.toLocaleString("en-KE")} ${total === 1 ? "result" : "results"}`}
                 </h2>
 
+                <div className="govuk-inset-text" role="note">
+                  <strong>Gazette archive coverage is still growing.</strong> We are
+                  transcribing notices gradually, starting with 1899, so a notice may
+                  not be available here yet. If you cannot find a record, check the
+                  official{" "}
+                  <a
+                    className="govuk-link"
+                    href="https://kenyalaw.org/gazettes/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Kenya Law Gazette archive
+                  </a>
+                  .
+                </div>
+
                 {(year || issueNumber) && (
                   <p className="govuk-body">
                     Search scope:{" "}
