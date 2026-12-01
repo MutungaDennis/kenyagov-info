@@ -19,8 +19,26 @@
   box-shadow: inset 0 0 0 2px #0b0c0c;
 }
 
-.gazette-notice-content {
+.gazette-notice-content,
+.gazette-historical-document__content {
   overflow-wrap: anywhere;
+}
+
+.gazette-historical-document__content > p,
+.gazette-historical-document__content > h2,
+.gazette-historical-document__content > h3,
+.gazette-historical-document__content > h4,
+.gazette-historical-document__content > ul,
+.gazette-historical-document__content > ol,
+.gazette-historical-document__content > blockquote {
+  max-width: 44rem;
+}
+
+.gazette-historical-document__content table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .gazette-notice-content > p,

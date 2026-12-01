@@ -6,6 +6,9 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import GovUKBreadcrumbs from "@/components/govuk/Breadcrumbs";
 import GazetteSearchForm from "@/components/gazette/GazetteSearchForm";
+import HistoricalGazetteDocument, {
+  type HistoricalGazetteDocumentRecord,
+} from "@/components/gazette/HistoricalGazetteDocument";
 
 export const revalidate = 3600;
 
@@ -345,6 +348,24 @@ export default async function GazetteIssuePage({
 
   const supabase = await createClient();
 
+  const historicalDocumentsQuery = supabase
+    .from("gazette_historical_documents")
+    .select(
+      `
+        id,
+        title,
+        content_html,
+        source_page_start,
+        source_page_end,
+        transcription_status
+      `,
+    )
+    .eq("issue_id", issue.id)
+    .order("source_page_start", {
+      ascending: true,
+      nullsFirst: false,
+    });
+
   /*
    * ----------------------------------------------------------
    * ISSUE-LEVEL SECTIONS
@@ -385,6 +406,22 @@ export default async function GazetteIssuePage({
       sectionsError,
     );
   }
+
+  const {
+    data: historicalDocumentRows,
+    error: historicalDocumentsError,
+  } = await historicalDocumentsQuery;
+
+  if (historicalDocumentsError) {
+    console.error(
+      "Historical Gazette document query failed:",
+      historicalDocumentsError,
+    );
+  }
+
+  const historicalDocuments =
+    (historicalDocumentRows as HistoricalGazetteDocumentRecord[] | null) ??
+    [];
 
   const sections =
     (sectionRows as GazetteIssueSection[] | null) ??
@@ -527,6 +564,13 @@ export default async function GazetteIssuePage({
               heading="Search within this Gazette issue"
               hint="Search the parsed notices in this issue by notice number, person, organisation, law, place or text."
             />
+
+            {historicalDocuments.map((document) => (
+              <HistoricalGazetteDocument
+                key={document.id}
+                document={document}
+              />
+            ))}
 
             {/*
              * ==================================================
