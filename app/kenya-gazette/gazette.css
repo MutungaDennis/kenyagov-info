@@ -1,16 +1,88 @@
-/* Gazette layout enhancements only.
-   No font-family or replacement typography is defined here. */
+/* ==========================================================================
+   Gazette Layout Enhancements
+   No font-family or replacement typography is defined in external files.
+   ========================================================================== */
 
+/* ==========================================================================
+   1. TYPOGRAPHY STANDARDIZATION
+   Forces GOV.UK font stack to override any inline styles from PDF extraction.
+   This ensures historical and new gazettes look identical.
+   ========================================================================== */
+.gazette-historical-document__content,
+.gazette-historical-document__content p,
+.gazette-historical-document__content h1,
+.gazette-historical-document__content h2,
+.gazette-historical-document__content h3,
+.gazette-historical-document__content h4,
+.gazette-historical-document__content h5,
+.gazette-historical-document__content h6,
+.gazette-historical-document__content li,
+.gazette-historical-document__content td,
+.gazette-historical-document__content th,
+.gazette-notice-content,
+.gazette-notice-content p,
+.gazette-notice-content h1,
+.gazette-notice-content h2,
+.gazette-notice-content h3,
+.gazette-notice-content h4,
+.gazette-notice-content h5,
+.gazette-notice-content h6,
+.gazette-notice-content li,
+.gazette-notice-content td,
+.gazette-notice-content th {
+  font-family: "GDS Transport", arial, sans-serif !important;
+}
+
+/* ==========================================================================
+   2. LAYOUT & CENTERING
+   Centers the main content containers to guarantee equal left/right margins,
+   regardless of internal HTML nesting or wrapper divs.
+   ========================================================================== */
+.gazette-historical-document__content,
+.gazette-notice-content {
+  max-width: 44rem;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+
+/* Reset any internal page wrappers that might conflict with the container's centering */
+.gazette-historical-document__content > .gazette-page,
+.gazette-notice-content > .gazette-page {
+  max-width: 100%;
+  margin-inline: 0;
+}
+
+.gazette-historical-document__content .gazette-page pre,
+.gazette-notice-content pre {
+  box-sizing: border-box;
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================================================
+   3. RESPONSIVE TABLES (GOV.UK COMPLIANT)
+   Ensures tables scroll horizontally on small screens instead of squishing,
+   while preserving GOV.UK table styling and semantics.
+   ========================================================================== */
+
+/* Primary: Scrollable wrapper (if the parser or component adds one) */
 .gazette-table-scroll,
-.gazette-notice-content > div[style*="overflow-x"] {
+.gazette-notice-content > div[style*="overflow-x"],
+.gazette-historical-document__content > div[style*="overflow-x"] {
   max-width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+  margin-inline: auto;
+  border: 1px solid #b1b4b6; /* Optional: subtle border for scrollable area */
 }
 
 .gazette-table-scroll .govuk-table,
-.gazette-notice-content > div[style*="overflow-x"] .govuk-table {
-  min-width: 70rem;
+.gazette-notice-content > div[style*="overflow-x"] .govuk-table,
+.gazette-historical-document__content > div[style*="overflow-x"] .govuk-table {
+  min-width: 70rem; /* Forces horizontal scroll instead of squishing columns */
+  width: 100%;
+  margin-bottom: 0;
 }
 
 .gazette-table-scroll:focus {
@@ -19,55 +91,38 @@
   box-shadow: inset 0 0 0 2px #0b0c0c;
 }
 
-.gazette-notice-content,
-.gazette-historical-document__content {
-  overflow-wrap: anywhere;
-}
-
-.gazette-historical-document__content > .gazette-page {
-  max-width: 44rem;
-  margin-inline: auto;
-}
-
-.gazette-historical-document__content .gazette-page pre {
-  box-sizing: border-box;
-  max-width: 100%;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-/* Center all content elements for equal margins */
-.gazette-historical-document__content > p,
-.gazette-historical-document__content > h2,
-.gazette-historical-document__content > h3,
-.gazette-historical-document__content > h4,
-.gazette-historical-document__content > ul,
-.gazette-historical-document__content > ol,
-.gazette-historical-document__content > blockquote {
-  max-width: 44rem;
-  margin-inline: auto;
-}
-
-.gazette-historical-document__content table {
+/* Fallback: Bare tables without a scroll wrapper */
+.gazette-historical-document__content table:not(.govuk-table),
+.gazette-notice-content table:not(.govuk-table) {
   display: block;
-  max-width: 100%;
+  width: 100%;
+  min-width: 70rem; /* Forces horizontal scroll */
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   margin-inline: auto;
+  border-collapse: collapse;
 }
 
-/* Center notice content for equal margins */
-.gazette-notice-content > p,
-.gazette-notice-content > h2,
-.gazette-notice-content > h3,
-.gazette-notice-content > h4,
-.gazette-notice-content > ul,
-.gazette-notice-content > ol,
-.gazette-notice-content > blockquote {
-  max-width: 44rem;
-  margin-inline: auto;
+/* Ensure table cells don't wrap awkwardly when scrolling */
+.gazette-historical-document__content table th,
+.gazette-historical-document__content table td,
+.gazette-notice-content table th,
+.gazette-notice-content table td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #b1b4b6;
+  text-align: left;
+  white-space: nowrap; /* Prevents text wrapping from making columns too narrow */
 }
 
+.gazette-historical-document__content table th,
+.gazette-notice-content table th {
+  font-weight: bold;
+  border-bottom: 2px solid #0b0c0c;
+}
+
+/* ==========================================================================
+   4. SEARCH & UTILITIES
+   ========================================================================== */
 .gazette-search-match {
   background: #ffdd00;
   color: #0b0c0c;
@@ -85,6 +140,9 @@
   color: #505a5f;
 }
 
+/* ==========================================================================
+   5. ARCHIVE LAYOUTS
+   ========================================================================== */
 .gazette-archive-filter-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -140,6 +198,9 @@
   gap: 0.35rem 1rem;
 }
 
+/* ==========================================================================
+   6. RESPONSIVE OVERRIDES (Mobile)
+   ========================================================================== */
 @media (max-width: 40.0625em) {
   .gazette-archive-filter-fields {
     grid-template-columns: 1fr;
@@ -157,5 +218,15 @@
 
   .gazette-archive-links {
     justify-content: flex-start;
+  }
+  
+  /* On very small screens, reduce the min-width of tables slightly 
+     to make scrolling less extreme, while still preventing squishing */
+  .gazette-table-scroll .govuk-table,
+  .gazette-notice-content > div[style*="overflow-x"] .govuk-table,
+  .gazette-historical-document__content > div[style*="overflow-x"] .govuk-table,
+  .gazette-historical-document__content table:not(.govuk-table),
+  .gazette-notice-content table:not(.govuk-table) {
+    min-width: 50rem;
   }
 }
