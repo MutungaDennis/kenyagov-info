@@ -36,6 +36,7 @@
   overflow-wrap: anywhere;
 }
 
+/* Center all content elements for equal margins */
 .gazette-historical-document__content > p,
 .gazette-historical-document__content > h2,
 .gazette-historical-document__content > h3,
@@ -44,6 +45,7 @@
 .gazette-historical-document__content > ol,
 .gazette-historical-document__content > blockquote {
   max-width: 44rem;
+  margin-inline: auto;
 }
 
 .gazette-historical-document__content table {
@@ -51,8 +53,10 @@
   max-width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+  margin-inline: auto;
 }
 
+/* Center notice content for equal margins */
 .gazette-notice-content > p,
 .gazette-notice-content > h2,
 .gazette-notice-content > h3,
@@ -61,6 +65,7 @@
 .gazette-notice-content > ol,
 .gazette-notice-content > blockquote {
   max-width: 44rem;
+  margin-inline: auto;
 }
 
 .gazette-search-match {
