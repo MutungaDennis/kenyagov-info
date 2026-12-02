@@ -6,6 +6,7 @@ import SchoolProfile from "@/components/schools/SchoolProfile";
 import EducationDirectorateLanding, { isEducationDirectorateSlug } from "@/components/schools/EducationDirectorateLanding";
 import InstitutionPeople from "@/components/institutions/InstitutionPeople";
 import InstitutionCommittees from "@/components/institutions/InstitutionCommittees";
+import IndividualMissionView from "@/components/views/IndividualMissionView";
 import { parliamentaryChamberForInstitution } from "@/lib/legislature/committees";
 
 type Props = {
@@ -69,6 +70,42 @@ export default async function InstitutionProfilePage({ params }: Props) {
     if (data.record_kind === "temporary_body") {
       redirect(`/government/temporary-bodies/${slug}`);
     }
+
+    const missionResult = await supabase
+      .from("diplomatic_extensions")
+      .select(`id, mission_direction, host_country_iso_code, origin_country_iso_code, diplomatic_plate_code, mission_status, diplomatic_accreditations(accredited_country_iso_code)`)
+      .eq("institution_id", data.id)
+      .maybeSingle();
+
+    if (!missionResult.error && missionResult.data) {
+      const [profileResult, leadersResult] = await Promise.all([
+        supabase
+          .from("institutions")
+          .select("id, slug, name, description, email, phone, fax, physical_address, postal_address, website_url, aliases")
+          .eq("id", data.id)
+          .maybeSingle(),
+        supabase
+          .from("institution_leaders")
+          .select("id, name, title, is_current")
+          .eq("institution_id", data.id)
+          .eq("is_current", true)
+          .order("name"),
+      ]);
+
+      if (profileResult.data) {
+        return (
+          <IndividualMissionView
+            mission={{
+              ...profileResult.data,
+              diplomatic_extensions: missionResult.data,
+              institution_leaders: leadersResult.data || [],
+            }}
+            segments={["institutions", slug]}
+          />
+        );
+      }
+    }
+
     const chamber = parliamentaryChamberForInstitution(data.slug, data.name);
     return (
       <InstitutionProfileClient

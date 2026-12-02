@@ -78,7 +78,7 @@ export default function StateDeptView({ department, segments, cms }: StateDeptVi
               {/* Conditional Routing Interface tailored directly for MFA */}
               {department.slug === "foreign-affairs" ? (
                 <li>
-                  <Link href={`${currentPath}/missions`} className="govuk-link govuk-!-font-weight-bold govuk-!-font-size-19">
+                  <Link href="/government/diplomatic-missions" className="govuk-link govuk-!-font-weight-bold govuk-!-font-size-19">
                     Bilateral & Multilateral Missions Network
                   </Link>
                   <p className="govuk-body-s govuk-!-margin-top-1 govuk-text-secondary">
