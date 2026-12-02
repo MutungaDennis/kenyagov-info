@@ -2,7 +2,6 @@
 "use client";
 
 import GovUKBreadcrumbs from "@/components/govuk/Breadcrumbs";
-import GovUKFeedback from "@/components/govuk/Feedback";
 import { generateBreadcrumbs } from "@/lib/breadcrumbs";
 import { PortableText } from "@portabletext/react"; 
 
@@ -112,6 +111,24 @@ function safeExternalUrl(value?: string | null): string | null {
   }
 }
 
+function missionServices(value: unknown): string[] {
+  if (Array.isArray(value)) return value.filter((item): item is string => typeof item === "string" && item.trim().length > 0);
+  if (typeof value === "string") return value.split(/[,;\\n]+/).map((item) => item.trim()).filter(Boolean);
+  return [];
+}
+
+function emergencyContacts(value: unknown): Array<{ type: string; purpose: string; value: string }> {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const contact = item as Record<string, unknown>;
+    const purpose = typeof contact.purpose === "string" ? contact.purpose.trim() : "";
+    const contactValue = typeof contact.value === "string" ? contact.value.trim() : "";
+    const type = typeof contact.type === "string" ? contact.type : "";
+    return /emergency|after.hours|24.?7/i.test(purpose) && contactValue ? [{ type, purpose, value: contactValue }] : [];
+  });
+}
+
 export interface IndividualMissionProps {
   mission: any;
   segments: string[];
@@ -133,11 +150,13 @@ export default function IndividualMissionView({ mission, segments, cms }: Indivi
   const currentLeaders = mission.institution_leaders || [];
   const countryCode = ext?.mission_direction === "Outbound" ? ext?.host_country_iso_code : ext?.origin_country_iso_code;
   const missionCountry = countryName(countryCode);
+  const services = missionServices(mission.functions);
+  const emergencyContactPoints = emergencyContacts(mission.contact_points);
   const descriptionIsFax = typeof mission.description === "string" && /^\s*(?:fax|telefax)\b/i.test(mission.description);
   const hasContactDetails = Boolean(mission.email || mission.phone || mission.fax || descriptionIsFax || mission.website_url || cms?.consularHoursDescription);
 
   return (
-    <div className="govuk-width-container">
+    <div className="govuk-width-container individual-mission-profile">
       <GovUKBreadcrumbs items={breadcrumbItems} />
 
       <div className="govuk-main-wrapper govuk-!-padding-top-2">
@@ -151,6 +170,21 @@ export default function IndividualMissionView({ mission, segments, cms }: Indivi
             <h1 className="govuk-heading-l govuk-!-margin-bottom-2">{mission.name}</h1>
             {missionCountry && <p className="govuk-body-l govuk-!-margin-bottom-5">{ext?.mission_direction === "Outbound" ? "Host country" : "Country represented"}: <strong>{missionCountry}</strong></p>}
             {ext?.mission_status && ext.mission_status !== "Active" && <p className="govuk-tag govuk-tag--grey govuk-!-margin-bottom-4">{ext.mission_status} mission</p>}
+            {emergencyContactPoints.length > 0 && (
+              <aside className="govuk-notification-banner govuk-notification-banner--important" role="region" aria-labelledby="mission-emergency-heading">
+                <div className="govuk-notification-banner__content">
+                  <h2 id="mission-emergency-heading" className="govuk-notification-banner__heading">Emergency consular contact</h2>
+                  <p className="govuk-body-s">For urgent assistance, contact the mission using the emergency details below.</p>
+                  <ul className="govuk-list govuk-list--spaced govuk-!-margin-bottom-0">
+                    {emergencyContactPoints.map((contact, index) => (
+                      <li key={`${contact.type}-${contact.value}-${index}`}>
+                        <strong>{contact.purpose}:</strong> {contact.type === "email" ? <a className="govuk-link" href={`mailto:${contact.value}`}>{contact.value}</a> : <a className="govuk-link" href={`tel:${contact.value.replace(/[^+\\d]/g, "")}`}>{contact.value}</a>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </aside>
+            )}
             
             {/* Multi-Personnel Leadership Registry Panel */}
             {currentLeaders.length > 0 && (
@@ -173,6 +207,15 @@ export default function IndividualMissionView({ mission, segments, cms }: Indivi
             ) : mission.description && !descriptionIsFax ? (
               <p className="govuk-body govuk-!-margin-bottom-4">{mission.description}</p>
             ) : null}
+
+            {services.length > 0 && (
+              <section className="govuk-!-margin-bottom-6" aria-labelledby="mission-services-heading">
+                <h2 id="mission-services-heading" className="govuk-heading-m">Services available from this mission</h2>
+                <ul className="govuk-list govuk-list--bullet">
+                  {services.map((service, index) => <li key={`${service}-${index}`}>{service}</li>)}
+                </ul>
+              </section>
+            )}
 
             {/* Structural Geographical & Multi-Box Addresses */}
             {(mission.physical_address || mission.postal_address || mission.aliases?.length > 0) && <>
@@ -283,7 +326,6 @@ export default function IndividualMissionView({ mission, segments, cms }: Indivi
               </div>
             )}
 
-            <GovUKFeedback />
           </div>
         </div>
       </div>

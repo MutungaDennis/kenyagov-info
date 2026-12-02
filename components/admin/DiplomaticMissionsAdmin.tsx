@@ -70,14 +70,21 @@ export default function DiplomaticMissionsAdmin() {
   const [selectedId, setSelectedId] = useState("");
   const [form, setForm] = useState<FormState | null>(null);
   const [search, setSearch] = useState("");
+  const [directionFilter, setDirectionFilter] = useState<"all" | "Outbound" | "Inbound">("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "Active" | "Closed" | "Suspended">("all");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [saveMessage, setSaveMessage] = useState("");
 
   const filtered = useMemo(() => {
     const term = search.trim().toLocaleLowerCase();
-    return (missions || []).filter((mission) => !term || `${mission.name} ${mission.slug}`.toLocaleLowerCase().includes(term));
-  }, [missions, search]);
+    return (missions || []).filter((mission) => {
+      const extension = extensionFor(mission);
+      return (directionFilter === "all" || extension.mission_direction === directionFilter)
+        && (statusFilter === "all" || extension.mission_status === statusFilter)
+        && (!term || `${mission.name} ${mission.slug}`.toLocaleLowerCase().includes(term));
+    });
+  }, [missions, search, directionFilter, statusFilter]);
   const selected = missions?.find((mission) => mission.id === selectedId);
 
   const choose = (mission: Mission) => {
@@ -144,6 +151,24 @@ export default function DiplomaticMissionsAdmin() {
               <label className="govuk-label" htmlFor="mission-admin-search">Search missions</label>
               <input id="mission-admin-search" className="govuk-input" type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
             </div>
+            <div className="govuk-form-group">
+              <label className="govuk-label" htmlFor="mission-direction-filter">Mission direction</label>
+              <select id="mission-direction-filter" className="govuk-select" value={directionFilter} onChange={(event) => setDirectionFilter(event.target.value as typeof directionFilter)}>
+                <option value="all">All directions</option>
+                <option value="Outbound">Kenyan missions abroad</option>
+                <option value="Inbound">Foreign missions in Kenya</option>
+              </select>
+            </div>
+            <div className="govuk-form-group">
+              <label className="govuk-label" htmlFor="mission-status-filter">Mission status</label>
+              <select id="mission-status-filter" className="govuk-select" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)}>
+                <option value="all">All statuses</option>
+                <option value="Active">Active</option>
+                <option value="Suspended">Suspended</option>
+                <option value="Closed">Closed</option>
+              </select>
+            </div>
+            <p className="govuk-body-s" aria-live="polite">{filtered.length} mission records shown</p>
             {isLoading ? <p className="govuk-body">Loading missions…</p> : (
               <ul className={`govuk-list ${styles.missionList}`}>
                 {filtered.map((mission) => {

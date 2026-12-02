@@ -1805,7 +1805,7 @@ export default function InstitutionForm({
           </Field>
         </div>
       </div>}
-      {!isTemporaryBody && <Field id="functions" label="Functions" hint="Comma-separated">
+      {!isTemporaryBody && <Field id="functions" label="Functions / services offered" hint="For a diplomatic mission, enter each service users can access, separated by commas. Leave blank if this mission has no confirmed service information.">
         <textarea
           className="govuk-textarea"
           id="functions"

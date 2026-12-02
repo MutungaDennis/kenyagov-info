@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import GovUKBreadcrumbs from "@/components/govuk/Breadcrumbs";
-import GovUKFeedback from "@/components/govuk/Feedback";
 import { generateBreadcrumbs } from "@/lib/breadcrumbs";
 import styles from "./missions-directory.module.css";
 
@@ -213,7 +212,6 @@ export default function MissionsDirectoryView({ items, organizations, parentName
                   </div>
                 )}
               </section>
-              <GovUKFeedback />
             </div>
           </div>
       </div>
