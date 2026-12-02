@@ -128,7 +128,7 @@ export default function GazetteNoticeAdminEditPage() {
               <div className="govuk-notification-banner__content"><p className="govuk-body">{message}</p></div>
             </div>}
 
-            <GazetteAnnotationsEditor recordType="notice" recordId={id} />
+            <GazetteAnnotationsEditor recordType="notice" recordId={id} contentHtml={form.content_html} />
 
             <form onSubmit={save}>
               <div className="govuk-form-group">

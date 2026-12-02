@@ -268,7 +268,7 @@ export default function HistoricalDocumentEditor({ id }: { id: string }) {
               </div>
             </form>
 
-            <GazetteAnnotationsEditor recordType="historical" recordId={document.id} />
+            <GazetteAnnotationsEditor recordType="historical" recordId={document.id} contentHtml={form.content_html} />
 
             <details className="govuk-details govuk-!-margin-top-6" open>
               <summary className="govuk-details__summary">

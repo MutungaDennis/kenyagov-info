@@ -30,7 +30,13 @@ export async function GET(request: NextRequest) {
   if (!auth.ok) return auth.response;
   const parent = parentFor(request.nextUrl.searchParams.get("type") || "", request.nextUrl.searchParams.get("id") || "");
   if (!parent) return errorResponse("Choose a valid Gazette record.");
-  const { data, error } = await auth.supabase.from("gazette_content_annotations").select("id, selected_text, note_text, note_is_public, link_url, link_label, link_is_public, created_at, updated_at").match(parent).order("created_at");
+  const parentColumn = parent.notice_id ? "notice_id" : "historical_document_id";
+  const emptyParentColumn = parent.notice_id ? "historical_document_id" : "notice_id";
+  const { data, error } = await auth.supabase.from("gazette_content_annotations")
+    .select("id, selected_text, note_text, note_is_public, link_url, link_label, link_is_public, created_at, updated_at")
+    .eq(parentColumn, parent[parentColumn] as string)
+    .is(emptyParentColumn, null)
+    .order("created_at");
   if (error) return errorResponse("Could not load annotations and links.", 500);
   return NextResponse.json({ data }, { headers: { "Cache-Control": "no-store" } });
 }
