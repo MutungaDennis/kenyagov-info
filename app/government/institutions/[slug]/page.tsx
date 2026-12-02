@@ -81,7 +81,7 @@ export default async function InstitutionProfilePage({ params }: Props) {
       const [profileResult, leadersResult] = await Promise.all([
         supabase
           .from("institutions")
-          .select("id, slug, name, description, email, phone, fax, physical_address, postal_address, website_url, aliases")
+          .select("id, slug, name, description, email, phone, fax, physical_address, postal_address, map_url, website_url, aliases")
           .eq("id", data.id)
           .maybeSingle(),
         supabase

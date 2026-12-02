@@ -131,7 +131,7 @@ export default function DiplomaticMissionsAdmin() {
       ]} />
       <main className="govuk-main-wrapper" id="main-content">
         <h1 className="govuk-heading-xl">Diplomatic missions</h1>
-        <p className="govuk-body-l">Update mission direction, country codes, accreditation coverage and diplomatic status. Edit shared contact and location details in the institution record.</p>
+        <p className="govuk-body-l">Update mission direction, country codes, accreditation coverage and diplomatic status. Use the linked institution editor to maintain the website, address, Google Maps pin, description, mandate and available service information.</p>
 
         {error && <div className="govuk-error-summary" role="alert"><h2 className="govuk-error-summary__title">Missions could not be loaded</h2><p className="govuk-body">{error.message}</p></div>}
         {saveError && <div className="govuk-error-summary" role="alert"><h2 className="govuk-error-summary__title">Save failed</h2><p className="govuk-body">{saveError}</p></div>}
@@ -170,7 +170,7 @@ export default function DiplomaticMissionsAdmin() {
                 <p className="govuk-body-s">
                   <Link className="govuk-link" href={`/government/institutions/${selected.slug}`} target="_blank">View public profile<span className="govuk-visually-hidden"> (opens in a new tab)</span></Link>
                   {" · "}
-                  <Link className="govuk-link" href={adminPath(`institutions/${selected.id}/edit`)}>Edit contact and location details</Link>
+                  <Link className="govuk-link" href={adminPath(`institutions/${selected.id}/edit`)}>Edit website, contacts, map pin and services</Link>
                 </p>
                 <form onSubmit={save}>
                   <div className="govuk-form-group">

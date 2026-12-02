@@ -22,12 +22,27 @@ export interface MissionItem {
   email?: string | null;
   phone?: string | null;
   physical_address?: string | null;
+  map_url?: string | null;
   website_url?: string | null;
   diplomatic_extensions: DiplomaticExtension | DiplomaticExtension[];
 }
 
+export interface InternationalOrganizationItem {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  mandate?: string | null;
+  physical_address?: string | null;
+  map_url?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  website_url?: string | null;
+}
+
 interface DirectoryProps {
   items: MissionItem[];
+  organizations: InternationalOrganizationItem[];
   parentName: string;
   segments: string[];
   unavailable?: boolean;
@@ -57,8 +72,15 @@ function safeExternalUrl(value?: string | null) {
   }
 }
 
-export default function MissionsDirectoryView({ items, parentName, segments, unavailable = false }: DirectoryProps) {
-  const [activeTab, setActiveTab] = useState<"Outbound" | "Inbound">("Outbound");
+function mapLink(mapUrl?: string | null, address?: string | null, name?: string) {
+  const savedPin = safeExternalUrl(mapUrl);
+  if (savedPin) return savedPin;
+  const search = [name, address].filter(Boolean).join(", ");
+  return search ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(search)}` : null;
+}
+
+export default function MissionsDirectoryView({ items, organizations, parentName, segments, unavailable = false }: DirectoryProps) {
+  const [activeTab, setActiveTab] = useState<"Outbound" | "Inbound" | "Organizations">("Outbound");
   const [query, setQuery] = useState("");
   const breadcrumbItems = generateBreadcrumbs(segments, "Diplomatic missions");
   const filteredItems = useMemo(() => {
@@ -99,32 +121,36 @@ export default function MissionsDirectoryView({ items, parentName, segments, una
           <div className="govuk-grid-column-two-thirds">
             <span className="govuk-caption-l">{parentName}</span>
             <h1 className="govuk-heading-xl govuk-!-margin-bottom-3">Diplomatic missions</h1>
-            <p className="govuk-body-l govuk-!-margin-bottom-6">
-              Find contact and location details for Kenya&apos;s missions abroad and foreign missions accredited to Kenya.
+            <p className="govuk-body-l govuk-!-margin-bottom-4">
+              Search Kenya&apos;s missions abroad, foreign missions in Kenya and international organizations based in Kenya.
+            </p>
+            <p className="govuk-body-s govuk-!-margin-bottom-6">
+              Directory source: <a className="govuk-link" href="https://mfa.go.ke/sites/default/files/2025-06/DIPLOMATIC%20DIRECTORY%20MAY%202025%20FINAL.pdf" target="_blank" rel="noopener noreferrer">Directory of Diplomatic Corps and International Organizations 2025/2026<span className="govuk-visually-hidden"> (PDF, opens in a new tab)</span></a>. Confirm details with the organization before visiting.
             </p>
 
-            <div className={styles.tabs} role="group" aria-label="Diplomatic mission direction">
-              {(["Outbound", "Inbound"] as const).map((direction) => {
-                const count = items.filter((item) => getExtension(item).mission_direction === direction).length;
-                const selected = activeTab === direction;
+            <div className={styles.tabs} role="group" aria-label="Directory category">
+              {(["Outbound", "Inbound", "Organizations"] as const).map((tab) => {
+                const count = tab === "Organizations" ? organizations.length : items.filter((item) => getExtension(item).mission_direction === tab).length;
+                const selected = activeTab === tab;
+                const label = tab === "Outbound" ? "Kenyan missions abroad" : tab === "Inbound" ? "Foreign missions in Kenya" : "International organizations";
                 return (
                   <button
-                    key={direction}
+                    key={tab}
                     type="button"
                     aria-pressed={selected}
                     className={styles.tab}
-                    onClick={() => setActiveTab(direction)}
+                    onClick={() => { setActiveTab(tab); setQuery(""); }}
                   >
-                    {direction === "Outbound" ? "Kenyan missions abroad" : "Foreign missions in Kenya"} ({count})
+                    {label} ({count})
                   </button>
                 );
               })}
             </div>
 
-              <section id="mission-directory-panel" aria-label={activeTab === "Outbound" ? "Kenyan missions abroad" : "Foreign missions in Kenya"}>
-                <p className="govuk-visually-hidden" aria-live="polite">{filteredItems.length} missions shown for {activeTab === "Outbound" ? "Kenyan missions abroad" : "foreign missions in Kenya"}.</p>
+              <section id="mission-directory-panel" aria-label={activeTab === "Outbound" ? "Kenyan missions abroad" : activeTab === "Inbound" ? "Foreign missions in Kenya" : "International organizations"}>
+                <p className="govuk-visually-hidden" aria-live="polite">{activeTab === "Organizations" ? organizations.length : filteredItems.length} records shown.</p>
                 <div className="govuk-form-group">
-                  <label htmlFor="mission-search" className="govuk-label govuk-label--s">Search by country or mission</label>
+                  <label htmlFor="mission-search" className="govuk-label govuk-label--s">{activeTab === "Organizations" ? "Search by organization" : "Search by country or mission"}</label>
                   <input
                     id="mission-search"
                     className="govuk-input"
@@ -133,11 +159,30 @@ export default function MissionsDirectoryView({ items, parentName, segments, una
                     onChange={(event) => setQuery(event.target.value)}
                     autoComplete="off"
                   />
-                  <p className="govuk-hint">Results are grouped alphabetically by country.</p>
+                  <p className="govuk-hint">{activeTab === "Organizations" ? "Search organization names and mandates." : "Results are grouped alphabetically by country."}</p>
                 </div>
 
                 {unavailable ? (
-                  <div className="govuk-inset-text" role="status">Mission information is temporarily unavailable. Please try again later.</div>
+                  <div className="govuk-inset-text" role="status">Directory information is temporarily unavailable. Please try again later.</div>
+                ) : activeTab === "Organizations" ? (
+                  <ul className="govuk-list govuk-list--spaced">
+                    {organizations.filter((organization) => !query.trim() || `${organization.name} ${organization.description || ""} ${organization.mandate || ""}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())).map((organization) => {
+                      const location = mapLink(organization.map_url, organization.physical_address, organization.name);
+                      return <li key={organization.id} className={styles.entry}>
+                        <Link href={`/government/institutions/${organization.slug}`} className="govuk-link govuk-link--no-visited-state govuk-!-font-weight-bold">{organization.name}</Link>
+                        {(organization.mandate || organization.description) && <p className="govuk-body-s govuk-!-margin-top-1 govuk-!-margin-bottom-1">{organization.mandate || organization.description}</p>}
+                        {organization.physical_address && <p className="govuk-body-s govuk-!-margin-top-1 govuk-!-margin-bottom-1">{organization.physical_address}</p>}
+                        <div className={`govuk-body-s ${styles.contact}`}>
+                          {organization.email && <a className="govuk-link" href={`mailto:${organization.email}`}>{organization.email}</a>}
+                          {organization.email && organization.phone && <span aria-hidden="true"> · </span>}
+                          {organization.phone && <a className="govuk-link" href={`tel:${organization.phone.replace(/[^+\\d]/g, "")}`}>{organization.phone}</a>}
+                          {location && <a className="govuk-link" href={location} target="_blank" rel="noopener noreferrer">Open map pin<span className="govuk-visually-hidden"> (opens in a new tab)</span></a>}
+                          {safeExternalUrl(organization.website_url) && <a className="govuk-link" href={safeExternalUrl(organization.website_url) || undefined} target="_blank" rel="noopener noreferrer">Official website<span className="govuk-visually-hidden"> (opens in a new tab)</span></a>}
+                        </div>
+                      </li>;
+                    })}
+                    {!organizations.some((organization) => !query.trim() || `${organization.name} ${organization.description || ""} ${organization.mandate || ""}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())) && <li className="govuk-body">No international organizations match your search. Organization records can be added from institution administration.</li>}
+                  </ul>
                 ) : groups.length === 0 ? (
                   <p className="govuk-body">No missions match your search.</p>
                 ) : (
@@ -157,6 +202,7 @@ export default function MissionsDirectoryView({ items, parentName, segments, una
                                 {mission.email && mission.phone && <span aria-hidden="true"> · </span>}
                                 {mission.phone && <a className="govuk-link" href={`tel:${mission.phone.replace(/[^+\d]/g, "")}`}>{mission.phone}</a>}
                                 {!mission.email && !mission.phone && <span>Contact details not listed</span>}
+                                {mapLink(mission.map_url, mission.physical_address, mission.name) && <a className="govuk-link" href={mapLink(mission.map_url, mission.physical_address, mission.name) || undefined} target="_blank" rel="noopener noreferrer">Open map pin<span className="govuk-visually-hidden"> (opens in a new tab)</span></a>}
                                 {safeExternalUrl(mission.website_url) && <a className="govuk-link" href={safeExternalUrl(mission.website_url) || undefined} target="_blank" rel="noopener noreferrer">Official website<span className="govuk-visually-hidden"> (opens in a new tab)</span></a>}
                               </div>
                             </li>

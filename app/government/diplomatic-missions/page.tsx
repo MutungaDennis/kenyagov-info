@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { createPublicClient } from "@/lib/supabase/public";
-import MissionsDirectoryView, { type MissionItem } from "@/components/views/MissionsDirectoryView";
+import MissionsDirectoryView, { type InternationalOrganizationItem, type MissionItem } from "@/components/views/MissionsDirectoryView";
 
 export const dynamic = "force-dynamic";
 
@@ -11,33 +11,49 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-async function getMissions(): Promise<{ items: MissionItem[]; unavailable: boolean }> {
+async function getDirectoryData(): Promise<{ items: MissionItem[]; organizations: InternationalOrganizationItem[]; unavailable: boolean }> {
   try {
-    const { data, error } = await createPublicClient()
-      .from("institutions")
-      .select(`
-        id, slug, name, email, phone, physical_address, website_url,
-        diplomatic_extensions!inner(
-          mission_direction, host_country_iso_code, origin_country_iso_code,
-          mission_status, diplomatic_plate_code
-        )
-      `)
-      .eq("is_active", true)
-      .eq("diplomatic_extensions.mission_status", "Active")
-      .order("name");
+    const supabase = createPublicClient();
+    const [missionsResult, organizationsResult] = await Promise.all([
+      supabase
+        .from("institutions")
+        .select(`
+          id, slug, name, email, phone, physical_address, map_url, website_url,
+          diplomatic_extensions!inner(
+            mission_direction, host_country_iso_code, origin_country_iso_code,
+            mission_status, diplomatic_plate_code
+          )
+        `)
+        .eq("is_active", true)
+        .eq("diplomatic_extensions.mission_status", "Active")
+        .order("name"),
+      supabase
+        .from("institutions")
+        .select("id, slug, name, description, mandate, physical_address, map_url, email, phone, website_url")
+        .eq("is_active", true)
+        .ilike("institution_type", "%international organization%")
+        .order("name"),
+    ]);
 
-    if (error || !data) return { items: [], unavailable: true };
-    return { items: data as unknown as MissionItem[], unavailable: false };
+    if (missionsResult.error || organizationsResult.error || !missionsResult.data || !organizationsResult.data) {
+      return { items: [], organizations: [], unavailable: true };
+    }
+    return {
+      items: missionsResult.data as unknown as MissionItem[],
+      organizations: organizationsResult.data as InternationalOrganizationItem[],
+      unavailable: false,
+    };
   } catch {
-    return { items: [], unavailable: true };
+    return { items: [], organizations: [], unavailable: true };
   }
 }
 
 export default async function DiplomaticMissionsPage() {
-  const { items, unavailable } = await getMissions();
+  const { items, organizations, unavailable } = await getDirectoryData();
   return (
     <MissionsDirectoryView
       items={items}
+      organizations={organizations}
       parentName="Ministry of Foreign Affairs and Diaspora"
       segments={["diplomatic-missions"]}
       unavailable={unavailable}

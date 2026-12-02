@@ -180,6 +180,16 @@ export default function IndividualMissionView({ mission, segments, cms }: Indivi
             <div className="govuk-inset-text govuk-!-margin-bottom-6">
               {mission.physical_address && <><strong>Physical office location:</strong> {mission.physical_address}<br /></>}
               {mission.postal_address && <><strong>Postal address:</strong> {mission.postal_address}<br /></>}
+              {(safeExternalUrl(mission.map_url) || mission.physical_address) && (
+                <a
+                  className="govuk-link"
+                  href={safeExternalUrl(mission.map_url) || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([mission.name, mission.physical_address].filter(Boolean).join(", "))}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Open location in Google Maps<span className="govuk-visually-hidden"> (opens in a new tab)</span>
+                </a>
+              )}
               
               {/* Maps out dynamic P.O. Box arrays cleanly from your Supabase aliases schema */}
               {mission.aliases && mission.aliases.length > 0 && (
