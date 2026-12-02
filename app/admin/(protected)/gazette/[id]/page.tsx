@@ -5,7 +5,9 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { adminPath } from "@/lib/admin-path";
 import { REVIEW_STATUSES } from "@/lib/gazette/relationship-types";
+import GazetteAnnotationsEditor from "@/components/gazette/admin/GazetteAnnotationsEditor";
 
+type GazetteIssue = { year: number; issue_number: number };
 type Notice = {
   id: string;
   notice_number: number;
@@ -18,14 +20,25 @@ type Notice = {
   transcription_status?: string | null;
   transcription_notes?: string | null;
   relationship_review_status?: string | null;
-  gazette_issues?: any;
+  gazette_issues?: GazetteIssue | GazetteIssue[] | null;
+};
+type NoticeForm = {
+  title: string;
+  notice_type: string;
+  act_referenced: string;
+  source_page_start: string | number | null;
+  source_page_end: string | number | null;
+  transcription_status: string;
+  transcription_notes: string;
+  relationship_review_status: string;
+  content_html: string;
 };
 
 export default function GazetteNoticeAdminEditPage() {
   const params = useParams<{ id: string }>();
   const id = params.id;
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [form, setForm] = useState<Record<string, any>>({});
+  const [form, setForm] = useState<NoticeForm>({ title: "", notice_type: "", act_referenced: "", source_page_start: null, source_page_end: null, transcription_status: "", transcription_notes: "", relationship_review_status: "Not reviewed", content_html: "" });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -37,13 +50,23 @@ export default function GazetteNoticeAdminEditPage() {
       const res = await fetch(`/api/admin/gazette/notices/${id}`, { credentials: "include", cache: "no-store" });
       const json = await res.json();
       if (!res.ok) { setError(json.error || "Failed to load notice"); setLoading(false); return; }
-      setNotice(json.data);
-      setForm(json.data);
+      setNotice(json.data as Notice);
+      setForm({
+        title: json.data.title || "",
+        notice_type: json.data.notice_type || "",
+        act_referenced: json.data.act_referenced || "",
+        source_page_start: json.data.source_page_start ?? null,
+        source_page_end: json.data.source_page_end ?? null,
+        transcription_status: json.data.transcription_status || "",
+        transcription_notes: json.data.transcription_notes || "",
+        relationship_review_status: json.data.relationship_review_status || "Not reviewed",
+        content_html: json.data.content_html || "",
+      });
       setLoading(false);
     })();
   }, [id]);
 
-  const set = (key: string, value: any) => setForm((f) => ({ ...f, [key]: value }));
+  const set = (key: keyof NoticeForm, value: string | number | null) => setForm((f) => ({ ...f, [key]: value }));
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -104,6 +127,8 @@ export default function GazetteNoticeAdminEditPage() {
             {message && <div className="govuk-notification-banner govuk-notification-banner--success">
               <div className="govuk-notification-banner__content"><p className="govuk-body">{message}</p></div>
             </div>}
+
+            <GazetteAnnotationsEditor recordType="notice" recordId={id} />
 
             <form onSubmit={save}>
               <div className="govuk-form-group">

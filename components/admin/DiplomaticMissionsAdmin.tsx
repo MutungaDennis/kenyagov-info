@@ -59,13 +59,13 @@ type FormState = {
   diplomatic_plate_code: string;
   credentials_presentation_date: string;
   accreditations: string;
-  services: string;
+  services: MissionService[];
   visa_eta_guidance: string;
   legalization_guidance: string;
   consular_hours: string;
-  holiday_closures: string;
-  faqs: string;
-  protocol_guides: string;
+  holiday_closures: Array<{ date: string; name: string }>;
+  faqs: Array<{ question: string; answer: string }>;
+  protocol_guides: Array<{ title: string; url: string; description: string }>;
 };
 
 const fetcher = async (url: string): Promise<Mission[]> => {
@@ -88,20 +88,14 @@ function formFor(mission: Mission): FormState {
     diplomatic_plate_code: extension.diplomatic_plate_code == null ? "" : String(extension.diplomatic_plate_code),
     credentials_presentation_date: extension.credentials_presentation_date || "",
     accreditations: (extension.diplomatic_accreditations || []).map((item) => item.accredited_country_iso_code).join(", "),
-    services: JSON.stringify(mission.services || [], null, 2),
+    services: mission.services || [],
     visa_eta_guidance: content.visa_eta_guidance || "",
     legalization_guidance: content.legalization_guidance || "",
     consular_hours: content.consular_hours || "",
-    holiday_closures: JSON.stringify(content.holiday_closures || [], null, 2),
-    faqs: JSON.stringify(content.faqs || [], null, 2),
-    protocol_guides: JSON.stringify(content.protocol_guides || [], null, 2),
+    holiday_closures: content.holiday_closures || [],
+    faqs: content.faqs || [],
+    protocol_guides: content.protocol_guides || [],
   };
-}
-function parseJsonArray(value: string, label: string) {
-  let result: unknown;
-  try { result = JSON.parse(value || "[]"); } catch { throw new Error(`${label} must be valid JSON.`); }
-  if (!Array.isArray(result)) throw new Error(`${label} must be a JSON list.`);
-  return result;
 }
 
 export default function DiplomaticMissionsAdmin() {
@@ -135,14 +129,14 @@ export default function DiplomaticMissionsAdmin() {
     if (!selected || !form || saving) return;
     setSaving(true); setSaveError(""); setSaveMessage("");
     try {
-      const services = parseJsonArray(form.services, "Services");
+      const services = form.services;
       const content = {
         visa_eta_guidance: form.visa_eta_guidance,
         legalization_guidance: form.legalization_guidance,
         consular_hours: form.consular_hours,
-        holiday_closures: parseJsonArray(form.holiday_closures, "Holiday closures"),
-        faqs: parseJsonArray(form.faqs, "FAQs"),
-        protocol_guides: parseJsonArray(form.protocol_guides, "Protocol and accreditation guides"),
+        holiday_closures: form.holiday_closures,
+        faqs: form.faqs,
+        protocol_guides: form.protocol_guides,
       };
       const response = await fetch("/api/admin/diplomatic-missions", {
         method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" },
@@ -161,6 +155,20 @@ export default function DiplomaticMissionsAdmin() {
     } catch (cause) {
       setSaveError(cause instanceof Error ? cause.message : "Changes could not be saved.");
     } finally { setSaving(false); }
+  };
+
+  const updateArrayItem = <K extends "services" | "holiday_closures" | "faqs" | "protocol_guides",>(key: K, index: number, field: string, value: string) => {
+    const rows = form?.[key] as Array<Record<string, string>> | undefined;
+    if (!rows) return;
+    update(key, rows.map((row, rowIndex) => rowIndex === index ? { ...row, [field]: value } : row) as FormState[K]);
+  };
+  const removeArrayItem = <K extends "services" | "holiday_closures" | "faqs" | "protocol_guides",>(key: K, index: number) => {
+    const rows = form?.[key] as Array<Record<string, string>> | undefined;
+    if (rows) update(key, rows.filter((_, rowIndex) => rowIndex !== index) as FormState[K]);
+  };
+  const addArrayItem = <K extends "services" | "holiday_closures" | "faqs" | "protocol_guides",>(key: K, item: Record<string, string>) => {
+    const rows = form?.[key] as Array<Record<string, string>> | undefined;
+    if (rows) update(key, [...rows, item] as FormState[K]);
   };
 
   return (
@@ -202,13 +210,22 @@ export default function DiplomaticMissionsAdmin() {
                 </div></details>
 
                 <h3 className="govuk-heading-m">Services and consular support</h3>
-                <div className="govuk-form-group"><label htmlFor="mission-services" className="govuk-label">Services offered</label><p className="govuk-hint">JSON list. Example: {`[{"service_name":"Passport renewal","category":"Consular","audience":"Kenyan diaspora","description":"Renew an expired passport.","eligibility":"Kenyan citizens","requirements":"Current passport and application form","process":"Book an appointment and submit documents.","fee_information":"See the linked official service page.","processing_time":"Varies by case","service_url":"/government/institutions/example-embassy/services/passport-renewal"}]`}. For Kenya missions, link diaspora users to existing Kenyan services. Foreign mission services open under this mission&apos;s own URL.</p><textarea id="mission-services" className="govuk-textarea" rows={12} value={form.services} onChange={(event) => update("services", event.target.value)} /></div>
+                <p className="govuk-body">Add each service or item using the fields below. You can write normally; the site stores and formats the information for you.</p>
+                <h4 className="govuk-heading-s">Services offered</h4>
+                {form.services.map((service, index) => <fieldset className="govuk-fieldset govuk-!-margin-bottom-5" key={`service-${index}`}><legend className="govuk-fieldset__legend govuk-fieldset__legend--s">Service {index + 1}</legend>{([['service_name','Service name'],['category','Category'],['audience','Who this is for'],['description','Description'],['eligibility','Eligibility'],['requirements','What you need'],['process','How to apply'],['fee_information','Fees'],['processing_time','Processing time'],['service_url','Link to service']] as const).map(([field, label]) => <div className="govuk-form-group" key={field}><label className="govuk-label" htmlFor={`service-${index}-${field}`}>{label}</label>{['description','requirements','process','fee_information'].includes(field) ? <textarea id={`service-${index}-${field}`} className="govuk-textarea" rows={3} value={service[field] || ''} onChange={(event) => updateArrayItem('services', index, field, event.target.value)} /> : <input id={`service-${index}-${field}`} className="govuk-input" type={field === 'service_url' ? 'url' : 'text'} value={service[field] || ''} onChange={(event) => updateArrayItem('services', index, field, event.target.value)} />}</div>)}<button type="button" className="govuk-button govuk-button--secondary" onClick={() => removeArrayItem('services', index)}>Remove service</button></fieldset>)}
+                <button type="button" className="govuk-button govuk-button--secondary" onClick={() => addArrayItem('services', { service_name: '', category: '', audience: '', description: '', eligibility: '', requirements: '', process: '', fee_information: '', processing_time: '', service_url: '' })}>Add a service</button>
                 <div className="govuk-form-group"><label htmlFor="visa-guidance" className="govuk-label">Foreign visa and eTA guidance</label><textarea id="visa-guidance" className="govuk-textarea" rows={4} value={form.visa_eta_guidance} onChange={(event) => update("visa_eta_guidance", event.target.value)} /></div>
                 <div className="govuk-form-group"><label htmlFor="legalization-guidance" className="govuk-label">Legalisation and document guidance</label><textarea id="legalization-guidance" className="govuk-textarea" rows={4} value={form.legalization_guidance} onChange={(event) => update("legalization_guidance", event.target.value)} /></div>
                 <div className="govuk-form-group"><label htmlFor="consular-hours" className="govuk-label">Consular hours and holiday closures</label><textarea id="consular-hours" className="govuk-textarea" rows={4} value={form.consular_hours} onChange={(event) => update("consular_hours", event.target.value)} /><p className="govuk-hint">Regular opening days, appointment requirements and seasonal hours.</p></div>
-                <div className="govuk-form-group"><label htmlFor="holiday-closures" className="govuk-label">Holiday closure dates</label><textarea id="holiday-closures" className="govuk-textarea" rows={4} value={form.holiday_closures} onChange={(event) => update("holiday_closures", event.target.value)} /><p className="govuk-hint">JSON list, for example: [{`{"date":"2026-12-25","name":"Christmas Day"}`}].</p></div>
-                <div className="govuk-form-group"><label htmlFor="mission-faqs" className="govuk-label">Frequently asked questions</label><textarea id="mission-faqs" className="govuk-textarea" rows={6} value={form.faqs} onChange={(event) => update("faqs", event.target.value)} /><p className="govuk-hint">JSON list with question and answer fields.</p></div>
-                <div className="govuk-form-group"><label htmlFor="protocol-guides" className="govuk-label">Protocol and accreditation task guides</label><textarea id="protocol-guides" className="govuk-textarea" rows={6} value={form.protocol_guides} onChange={(event) => update("protocol_guides", event.target.value)} /><p className="govuk-hint">JSON list with title, description and URL fields. These can link to documents or existing guide pages.</p></div>
+                <h4 className="govuk-heading-s">Holiday closure dates</h4>
+                {form.holiday_closures.map((closure, index) => <div className="govuk-grid-row govuk-!-margin-bottom-3" key={`closure-${index}`}><div className="govuk-grid-column-one-half govuk-form-group"><label className="govuk-label" htmlFor={`closure-date-${index}`}>Date</label><input id={`closure-date-${index}`} type="date" className="govuk-input" value={closure.date} onChange={(event) => updateArrayItem('holiday_closures', index, 'date', event.target.value)} /></div><div className="govuk-grid-column-one-half govuk-form-group"><label className="govuk-label" htmlFor={`closure-name-${index}`}>Holiday or closure name</label><input id={`closure-name-${index}`} className="govuk-input" value={closure.name} onChange={(event) => updateArrayItem('holiday_closures', index, 'name', event.target.value)} /><button type="button" className="govuk-button govuk-button--secondary" onClick={() => removeArrayItem('holiday_closures', index)}>Remove date</button></div></div>)}
+                <button type="button" className="govuk-button govuk-button--secondary" onClick={() => addArrayItem('holiday_closures', { date: '', name: '' })}>Add closure date</button>
+                <h4 className="govuk-heading-s">Frequently asked questions</h4>
+                {form.faqs.map((faq, index) => <fieldset className="govuk-fieldset govuk-!-margin-bottom-5" key={`faq-${index}`}><legend className="govuk-fieldset__legend govuk-fieldset__legend--s">Question {index + 1}</legend><div className="govuk-form-group"><label className="govuk-label" htmlFor={`faq-q-${index}`}>Question</label><input id={`faq-q-${index}`} className="govuk-input" value={faq.question} onChange={(event) => updateArrayItem('faqs', index, 'question', event.target.value)} /></div><div className="govuk-form-group"><label className="govuk-label" htmlFor={`faq-a-${index}`}>Answer</label><textarea id={`faq-a-${index}`} className="govuk-textarea" rows={4} value={faq.answer} onChange={(event) => updateArrayItem('faqs', index, 'answer', event.target.value)} /></div><button type="button" className="govuk-button govuk-button--secondary" onClick={() => removeArrayItem('faqs', index)}>Remove question</button></fieldset>)}
+                <button type="button" className="govuk-button govuk-button--secondary" onClick={() => addArrayItem('faqs', { question: '', answer: '' })}>Add a question</button>
+                <h4 className="govuk-heading-s">Protocol and accreditation guides</h4>
+                {form.protocol_guides.map((guide, index) => <fieldset className="govuk-fieldset govuk-!-margin-bottom-5" key={`guide-${index}`}><legend className="govuk-fieldset__legend govuk-fieldset__legend--s">Guide {index + 1}</legend>{([['title','Title'],['description','Description'],['url','Link']] as const).map(([field, label]) => <div className="govuk-form-group" key={field}><label className="govuk-label" htmlFor={`guide-${index}-${field}`}>{label}</label>{field === 'description' ? <textarea id={`guide-${index}-${field}`} className="govuk-textarea" rows={3} value={guide[field]} onChange={(event) => updateArrayItem('protocol_guides', index, field, event.target.value)} /> : <input id={`guide-${index}-${field}`} className="govuk-input" value={guide[field]} onChange={(event) => updateArrayItem('protocol_guides', index, field, event.target.value)} />}</div>)}<button type="button" className="govuk-button govuk-button--secondary" onClick={() => removeArrayItem('protocol_guides', index)}>Remove guide</button></fieldset>)}
+                <button type="button" className="govuk-button govuk-button--secondary" onClick={() => addArrayItem('protocol_guides', { title: '', url: '', description: '' })}>Add a guide</button>
                 <button type="submit" className="govuk-button" disabled={saving}>{saving ? "Saving…" : "Save mission profile and services"}</button>
               </form>
             </>}

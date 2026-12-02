@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
 import { adminPath } from "@/lib/admin-path";
+import GazetteAnnotationsEditor from "@/components/gazette/admin/GazetteAnnotationsEditor";
 
 // Import the frontend gazette CSS so the admin preview matches exactly
 import "@/app/kenya-gazette/gazette.css";
@@ -266,6 +267,8 @@ export default function HistoricalDocumentEditor({ id }: { id: string }) {
                 </button>
               </div>
             </form>
+
+            <GazetteAnnotationsEditor recordType="historical" recordId={document.id} />
 
             <details className="govuk-details govuk-!-margin-top-6" open>
               <summary className="govuk-details__summary">

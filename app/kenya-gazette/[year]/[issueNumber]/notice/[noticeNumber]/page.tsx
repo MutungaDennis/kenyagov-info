@@ -14,6 +14,7 @@ import NoticeTextSearch from "@/components/gazette/NoticeTextSearch";
 import CopyNoticeButton from "@/components/gazette/CopyNoticeButton";
 import GazetteNoticeContext from "@/components/gazette/GazetteNoticeContext";
 import GazetteLinkedContent from "@/components/gazette/GazetteLinkedContent";
+import GazetteAnnotations from "@/components/gazette/GazetteAnnotations";
 import { getGazetteNoticeContext } from "@/lib/gazette/get-notice-context";
 
 export const revalidate =
@@ -655,6 +656,7 @@ export default async function GazetteNoticePage({
               </div>
             </div>
           )}
+          <GazetteAnnotations recordType="notice" recordId={notice.id} />
         </section>
 
         <hr className="govuk-section-break govuk-section-break--visible govuk-section-break--l govuk-!-margin-top-8" />

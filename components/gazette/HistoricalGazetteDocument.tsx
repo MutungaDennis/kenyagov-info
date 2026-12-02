@@ -1,4 +1,5 @@
 import { safeHtml } from "@/lib/safe-html";
+import GazetteAnnotations from "@/components/gazette/GazetteAnnotations";
 
 export type HistoricalGazetteDocumentRecord = {
   id: string;
@@ -52,6 +53,7 @@ export default function HistoricalGazetteDocument({
         className="gazette-historical-document__content"
         dangerouslySetInnerHTML={{ __html: safeHtml(document.content_html) }}
       />
+      <GazetteAnnotations recordType="historical" recordId={document.id} />
     </section>
   );
 }
