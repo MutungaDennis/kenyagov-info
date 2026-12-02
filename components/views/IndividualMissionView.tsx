@@ -129,6 +129,29 @@ function emergencyContacts(value: unknown): Array<{ type: string; purpose: strin
   });
 }
 
+type MissionService = {
+  id: string;
+  service_name: string;
+  service_slug?: string | null;
+  category?: string | null;
+  audience?: string | null;
+  description?: string | null;
+  eligibility?: string | null;
+  requirements?: string | null;
+  process?: string | null;
+  fee_information?: string | null;
+  processing_time?: string | null;
+  service_url?: string | null;
+};
+type MissionContent = {
+  visa_eta_guidance?: string;
+  legalization_guidance?: string;
+  consular_hours?: string;
+  holiday_closures?: Array<{ date: string; name: string }>;
+  faqs?: Array<{ question: string; answer: string }>;
+  protocol_guides?: Array<{ title: string; url: string; description: string }>;
+};
+
 export interface IndividualMissionProps {
   mission: any;
   segments: string[];
@@ -152,8 +175,17 @@ export default function IndividualMissionView({ mission, segments, cms }: Indivi
   const missionCountry = countryName(countryCode);
   const services = missionServices(mission.functions);
   const emergencyContactPoints = emergencyContacts(mission.contact_points);
+  const missionServicesList: MissionService[] = Array.isArray(mission.mission_services) ? mission.mission_services : [];
+  const missionContent = (mission.mission_content || {}) as MissionContent;
+  const missionServiceHref = (service: MissionService) => {
+    const localDetail = `/government/institutions/${mission.slug}/services/${service.service_slug || service.id}`;
+    if (ext?.mission_direction === "Inbound") return localDetail;
+    const configured = typeof service.service_url === "string" ? service.service_url.trim() : "";
+    if (configured.startsWith("/") && !configured.startsWith("//")) return configured;
+    return safeExternalUrl(configured) || localDetail;
+  };
   const descriptionIsFax = typeof mission.description === "string" && /^\s*(?:fax|telefax)\b/i.test(mission.description);
-  const hasContactDetails = Boolean(mission.email || mission.phone || mission.fax || descriptionIsFax || mission.website_url || cms?.consularHoursDescription);
+  const hasContactDetails = Boolean(mission.email || mission.phone || mission.fax || descriptionIsFax || mission.website_url || cms?.consularHoursDescription || missionContent.consular_hours);
 
   return (
     <div className="govuk-width-container individual-mission-profile">
@@ -208,14 +240,24 @@ export default function IndividualMissionView({ mission, segments, cms }: Indivi
               <p className="govuk-body govuk-!-margin-bottom-4">{mission.description}</p>
             ) : null}
 
-            {services.length > 0 && (
+            {(missionServicesList.length > 0 || services.length > 0) && (
               <section className="govuk-!-margin-bottom-6" aria-labelledby="mission-services-heading">
                 <h2 id="mission-services-heading" className="govuk-heading-m">Services available from this mission</h2>
-                <ul className="govuk-list govuk-list--bullet">
-                  {services.map((service, index) => <li key={`${service}-${index}`}>{service}</li>)}
-                </ul>
+                {missionServicesList.length > 0 ? <ul className="govuk-list govuk-list--spaced">
+                  {missionServicesList.map((service: any) => <li key={service.id} className="govuk-!-padding-3 govuk-!-border-bottom"><h3 className="govuk-heading-s govuk-!-margin-bottom-1"><a className="govuk-link" href={missionServiceHref(service)}>{service.service_name}</a></h3>{service.audience && <p className="govuk-body-s govuk-!-margin-bottom-1"><strong>Who this is for:</strong> {service.audience}</p>}{service.description && <p className="govuk-body govuk-!-margin-bottom-0">{service.description}</p>}</li>)}
+                </ul> : <ul className="govuk-list govuk-list--bullet">{services.map((service, index) => <li key={`${service}-${index}`}>{service}</li>)}</ul>}
               </section>
             )}
+
+            {(missionContent.visa_eta_guidance || missionContent.legalization_guidance || missionContent.consular_hours || missionContent.holiday_closures?.length || missionContent.faqs?.length || missionContent.protocol_guides?.length) && <section className="govuk-!-margin-bottom-6" aria-labelledby="mission-guidance-heading">
+              <h2 id="mission-guidance-heading" className="govuk-heading-m">Visitor information and consular guidance</h2>
+              {missionContent.visa_eta_guidance && <><h3 className="govuk-heading-s">Visa and eTA guidance</h3><p className="govuk-body">{missionContent.visa_eta_guidance}</p></>}
+              {missionContent.legalization_guidance && <><h3 className="govuk-heading-s">Legalisation of documents</h3><p className="govuk-body">{missionContent.legalization_guidance}</p></>}
+              {missionContent.consular_hours && <><h3 className="govuk-heading-s">Consular hours and closures</h3><p className="govuk-body">{missionContent.consular_hours}</p></>}
+              {missionContent.holiday_closures && missionContent.holiday_closures.length > 0 && <ul className="govuk-list govuk-list--bullet">{missionContent.holiday_closures.map((holiday, index) => <li key={`${holiday.date}-${index}`}><strong>{holiday.date}:</strong> {holiday.name}</li>)}</ul>}
+              {missionContent.faqs && missionContent.faqs.length > 0 && <><h3 className="govuk-heading-s">Frequently asked questions</h3>{missionContent.faqs.map((faq, index) => <details className="govuk-details" key={`${faq.question}-${index}`}><summary className="govuk-details__summary"><span className="govuk-details__summary-text">{faq.question}</span></summary><div className="govuk-details__text">{faq.answer}</div></details>)}</>}
+              {missionContent.protocol_guides && missionContent.protocol_guides.length > 0 && <><h3 className="govuk-heading-s">Protocol and accreditation guides</h3><ul className="govuk-list govuk-list--bullet">{missionContent.protocol_guides.map((guide, index) => <li key={`${guide.title}-${index}`}>{guide.url && <a className="govuk-link" href={guide.url.startsWith("/") && !guide.url.startsWith("//") ? guide.url : safeExternalUrl(guide.url) || undefined}>{guide.title}</a>}{!guide.url && <strong>{guide.title}</strong>}{guide.description && <span>: {guide.description}</span>}</li>)}</ul></>}
+            </section>}
 
             {/* Structural Geographical & Multi-Box Addresses */}
             {(mission.physical_address || mission.postal_address || mission.aliases?.length > 0) && <>
@@ -257,7 +299,7 @@ export default function IndividualMissionView({ mission, segments, cms }: Indivi
                   {mission.phone && <div className="govuk-summary-list__row"><dt className="govuk-summary-list__key">Telephone</dt><dd className="govuk-summary-list__value"><a className="govuk-link" href={`tel:${String(mission.phone).replace(/[^+\d]/g, "")}`}>{mission.phone}</a></dd></div>}
                   {(mission.fax || descriptionIsFax) && <div className="govuk-summary-list__row"><dt className="govuk-summary-list__key">Fax</dt><dd className="govuk-summary-list__value">{mission.fax || mission.description}</dd></div>}
                   {safeExternalUrl(mission.website_url) && <div className="govuk-summary-list__row"><dt className="govuk-summary-list__key">Official website</dt><dd className="govuk-summary-list__value"><a href={safeExternalUrl(mission.website_url) || undefined} target="_blank" rel="noopener noreferrer" className="govuk-link">{mission.website_url}<span className="govuk-visually-hidden"> (opens in a new tab)</span></a></dd></div>}
-                  {cms?.consularHoursDescription && <div className="govuk-summary-list__row"><dt className="govuk-summary-list__key">Consular hours</dt><dd className="govuk-summary-list__value">{cms.consularHoursDescription}</dd></div>}
+                  {(cms?.consularHoursDescription || missionContent.consular_hours) && <div className="govuk-summary-list__row"><dt className="govuk-summary-list__key">Consular hours</dt><dd className="govuk-summary-list__value">{cms?.consularHoursDescription || missionContent.consular_hours}</dd></div>}
                   {ext?.diplomatic_plate_code && <div className="govuk-summary-list__row"><dt className="govuk-summary-list__key">Diplomatic plate code</dt><dd className="govuk-summary-list__value">{ext.diplomatic_plate_code} CD</dd></div>}
                 </dl>
               </>

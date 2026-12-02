@@ -78,7 +78,7 @@ export default async function InstitutionProfilePage({ params }: Props) {
       .maybeSingle();
 
     if (!missionResult.error && missionResult.data) {
-      const [profileResult, leadersResult] = await Promise.all([
+      const [profileResult, leadersResult, servicesResult, missionContentResult] = await Promise.all([
         supabase
           .from("institutions")
           .select("id, slug, name, description, email, phone, fax, physical_address, postal_address, map_url, website_url, aliases, functions, contact_points")
@@ -90,6 +90,17 @@ export default async function InstitutionProfilePage({ params }: Props) {
           .eq("institution_id", data.id)
           .eq("is_current", true)
           .order("name"),
+        supabase
+          .from("institution_services")
+          .select("id, service_name, service_slug, category, audience, description, eligibility, requirements, process, fee_information, processing_time, service_url, display_order")
+          .eq("institution_id", data.id)
+          .order("display_order")
+          .order("service_name"),
+        supabase
+          .from("diplomatic_mission_content")
+          .select("visa_eta_guidance, legalization_guidance, consular_hours, holiday_closures, faqs, protocol_guides")
+          .eq("institution_id", data.id)
+          .maybeSingle(),
       ]);
 
       if (profileResult.data) {
@@ -99,6 +110,8 @@ export default async function InstitutionProfilePage({ params }: Props) {
               ...profileResult.data,
               diplomatic_extensions: missionResult.data,
               institution_leaders: leadersResult.data || [],
+              mission_services: servicesResult.data || [],
+              mission_content: missionContentResult.data || null,
             }}
             segments={["institutions", slug]}
           />
