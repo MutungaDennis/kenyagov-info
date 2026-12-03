@@ -16,6 +16,7 @@ import CopyNoticeButton from "@/components/gazette/CopyNoticeButton";
 import GazetteNoticeContext from "@/components/gazette/GazetteNoticeContext";
 import GazetteLinkedContent from "@/components/gazette/GazetteLinkedContent";
 import GazetteAnnotations from "@/components/gazette/GazetteAnnotations";
+import GazetteNoticeShare from "@/components/gazette/GazetteNoticeShare";
 import { getGazetteNoticeContext } from "@/lib/gazette/get-notice-context";
 
 export const revalidate =
@@ -457,6 +458,16 @@ export default async function GazetteNoticePage({
               }
             </p>
 
+            <GazetteNoticeShare
+              title={`Gazette Notice No. ${notice.notice_number}: ${notice.title}`}
+              url={canonicalUrl}
+            />
+
+            <details className="govuk-details gazette-notice-details">
+              <summary className="govuk-details__summary">
+                <span className="govuk-details__summary-text">Notice details, official source and search tools</span>
+              </summary>
+              <div className="govuk-details__text">
             <dl className="govuk-summary-list govuk-!-margin-bottom-6">
               <div className="govuk-summary-list__row">
                 <dt className="govuk-summary-list__key">
@@ -598,34 +609,12 @@ export default async function GazetteNoticePage({
             <NoticeTextSearch />
 
             <div className="govuk-inset-text">
-              <strong>
-                About this
-                transcription
-              </strong>
-
+              <strong>About this transcription</strong>
               <br />
-
-              CitizenGuide.KE
-              provides this
-              searchable HTML
-              transcription to
-              make Kenya Gazette
-              information easier
-              to find, read, copy
-              and reference.
-              Where exact wording
-              or legal
-              verification is
-              required, refer to
-              the official Gazette
-              source.
+              CitizenGuide.KE provides this searchable HTML transcription to make Kenya Gazette information easier to find, read, copy and reference. For exact wording or legal verification, refer to the official Gazette source.
             </div>
-          </div>
-        </div>
-
-        <div className="govuk-grid-row">
-          <div className="govuk-grid-column-two-thirds">
-            <GazetteNoticeContext context={noticeContext} />
+              </div>
+            </details>
           </div>
         </div>
 
@@ -685,6 +674,21 @@ export default async function GazetteNoticePage({
           )}
           <GazetteAnnotations recordType="notice" recordId={notice.id} />
         </section>
+
+        {noticeContext && (
+          <div className="govuk-grid-row">
+            <div className="govuk-grid-column-two-thirds">
+              <details className="govuk-details gazette-notice-details">
+                <summary className="govuk-details__summary">
+                  <span className="govuk-details__summary-text">Related names and organisations</span>
+                </summary>
+                <div className="govuk-details__text">
+                  <GazetteNoticeContext context={noticeContext} />
+                </div>
+              </details>
+            </div>
+          </div>
+        )}
 
         <hr className="govuk-section-break govuk-section-break--visible govuk-section-break--l govuk-!-margin-top-8" />
 

@@ -67,16 +67,18 @@ export default async function GazetteLinkedContent({
       : Promise.resolve({ data: [] }),
   ]);
 
+  type SlugRecord = { id: string; slug: string };
+
   const leaderMap = new Map(
-    (leaders.data || []).map((row: any) => [row.id, row.slug]),
+    ((leaders.data || []) as SlugRecord[]).map((row) => [row.id, row.slug]),
   );
 
   const mcaMap = new Map(
-    (mcas.data || []).map((row: any) => [row.id, row.slug]),
+    ((mcas.data || []) as SlugRecord[]).map((row) => [row.id, row.slug]),
   );
 
   const institutionMap = new Map(
-    (institutions.data || []).map((row: any) => [row.id, row.slug]),
+    ((institutions.data || []) as SlugRecord[]).map((row) => [row.id, row.slug]),
   );
 
   let renderedHtml = html;
@@ -109,12 +111,17 @@ export default async function GazetteLinkedContent({
     );
   }
 
+  const sanitizedHtml = safeHtml(renderedHtml).replace(
+    /(<table\b[^>]*>[\s\S]*?<\/table>)/gi,
+    '<div class="gazette-table-scroll" role="region" aria-label="Scrollable table in Gazette notice" tabindex="0">$1</div>',
+  );
+
   return (
     <article
       id="gazette-notice-content"
       className="gazette-notice-content govuk-body-l govuk-!-font-size-19"
       style={{ lineHeight: "1.6" }}
-      dangerouslySetInnerHTML={{ __html: safeHtml(renderedHtml) }}
+      dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
     />
   );
 }
