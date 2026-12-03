@@ -353,8 +353,8 @@ export default async function GazetteIssuePage({
     .select(
       `
         id,
+        document_code,
         title,
-        content_html,
         source_page_start,
         source_page_end,
         transcription_status

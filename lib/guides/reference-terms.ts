@@ -15,6 +15,7 @@ export type GuideAcronym = {
   id: string;
   slug: string;
   acronym: string;
+  category: string;
   full_form: string;
   short_meaning: string;
   details: string;
@@ -56,7 +57,7 @@ export async function getGuideAcronyms(): Promise<GuideAcronym[]> {
   try {
     const { data, error } = await createPublicClient()
       .from("guide_acronyms")
-      .select("id,slug,acronym,full_form,short_meaning,details")
+      .select("id,slug,acronym,category,full_form,short_meaning,details")
       .eq("is_published", true)
       .order("sort_order")
       .order("acronym");
@@ -72,7 +73,7 @@ export async function getGuideAcronymBySlug(slug: string): Promise<GuideAcronym 
   try {
     const { data, error } = await createPublicClient()
       .from("guide_acronyms")
-      .select("id,slug,acronym,full_form,short_meaning,details")
+      .select("id,slug,acronym,category,full_form,short_meaning,details")
       .eq("slug", slug)
       .eq("is_published", true)
       .maybeSingle();
