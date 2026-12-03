@@ -34,6 +34,10 @@ export default async function GlossaryTermPage({ params }: PageProps) {
         <div className="govuk-grid-column-two-thirds">
           <span className="govuk-caption-l">Glossary of terms</span>
           <h1 className="govuk-heading-xl">{entry.term}</h1>
+          <p className="govuk-body-s">
+            <span className="govuk-tag govuk-tag--grey govuk-!-margin-right-2">{entry.language === "sw" ? "Kiswahili" : entry.language === "en" ? "English" : entry.language}</span>
+            {entry.category ? <span className="govuk-tag">{entry.category}</span> : null}
+          </p>
           <p className="govuk-body-l">{entry.short_meaning}</p>
           <section aria-labelledby="full-definition-heading">
             <h2 id="full-definition-heading" className="govuk-heading-m">Full definition</h2>
