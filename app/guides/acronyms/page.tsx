@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import AcronymBrowser from "./AcronymBrowser";
 import { getGuideAcronyms } from "@/lib/guides/reference-terms";
 
 export const revalidate = 300;
@@ -25,21 +26,7 @@ export default async function AcronymsPage() {
           <h1 className="govuk-heading-xl">Acronyms</h1>
           <p className="govuk-body-l">Browse acronyms and their short meanings. Open an acronym for its full details.</p>
           {acronyms.length ? (
-            <dl className="govuk-summary-list">
-              {acronyms.map((entry) => (
-                <div className="govuk-summary-list__row" key={entry.id}>
-                  <dt className="govuk-summary-list__key">
-                    <Link className="govuk-link" href={`/guides/acronyms/${entry.slug}`} aria-label={`${entry.acronym}: ${entry.full_form}`}>
-                      {entry.acronym.toUpperCase()}
-                    </Link>
-                  </dt>
-                  <dd className="govuk-summary-list__value">
-                    <p className="govuk-body govuk-!-font-weight-bold">{entry.full_form}</p>
-                    <p className="govuk-body govuk-!-margin-bottom-0">{entry.short_meaning}</p>
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            <AcronymBrowser acronyms={acronyms} />
           ) : <p className="govuk-body">Acronym entries are being prepared. Browse the <Link className="govuk-link" href="/guides/glossary-of-terms">glossary of terms</Link> in the meantime.</p>}
         </div>
       </div>
