@@ -55,10 +55,6 @@ export default function GlossaryBrowser({ terms }: Props) {
             <div className="govuk-summary-list__row" key={entry.id}>
               <dt className="govuk-summary-list__key">
                 <Link className="govuk-link" href={`/guides/glossary-of-terms/${entry.slug}`}>{entry.term}</Link>
-                <div className="govuk-!-margin-top-1">
-                  <span className="govuk-tag govuk-tag--grey govuk-!-margin-right-1">{(entry.language || "en") === "sw" ? "Kiswahili" : (entry.language || "en") === "en" ? "English" : entry.language}</span>
-                  {entry.category ? <span className="govuk-tag govuk-!-margin-top-1">{entry.category}</span> : null}
-                </div>
               </dt>
               <dd className="govuk-summary-list__value"><p className="govuk-body govuk-!-margin-bottom-0">{entry.short_meaning}</p></dd>
             </div>
