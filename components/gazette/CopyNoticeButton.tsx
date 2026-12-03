@@ -156,11 +156,7 @@ export default function CopyNoticeButton({
       </button>
 
       <p className="govuk-hint govuk-!-margin-bottom-1">
-        Select part of the notice first to
-        copy only that section. If nothing is
-        selected, the full notice will be
-        copied. CitizenGuide and official
-        source links are included automatically.
+        Copy selected text or the full notice, with source links.
       </p>
 
       <p

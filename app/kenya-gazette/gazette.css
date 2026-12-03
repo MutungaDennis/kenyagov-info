@@ -331,3 +331,120 @@
     min-width: 50rem;
   }
 }
+
+/* Gazette browse and notice reading layouts */
+.gazette-browse-layout {
+  display: grid;
+  grid-template-columns: minmax(14rem, 0.78fr) minmax(0, 2fr);
+  gap: 2rem;
+  align-items: start;
+}
+
+.gazette-browse-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.gazette-browse-sidebar .gazette-home-search,
+.gazette-browse-sidebar .gazette-archive-filters {
+  max-width: none;
+  margin: 0;
+  padding: 1.1rem;
+  border: 1px solid #b1b4b6;
+  border-top: 4px solid #1d70b8;
+  background: #f3f2f1;
+}
+
+.gazette-browse-sidebar .govuk-heading-m {
+  margin-bottom: 1rem;
+}
+
+.gazette-browse-results {
+  min-width: 0;
+}
+
+.gazette-home-notices {
+  gap: 0.5rem;
+}
+
+.gazette-home-notice {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 1rem;
+  border-left: 1px solid #b1b4b6;
+}
+
+.gazette-home-notice-main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.gazette-home-notice-title {
+  font-size: 1.05rem;
+}
+
+.gazette-home-notice-action {
+  flex: 0 0 auto;
+  font-size: 0.95rem;
+}
+
+.gazette-notice-share {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  margin: 0 0 1.5rem;
+}
+
+.gazette-notice-share-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+}
+
+.gazette-notice-share-copy {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.gazette-notice-details {
+  margin-bottom: 1rem;
+}
+
+.gazette-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.gazette-table-scroll:focus-visible {
+  outline: 3px solid #ffdd00;
+  outline-offset: 2px;
+}
+
+@media (max-width: 40.0625em) {
+  .gazette-browse-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .gazette-home-notice {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .gazette-home-notice-action {
+    align-self: flex-start;
+  }
+}
