@@ -141,7 +141,94 @@
 }
 
 /* ==========================================================================
-   5. ARCHIVE LAYOUTS
+   5. GAZETTE LANDING PAGE
+   ========================================================================== */
+.gazette-home-search {
+  max-width: 48rem;
+  margin-bottom: 2.5rem;
+  padding: 1.25rem 1.5rem;
+  border-top: 4px solid #1d70b8;
+  background: #f3f2f1;
+}
+
+.gazette-home-search .govuk-form-group {
+  margin-bottom: 1rem;
+}
+
+.gazette-home-results-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.gazette-home-notices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0 0 3rem;
+  padding: 0;
+  list-style: none;
+}
+
+.gazette-home-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid #b1b4b6;
+  border-left: 4px solid #1d70b8;
+  background: #fff;
+  color: #0b0c0c;
+  text-decoration: none;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.gazette-home-notice:hover {
+  border-color: #1d70b8;
+  box-shadow: 0 2px 8px rgb(11 12 12 / 10%);
+}
+
+.gazette-home-notice:focus-visible {
+  outline: 3px solid #ffdd00;
+  outline-offset: 2px;
+}
+
+.gazette-home-notice-date,
+.gazette-home-notice-meta {
+  color: #505a5f;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.gazette-home-notice-title {
+  color: #005ea5;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.gazette-home-notice-action {
+  align-self: flex-end;
+  color: #005ea5;
+  font-weight: 700;
+}
+
+.gazette-home-notice-action span {
+  display: inline-block;
+  margin-left: 0.25rem;
+  transition: transform 120ms ease;
+}
+
+.gazette-home-notice:hover .gazette-home-notice-action span {
+  transform: translateX(0.2rem);
+}
+
+/* ==========================================================================
+   6. ARCHIVE LAYOUTS
    ========================================================================== */
 .gazette-archive-filter-fields {
   display: grid;
@@ -202,6 +289,20 @@
    6. RESPONSIVE OVERRIDES (Mobile)
    ========================================================================== */
 @media (max-width: 40.0625em) {
+  .gazette-home-search {
+    padding: 1rem;
+  }
+
+  .gazette-home-results-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .gazette-home-notice {
+    padding: 1rem;
+  }
+
   .gazette-archive-filter-fields {
     grid-template-columns: 1fr;
     gap: 0;
