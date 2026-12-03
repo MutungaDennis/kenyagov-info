@@ -151,6 +151,82 @@ async function fetchSlugsViaRest(
   return rows;
 }
 
+async function getGazetteUrls(): Promise<SitemapEntry[]> {
+  const urls: SitemapEntry[] = [];
+  const pageSize = 500;
+
+  try {
+    // Gazette notice URLs are canonical records and should be discoverable
+    // without requiring crawlers to traverse every issue page first.
+    const supabase = createPublicClient();
+
+    for (let offset = 0; ; offset += pageSize) {
+      const { data: notices, error } = await supabase
+        .from('gazette_notices')
+        .select('id, issue_id, notice_number')
+        .not('issue_id', 'is', null)
+        .not('notice_number', 'is', null)
+        .order('id', { ascending: true })
+        .range(offset, offset + pageSize - 1);
+
+      if (error) throw error;
+      if (!notices?.length) break;
+
+      const issueIds = Array.from(new Set(notices.map((notice: { issue_id: string }) => notice.issue_id)));
+      const { data: issues, error: issueError } = await supabase
+        .from('gazette_issues')
+        .select('id, year, issue_number')
+        .in('id', issueIds);
+
+      if (issueError) throw issueError;
+      const issueById = new Map<string, { year: number; issue_number: number | null }>(
+        (issues ?? []).map((issue: { id: string; year: number; issue_number: number | null }) => [
+          issue.id,
+          { year: issue.year, issue_number: issue.issue_number },
+        ]),
+      );
+
+      for (const notice of notices as { issue_id: string; notice_number: number }[]) {
+        const issue = issueById.get(notice.issue_id);
+        if (!issue?.issue_number) continue;
+        urls.push({
+          url: `${BASE_URL}/kenya-gazette/${issue.year}/${issue.issue_number}/notice/${notice.notice_number}`,
+          changeFrequency: 'yearly',
+          priority: 0.6,
+        });
+      }
+
+      if (notices.length < pageSize) break;
+    }
+
+    for (let offset = 0; ; offset += pageSize) {
+      const { data: documents, error } = await supabase
+        .from('gazette_historical_documents')
+        .select('document_code, updated_at')
+        .order('id', { ascending: true })
+        .range(offset, offset + pageSize - 1);
+
+      if (error) throw error;
+      if (!documents?.length) break;
+
+      for (const document of documents as { document_code: string; updated_at?: string | null }[]) {
+        urls.push({
+          url: `${BASE_URL}/kenya-gazette/historical/${encodeURIComponent(document.document_code)}`,
+          lastModified: document.updated_at ? new Date(document.updated_at) : undefined,
+          changeFrequency: 'yearly',
+          priority: 0.65,
+        });
+      }
+
+      if (documents.length < pageSize) break;
+    }
+  } catch (error) {
+    console.error('[sitemap] Gazette notice URLs unavailable:', error);
+  }
+
+  return urls;
+}
+
 async function getSupabaseUrls(): Promise<SitemapEntry[]> {
   const urls: SitemapEntry[] = [];
   const envOk = hasRealSupabasePublicEnv(resolveSupabasePublicEnv(false));
@@ -580,9 +656,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  const [supabaseUrls, sanityUrls] = await Promise.all([
+  const [supabaseUrls, sanityUrls, gazetteUrls] = await Promise.all([
     getSupabaseUrls(),
     getSanityUrls(),
+    getGazetteUrls(),
   ]);
 
   const allUrls = [
@@ -592,6 +669,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...askProfileUrls,
     ...supabaseUrls,
     ...sanityUrls,
+    ...gazetteUrls,
   ];
 
   const unique = Array.from(

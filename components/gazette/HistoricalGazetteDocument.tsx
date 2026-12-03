@@ -1,10 +1,9 @@
-import { safeHtml } from "@/lib/safe-html";
-import GazetteAnnotations from "@/components/gazette/GazetteAnnotations";
+import Link from "next/link";
 
 export type HistoricalGazetteDocumentRecord = {
   id: string;
+  document_code: string;
   title: string;
-  content_html: string;
   source_page_start: number | null;
   source_page_end: number | null;
   transcription_status: string;
@@ -39,8 +38,13 @@ export default function HistoricalGazetteDocument({
       className="gazette-historical-document govuk-!-margin-top-8 govuk-!-margin-bottom-8"
       aria-labelledby={headingId}
     >
-      <h2 className="govuk-heading-l" id={headingId}>
-        {document.title}
+      <h2 className="govuk-heading-m" id={headingId}>
+        <Link
+          href={`/kenya-gazette/historical/${encodeURIComponent(document.document_code)}`}
+          className="govuk-link"
+        >
+          {document.title}
+        </Link>
       </h2>
 
       <p className="govuk-hint">
@@ -49,11 +53,14 @@ export default function HistoricalGazetteDocument({
           .join(" · ")}
       </p>
 
-      <div
-        className="gazette-historical-document__content"
-        dangerouslySetInnerHTML={{ __html: safeHtml(document.content_html) }}
-      />
-      <GazetteAnnotations recordType="historical" recordId={document.id} />
+      <p className="govuk-body">
+        <Link
+          href={`/kenya-gazette/historical/${encodeURIComponent(document.document_code)}`}
+          className="govuk-link"
+        >
+          Open standalone transcription
+        </Link>
+      </p>
     </section>
   );
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import {
   notFound,
 } from "next/navigation";
@@ -350,6 +351,24 @@ export default async function GazetteNoticePage({
   const issueLabel =
     `Kenya Gazette Vol. ${issue.volume} No. ${issue.issue_number}`;
 
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "CreativeWork",
+    "@id": canonicalUrl,
+    url: canonicalUrl,
+    name: `Gazette Notice No. ${notice.notice_number}: ${notice.title}`,
+    identifier: `Gazette Notice No. ${notice.notice_number}`,
+    datePublished: issue.date,
+    inLanguage: "en-KE",
+    isPartOf: {
+      "@type": "CreativeWorkSeries",
+      name: issueLabel,
+      datePublished: issue.date,
+    },
+    citation: `${issueLabel}, Gazette Notice No. ${notice.notice_number}, published ${publishedDate}.`,
+    ...(issue.official_source_url ? { sameAs: issue.official_source_url } : {}),
+  };
+
   const breadcrumbs = [
     {
       text: "Home",
@@ -398,6 +417,14 @@ export default async function GazetteNoticePage({
         id="main-content"
         role="main"
       >
+        <Script
+          id="gazette-notice-schema"
+          type="application/ld+json"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+          }}
+        />
         <div className="govuk-grid-row">
           <div className="govuk-grid-column-two-thirds">
             <span className="govuk-caption-xl">
