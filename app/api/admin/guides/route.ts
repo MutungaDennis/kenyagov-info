@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
     if (kind === "glossary") {
       const { data, error } = await auth.supabase
         .from("guide_glossary_terms")
-        .select("id,term,slug,short_meaning,details,sort_order,is_published")
+        .select("id,term,slug,short_meaning,details,language,category,sort_order,is_published")
         .order("sort_order")
         .order("term");
       return { kind, data, error };
@@ -70,6 +70,8 @@ export async function POST(request: NextRequest) {
     const fullForm = String(body.full_form || "").trim();
     const shortMeaning = String(body.short_meaning || "").trim();
     const details = String(body.details || "").trim();
+    const language = String(body.language || "en").trim().toLowerCase();
+    const category = String(body.category || "").trim() || null;
     const slug = slugify(String(body.slug || term));
 
     if (!term || !slug || !shortMeaning || !details || (kind === "acronym" && !fullForm)) {
@@ -78,13 +80,16 @@ export async function POST(request: NextRequest) {
     if ((kind === "glossary" && term.length > 200) || (kind === "acronym" && (term.length > 30 || fullForm.length > 300))) {
       return NextResponse.json({ error: "The title or full form exceeds the allowed length." }, { status: 400, headers: responseHeaders });
     }
-    if (slug.length > 200 || shortMeaning.length > 300 || details.length > 5000) {
-      return NextResponse.json({ error: "The slug, short meaning, or details exceed the allowed length." }, { status: 400, headers: responseHeaders });
+    if (slug.length > 200 || shortMeaning.length > 300 || details.length > 5000 || language.length > 35 || (category && category.length > 120)) {
+      return NextResponse.json({ error: "The slug, language, category, short meaning, or details exceed the allowed length." }, { status: 400, headers: responseHeaders });
+    }
+    if (!/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/.test(language)) {
+      return NextResponse.json({ error: "Use a valid language tag such as en or sw." }, { status: 400, headers: responseHeaders });
     }
 
     const legacyMeaning = details;
     const record = kind === "glossary"
-      ? { term, slug, short_meaning: shortMeaning, details, meaning: legacyMeaning }
+      ? { term, slug, short_meaning: shortMeaning, details, meaning: legacyMeaning, language, category }
       : { acronym: term.toUpperCase(), full_form: fullForm, slug, short_meaning: shortMeaning, details, meaning: legacyMeaning };
     const sortOrder = Number(body.sort_order);
     const payload = {

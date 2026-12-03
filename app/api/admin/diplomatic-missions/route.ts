@@ -1,0 +1,147 @@
+import { NextRequest, NextResponse } from "next/server";
+import { requireAdminApi } from "@/lib/admin-api";
+
+export const dynamic = "force-dynamic";
+
+const COUNTRY_CODE = /^[A-Z]{2}$/;
+const DIRECTIONS = new Set(["Outbound", "Inbound"]);
+const STATUSES = new Set(["Active", "Closed", "Suspended"]);
+const TEXT_FIELDS = ["service_name", "category", "audience", "description", "eligibility", "requirements", "process", "fee_information", "processing_time", "service_url"] as const;
+const CONTENT_TEXT_FIELDS = ["visa_eta_guidance", "legalization_guidance", "consular_hours"] as const;
+const CONTENT_ARRAY_FIELDS = ["holiday_closures", "faqs", "protocol_guides"] as const;
+
+type MissionService = Record<(typeof TEXT_FIELDS)[number], string>;
+type JsonEntry = Record<string, string>;
+
+function cleanText(value: unknown, max = 10000): string {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+function cleanArray(value: unknown, fields: readonly string[]): JsonEntry[] | null {
+  if (!Array.isArray(value) || value.length > 100) return null;
+  const entries: JsonEntry[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+    const result: JsonEntry = {};
+    for (const field of fields) result[field] = cleanText((item as Record<string, unknown>)[field]);
+    if (Object.values(result).some(Boolean)) entries.push(result);
+  }
+  return entries;
+}
+
+export async function GET() {
+  const auth = await requireAdminApi();
+  if (!auth.ok) return auth.response;
+
+  const { data, error } = await auth.supabase
+    .from("institutions")
+    .select(`id, slug, name, email, phone, physical_address, website_url, is_active, diplomatic_extensions!inner(id, mission_direction, host_country_iso_code, origin_country_iso_code, mission_status, diplomatic_plate_code, credentials_presentation_date, diplomatic_accreditations(id, accredited_country_iso_code))`)
+    .order("name");
+  if (error) return NextResponse.json({ error: "Diplomatic missions could not be loaded." }, { status: 500 });
+
+  const ids = (data || []).map((mission) => mission.id);
+  const [servicesResult, contentResult] = await Promise.all([
+    auth.supabase.from("institution_services").select("id, institution_id, service_name, service_slug, category, audience, description, eligibility, requirements, process, fee_information, processing_time, service_url, online_available, display_order").in("institution_id", ids).order("display_order").order("service_name"),
+    auth.supabase.from("diplomatic_mission_content").select("institution_id, visa_eta_guidance, legalization_guidance, consular_hours, holiday_closures, faqs, protocol_guides").in("institution_id", ids),
+  ]);
+  if (servicesResult.error || contentResult.error) return NextResponse.json({ error: "Mission services and guidance could not be loaded." }, { status: 500 });
+
+  const servicesByInstitution = new Map<string, unknown[]>();
+  for (const service of servicesResult.data || []) servicesByInstitution.set(service.institution_id, [...(servicesByInstitution.get(service.institution_id) || []), service]);
+  const contentByInstitution = new Map((contentResult.data || []).map((entry) => [entry.institution_id, entry]));
+  const missions = (data || []).map((mission) => ({
+    ...mission,
+    services: servicesByInstitution.get(mission.id) || [],
+    content: contentByInstitution.get(mission.id) || { visa_eta_guidance: "", legalization_guidance: "", consular_hours: "", holiday_closures: [], faqs: [], protocol_guides: [] },
+  }));
+  return NextResponse.json({ data: missions }, { headers: { "Cache-Control": "no-store" } });
+}
+
+export async function PATCH(request: NextRequest) {
+  const auth = await requireAdminApi();
+  if (!auth.ok) return auth.response;
+  let body: Record<string, unknown>;
+  try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid JSON." }, { status: 400 }); }
+
+  const institutionId = cleanText(body.institution_id, 100);
+  const direction = typeof body.mission_direction === "string" ? body.mission_direction : "";
+  const hostCode = cleanText(body.host_country_iso_code, 2).toUpperCase();
+  const originCode = cleanText(body.origin_country_iso_code, 2).toUpperCase();
+  const status = typeof body.mission_status === "string" ? body.mission_status : "";
+  const plateCode = body.diplomatic_plate_code === "" || body.diplomatic_plate_code == null ? null : Number(body.diplomatic_plate_code);
+  const credentialsDate = typeof body.credentials_presentation_date === "string" && body.credentials_presentation_date ? body.credentials_presentation_date : null;
+  const accreditationInput = body.accreditations;
+  if (!institutionId || !DIRECTIONS.has(direction)) return NextResponse.json({ error: "Choose a mission and a valid direction." }, { status: 400 });
+  if (!COUNTRY_CODE.test(hostCode) || !COUNTRY_CODE.test(originCode)) return NextResponse.json({ error: "Enter valid two-letter host and origin country codes." }, { status: 400 });
+  if (!STATUSES.has(status)) return NextResponse.json({ error: "Choose a valid mission status." }, { status: 400 });
+  if (plateCode !== null && (!Number.isInteger(plateCode) || plateCode < 1 || plateCode > 9999)) return NextResponse.json({ error: "The diplomatic plate code must be a positive whole number." }, { status: 400 });
+  if (credentialsDate && !/^\d{4}-\d{2}-\d{2}$/.test(credentialsDate)) return NextResponse.json({ error: "Enter the credentials date as YYYY-MM-DD." }, { status: 400 });
+  if (!Array.isArray(accreditationInput) || accreditationInput.length > 50 || accreditationInput.some((code) => typeof code !== "string")) return NextResponse.json({ error: "Accreditations must be a list of up to 50 country codes." }, { status: 400 });
+  const rawAccreditations = accreditationInput.map((code) => (code as string).trim().toUpperCase()).filter(Boolean);
+  const accreditations = [...new Set(rawAccreditations)];
+  if (accreditations.length !== rawAccreditations.length || accreditations.some((code) => !COUNTRY_CODE.test(code))) return NextResponse.json({ error: "Use unique two-letter ISO country codes for accreditations." }, { status: 400 });
+
+  const serviceInput = body.services;
+  if (!Array.isArray(serviceInput) || serviceInput.length > 100) return NextResponse.json({ error: "Add no more than 100 mission services." }, { status: 400 });
+  const services: MissionService[] = [];
+  for (const [index, service] of serviceInput.entries()) {
+    if (!service || typeof service !== "object" || Array.isArray(service)) return NextResponse.json({ error: `Service ${index + 1} is invalid.` }, { status: 400 });
+    const item = Object.fromEntries(TEXT_FIELDS.map((field) => [field, cleanText((service as Record<string, unknown>)[field])])) as MissionService;
+    if (!item.service_name) return NextResponse.json({ error: `Service ${index + 1} needs a name.` }, { status: 400 });
+    if (item.service_url && !item.service_url.startsWith("/") && !/^https?:\/\//i.test(item.service_url)) return NextResponse.json({ error: `Service ${index + 1} link must be a website URL or start with /.` }, { status: 400 });
+    services.push(item);
+  }
+  const contentInput = body.content && typeof body.content === "object" ? body.content as Record<string, unknown> : {};
+  const content = Object.fromEntries(CONTENT_TEXT_FIELDS.map((field) => [field, cleanText(contentInput[field])])) as Record<(typeof CONTENT_TEXT_FIELDS)[number], string>;
+  const arrayShapes: Record<(typeof CONTENT_ARRAY_FIELDS)[number], string[]> = {
+    holiday_closures: ["date", "name"], faqs: ["question", "answer"], protocol_guides: ["title", "url", "description"],
+  };
+  const contentArrays: Record<string, JsonEntry[]> = {};
+  for (const field of CONTENT_ARRAY_FIELDS) {
+    const entries = cleanArray(contentInput[field], arrayShapes[field]);
+    if (!entries) return NextResponse.json({ error: `${field.replaceAll("_", " ")} must be a list of up to 100 entries.` }, { status: 400 });
+    contentArrays[field] = entries;
+  }
+
+  const { data: institution, error: institutionError } = await auth.supabase.from("institutions").select("id").eq("id", institutionId).maybeSingle();
+  if (institutionError || !institution) return NextResponse.json({ error: "The selected institution was not found." }, { status: 404 });
+  const { data: extension, error: extensionError } = await auth.supabase.from("diplomatic_extensions").upsert({
+    institution_id: institutionId, mission_direction: direction, host_country_iso_code: hostCode, origin_country_iso_code: originCode,
+    mission_status: status, diplomatic_plate_code: plateCode, credentials_presentation_date: credentialsDate,
+  }, { onConflict: "institution_id" }).select("id").single();
+  if (extensionError || !extension) return NextResponse.json({ error: "Mission details could not be saved." }, { status: 500 });
+
+  const { error: deleteAccreditationsError } = await auth.supabase.from("diplomatic_accreditations").delete().eq("diplomatic_extension_id", extension.id);
+  if (deleteAccreditationsError) return NextResponse.json({ error: "Mission details were saved, but accreditation coverage could not be updated." }, { status: 500 });
+  if (accreditations.length) {
+    const { error } = await auth.supabase.from("diplomatic_accreditations").insert(accreditations.map((accredited_country_iso_code) => ({ diplomatic_extension_id: extension.id, accredited_country_iso_code })));
+    if (error) return NextResponse.json({ error: "Mission details were saved, but accreditation coverage could not be updated." }, { status: 500 });
+  }
+
+  const { error: contentError } = await auth.supabase.from("diplomatic_mission_content").upsert({ institution_id: institutionId, ...content, ...contentArrays, updated_at: new Date().toISOString() }, { onConflict: "institution_id" });
+  if (contentError) return NextResponse.json({ error: "Mission details were saved, but guidance could not be updated." }, { status: 500 });
+  const { error: deleteServicesError } = await auth.supabase.from("institution_services").delete().eq("institution_id", institutionId);
+  if (deleteServicesError) return NextResponse.json({ error: "Mission guidance was saved, but existing services could not be updated." }, { status: 500 });
+  if (services.length) {
+    const usedSlugs = new Set<string>();
+    const { error } = await auth.supabase.from("institution_services").insert(services.map((service, display_order) => {
+      const baseSlug = service.service_name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 90) || `service-${display_order + 1}`;
+      let serviceSlug = baseSlug;
+      let suffix = 2;
+      while (usedSlugs.has(serviceSlug)) serviceSlug = `${baseSlug}-${suffix++}`;
+      usedSlugs.add(serviceSlug);
+      return {
+        institution_id: institutionId,
+        service_name: service.service_name,
+        service_slug: serviceSlug,
+        category: service.category || null, audience: service.audience || null, description: service.description || null,
+        eligibility: service.eligibility || null, requirements: service.requirements || null, process: service.process || null,
+        fee_information: service.fee_information || null, processing_time: service.processing_time || null, service_url: service.service_url || null,
+        online_available: Boolean(service.service_url), display_order,
+      };
+    }));
+    if (error) return NextResponse.json({ error: "Guidance was saved, but mission services could not be updated." }, { status: 500 });
+  }
+
+  return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+}

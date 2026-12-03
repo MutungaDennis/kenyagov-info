@@ -92,7 +92,7 @@ export function ClientLayoutWrapper({ children }: { children: React.ReactNode })
 
               <div className="govuk-width-container">
                 <div className="govuk-!-margin-top-9 govuk-!-margin-bottom-6 govuk-!-display-none-print app-no-print">
-                  <GovUKFeedback />
+                  <div className="app-global-page-feedback"><GovUKFeedback /></div>
                   <GovUKReportProblem />
                 </div>
               </div>
@@ -111,7 +111,7 @@ export function ClientLayoutWrapper({ children }: { children: React.ReactNode })
                   </main>
 
                   <div className="govuk-!-margin-top-9 govuk-!-margin-bottom-6 govuk-!-display-none-print app-no-print">
-                    <GovUKFeedback />
+                    <div className="app-global-page-feedback"><GovUKFeedback /></div>
                     <GovUKReportProblem />
                   </div>
                 </div>

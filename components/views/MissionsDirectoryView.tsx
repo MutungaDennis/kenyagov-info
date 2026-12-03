@@ -1,132 +1,220 @@
-// components/views/MissionsDirectoryView.tsx
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import GovUKBreadcrumbs from "@/components/govuk/Breadcrumbs";
-import GovUKFeedback from "@/components/govuk/Feedback";
 import { generateBreadcrumbs } from "@/lib/breadcrumbs";
+import styles from "./missions-directory.module.css";
 
-interface MissionItem {
+type DiplomaticExtension = {
+  mission_direction: "Outbound" | "Inbound";
+  host_country_iso_code: string;
+  origin_country_iso_code: string;
+  diplomatic_plate_code?: number | null;
+  mission_status?: "Active" | "Closed" | "Suspended" | null;
+};
+
+export interface MissionItem {
   id: string;
   name: string;
   slug: string;
-  email?: string;
-  phone?: string;
-  description?: string;
-  diplomatic_extensions?: {
-    mission_direction: "Outbound" | "Inbound";
-    diplomatic_plate_code?: number;
-  };
+  email?: string | null;
+  phone?: string | null;
+  physical_address?: string | null;
+  map_url?: string | null;
+  website_url?: string | null;
+  diplomatic_extensions: DiplomaticExtension | DiplomaticExtension[];
+}
+
+export interface InternationalOrganizationItem {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  mandate?: string | null;
+  physical_address?: string | null;
+  map_url?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  website_url?: string | null;
 }
 
 interface DirectoryProps {
   items: MissionItem[];
+  organizations: InternationalOrganizationItem[];
   parentName: string;
-  category: string;
   segments: string[];
-  cms?: any; // 👈 Appended to handle the combined function mapping safely
+  unavailable?: boolean;
 }
 
-export default function MissionsDirectoryView({ items, parentName, category, segments, cms }: DirectoryProps) {
-  const [activeTab, setActiveTab] = useState<"outbound" | "inbound">("outbound");
-  const breadcrumbItems = generateBreadcrumbs(segments, "Diplomatic Missions");
+function getExtension(item: MissionItem): DiplomaticExtension {
+  return Array.isArray(item.diplomatic_extensions)
+    ? item.diplomatic_extensions[0]
+    : item.diplomatic_extensions;
+}
 
-  // Filter items using your schema columns mapping direction rules
-  const outboundMissions = items.filter(i => i.diplomatic_extensions?.mission_direction === "Outbound");
-  const inboundMissions = items.filter(i => i.diplomatic_extensions?.mission_direction === "Inbound");
+function countryName(code: string) {
+  try {
+    return new Intl.DisplayNames(["en"], { type: "region" }).of(code.toUpperCase()) || code.toUpperCase();
+  } catch {
+    return code.toUpperCase();
+  }
+}
 
-  // Construct dynamic path roots avoiding route bleeding
-  const parentPath = `/government/${segments.slice(0, segments.length - 1).join("/")}`;
+function safeExternalUrl(value?: string | null) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function mapLink(mapUrl?: string | null, address?: string | null, name?: string) {
+  const savedPin = safeExternalUrl(mapUrl);
+  if (savedPin) return savedPin;
+  const search = [name, address].filter(Boolean).join(", ");
+  return search ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(search)}` : null;
+}
+
+export default function MissionsDirectoryView({ items, organizations, parentName, segments, unavailable = false }: DirectoryProps) {
+  const [activeTab, setActiveTab] = useState<"Outbound" | "Inbound" | "Organizations">("Outbound");
+  const [query, setQuery] = useState("");
+  const breadcrumbItems = generateBreadcrumbs(segments, "Diplomatic missions");
+  const filteredItems = useMemo(() => {
+    const term = query.trim().toLocaleLowerCase();
+    return items
+      .filter((item) => getExtension(item).mission_direction === activeTab)
+      .filter((item) => {
+        if (!term) return true;
+        const extension = getExtension(item);
+        const code = activeTab === "Outbound" ? extension.host_country_iso_code : extension.origin_country_iso_code;
+        return `${item.name} ${countryName(code)} ${code}`.toLocaleLowerCase().includes(term);
+      })
+      .sort((a, b) => {
+        const aExtension = getExtension(a);
+        const bExtension = getExtension(b);
+        const aCountry = activeTab === "Outbound" ? aExtension.host_country_iso_code : aExtension.origin_country_iso_code;
+        const bCountry = activeTab === "Outbound" ? bExtension.host_country_iso_code : bExtension.origin_country_iso_code;
+        return countryName(aCountry).localeCompare(countryName(bCountry)) || a.name.localeCompare(b.name);
+      });
+  }, [activeTab, items, query]);
+
+  const groups = useMemo(() => {
+    const result = new Map<string, MissionItem[]>();
+    for (const item of filteredItems) {
+      const extension = getExtension(item);
+      const code = activeTab === "Outbound" ? extension.host_country_iso_code : extension.origin_country_iso_code;
+      const country = countryName(code);
+      result.set(country, [...(result.get(country) || []), item]);
+    }
+    return [...result.entries()];
+  }, [activeTab, filteredItems]);
 
   return (
     <div className="govuk-width-container">
       <GovUKBreadcrumbs items={breadcrumbItems} />
-
-      <main className="govuk-main-wrapper govuk-!-padding-top-2" id="main-content" role="main">
+      <div className="govuk-main-wrapper govuk-!-padding-top-2">
         <div className="govuk-grid-row">
           <div className="govuk-grid-column-two-thirds">
-            
             <span className="govuk-caption-l">{parentName}</span>
-            <h1 className="govuk-heading-l govuk-!-margin-bottom-3">Diplomatic Missions Directory</h1>
-            <p className="govuk-body govuk-!-margin-bottom-6">
-              Comprehensive registry managing Kenya's sovereign external offices alongside bilateral international representation hosted within Nairobi.
+            <h1 className="govuk-heading-xl govuk-!-margin-bottom-3">Diplomatic missions</h1>
+            <p className="govuk-body-l govuk-!-margin-bottom-4">
+              Search Kenya&apos;s missions abroad, foreign missions in Kenya and international organizations based in Kenya.
+            </p>
+            <p className="govuk-body-s govuk-!-margin-bottom-6">
+              Directory source: <a className="govuk-link" href="https://mfa.go.ke/sites/default/files/2025-06/DIPLOMATIC%20DIRECTORY%20MAY%202025%20FINAL.pdf" target="_blank" rel="noopener noreferrer">Directory of Diplomatic Corps and International Organizations 2025/2026<span className="govuk-visually-hidden"> (PDF, opens in a new tab)</span></a>. Confirm details with the organization before visiting.
             </p>
 
-            {/* GOV.UK Styled Tab Block Primitives */}
-            <div className="govuk-tabs" data-module="govuk-tabs">
-              <ul className="govuk-tabs__list">
-                <li className={`govuk-tabs__list-item ${activeTab === "outbound" ? "govuk-tabs__list-item--selected" : ""}`}>
-                  <button 
-                    onClick={() => setActiveTab("outbound")} 
-                    className="govuk-tabs__tab govuk-link" style={{ background: "none", border: "none", cursor: "pointer", font: "inherit" }}
+            <div className={styles.tabs} role="group" aria-label="Directory category">
+              {(["Outbound", "Inbound", "Organizations"] as const).map((tab) => {
+                const count = tab === "Organizations" ? organizations.length : items.filter((item) => getExtension(item).mission_direction === tab).length;
+                const selected = activeTab === tab;
+                const label = tab === "Outbound" ? "Kenyan missions abroad" : tab === "Inbound" ? "Foreign missions in Kenya" : "International organizations";
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    aria-pressed={selected}
+                    className={styles.tab}
+                    onClick={() => { setActiveTab(tab); setQuery(""); }}
                   >
-                    Kenya's Missions Abroad ({outboundMissions.length})
+                    {label} ({count})
                   </button>
-                </li>
-                <li className={`govuk-tabs__list-item ${activeTab === "inbound" ? "govuk-tabs__list-item--selected" : ""}`}>
-                  <button 
-                    onClick={() => setActiveTab("inbound")} 
-                    className="govuk-tabs__tab govuk-link" style={{ background: "none", border: "none", cursor: "pointer", font: "inherit" }}
-                  >
-                    Foreign Presence in Kenya ({inboundMissions.length})
-                  </button>
-                </li>
-              </ul>
-
-              <div className="govuk-tabs__panel">
-                {activeTab === "outbound" ? (
-                  <>
-                    <h2 className="govuk-heading-m govuk-!-margin-bottom-3">Embassies & High Commissions</h2>
-                    <ul className="govuk-list govuk-list--spaced">
-                      {outboundMissions.length === 0 ? (
-                        <p className="govuk-body govuk-text-secondary">No outbound missions recorded for this sector.</p>
-                      ) : (
-                        outboundMissions.map(m => (
-                          <li key={m.id} className="govuk-!-padding-bottom-2 govuk-!-border-bottom-1">
-                            <Link href={`${parentPath}/${m.slug}`} className="govuk-link govuk-!-font-weight-bold">
-                              {m.name}
-                            </Link>
-                            <p className="govuk-body-s govuk-!-margin-top-1 govuk-text-secondary">
-                              Contact: {m.email || "No direct email listed"} | {m.phone || "No direct phone line"}
-                            </p>
-                          </li>
-                        ))
-                      )}
-                    </ul>
-                  </>
-                ) : (
-                  <>
-                    <h2 className="govuk-heading-m govuk-!-margin-bottom-3">Resident Foreign Diplomatic Corps</h2>
-                    <ul className="govuk-list govuk-list--spaced">
-                      {inboundMissions.length === 0 ? (
-                        <p className="govuk-body govuk-text-secondary">No hosted foreign representations recorded for this sector.</p>
-                      ) : (
-                        inboundMissions.map(m => (
-                          <li key={m.id} className="govuk-!-padding-bottom-2 govuk-!-border-bottom-1">
-                            <div className="govuk-!-display-flex govuk-!-justify-content-space-between govuk-!-align-items-center">
-                              <Link href={`${parentPath}/${m.slug}`} className="govuk-link govuk-!-font-weight-bold">
-                                {m.name}
-                              </Link>
-                              {/* {m.diplomatic_extensions?.diplomatic_plate_code && (
-                                <strong className="govuk-tag govuk-tag--grey">
-                                  {m.diplomatic_extensions.diplomatic_plate_code} CD
-                                </strong>
-                              )} */}
-                            </div>
-                          </li>
-                        ))
-                      )}
-                    </ul>
-                  </>
-                )}
-              </div>
+                );
+              })}
             </div>
 
-            <GovUKFeedback />
+              <section id="mission-directory-panel" aria-label={activeTab === "Outbound" ? "Kenyan missions abroad" : activeTab === "Inbound" ? "Foreign missions in Kenya" : "International organizations"}>
+                <p className="govuk-visually-hidden" aria-live="polite">{activeTab === "Organizations" ? organizations.length : filteredItems.length} records shown.</p>
+                <div className="govuk-form-group">
+                  <label htmlFor="mission-search" className="govuk-label govuk-label--s">{activeTab === "Organizations" ? "Search by organization" : "Search by country or mission"}</label>
+                  <input
+                    id="mission-search"
+                    className="govuk-input"
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    autoComplete="off"
+                  />
+                  <p className="govuk-hint">{activeTab === "Organizations" ? "Search organization names and mandates." : "Results are grouped alphabetically by country."}</p>
+                </div>
+
+                {unavailable ? (
+                  <div className="govuk-inset-text" role="status">Directory information is temporarily unavailable. Please try again later.</div>
+                ) : activeTab === "Organizations" ? (
+                  <ul className="govuk-list govuk-list--spaced">
+                    {organizations.filter((organization) => !query.trim() || `${organization.name} ${organization.description || ""} ${organization.mandate || ""}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())).map((organization) => {
+                      const location = mapLink(organization.map_url, organization.physical_address, organization.name);
+                      return <li key={organization.id} className={styles.entry}>
+                        <Link href={`/government/institutions/${organization.slug}`} className="govuk-link govuk-link--no-visited-state govuk-!-font-weight-bold">{organization.name}</Link>
+                        {(organization.mandate || organization.description) && <p className="govuk-body-s govuk-!-margin-top-1 govuk-!-margin-bottom-1">{organization.mandate || organization.description}</p>}
+                        {organization.physical_address && <p className="govuk-body-s govuk-!-margin-top-1 govuk-!-margin-bottom-1">{organization.physical_address}</p>}
+                        <div className={`govuk-body-s ${styles.contact}`}>
+                          {organization.email && <a className="govuk-link" href={`mailto:${organization.email}`}>{organization.email}</a>}
+                          {organization.email && organization.phone && <span aria-hidden="true"> · </span>}
+                          {organization.phone && <a className="govuk-link" href={`tel:${organization.phone.replace(/[^+\\d]/g, "")}`}>{organization.phone}</a>}
+                          {location && <a className="govuk-link" href={location} target="_blank" rel="noopener noreferrer">Open map pin<span className="govuk-visually-hidden"> (opens in a new tab)</span></a>}
+                          {safeExternalUrl(organization.website_url) && <a className="govuk-link" href={safeExternalUrl(organization.website_url) || undefined} target="_blank" rel="noopener noreferrer">Official website<span className="govuk-visually-hidden"> (opens in a new tab)</span></a>}
+                        </div>
+                      </li>;
+                    })}
+                    {!organizations.some((organization) => !query.trim() || `${organization.name} ${organization.description || ""} ${organization.mandate || ""}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())) && <li className="govuk-body">No international organizations match your search. Organization records can be added from institution administration.</li>}
+                  </ul>
+                ) : groups.length === 0 ? (
+                  <p className="govuk-body">No missions match your search.</p>
+                ) : (
+                  <div className="mission-directory-groups">
+                    {groups.map(([country, countryMissions]) => (
+                      <section key={country} className="govuk-!-margin-bottom-6" aria-labelledby={`country-${country.replace(/[^a-z0-9]/gi, "-").toLowerCase()}`}>
+                        <h2 className="govuk-heading-m govuk-!-margin-bottom-2" id={`country-${country.replace(/[^a-z0-9]/gi, "-").toLowerCase()}`}>{country}</h2>
+                        <ul className="govuk-list govuk-list--spaced">
+                          {countryMissions.map((mission) => (
+                            <li key={mission.id} className={styles.entry}>
+                              <Link href={`/government/institutions/${mission.slug}`} className="govuk-link govuk-link--no-visited-state govuk-!-font-weight-bold">
+                                {mission.name}
+                              </Link>
+                              {mission.physical_address && <p className="govuk-body-s govuk-!-margin-top-1 govuk-!-margin-bottom-1">{mission.physical_address}</p>}
+                              <div className={`govuk-body-s ${styles.contact}`}>
+                                {mission.email && <a className="govuk-link" href={`mailto:${mission.email}`}>{mission.email}</a>}
+                                {mission.email && mission.phone && <span aria-hidden="true"> · </span>}
+                                {mission.phone && <a className="govuk-link" href={`tel:${mission.phone.replace(/[^+\d]/g, "")}`}>{mission.phone}</a>}
+                                {!mission.email && !mission.phone && <span>Contact details not listed</span>}
+                                {mapLink(mission.map_url, mission.physical_address, mission.name) && <a className="govuk-link" href={mapLink(mission.map_url, mission.physical_address, mission.name) || undefined} target="_blank" rel="noopener noreferrer">Open map pin<span className="govuk-visually-hidden"> (opens in a new tab)</span></a>}
+                                {safeExternalUrl(mission.website_url) && <a className="govuk-link" href={safeExternalUrl(mission.website_url) || undefined} target="_blank" rel="noopener noreferrer">Official website<span className="govuk-visually-hidden"> (opens in a new tab)</span></a>}
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
           </div>
-        </div>
-      </main>
+      </div>
     </div>
   );
 }

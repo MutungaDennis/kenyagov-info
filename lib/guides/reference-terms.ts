@@ -7,6 +7,8 @@ export type GlossaryTerm = {
   term: string;
   short_meaning: string;
   details: string;
+  language: string;
+  category: string | null;
 };
 
 export type GuideAcronym = {
@@ -22,7 +24,7 @@ export async function getGlossaryTerms(): Promise<GlossaryTerm[]> {
   try {
     const { data, error } = await createPublicClient()
       .from("guide_glossary_terms")
-      .select("id,slug,term,short_meaning,details")
+      .select("id,slug,term,short_meaning,details,language,category")
       .eq("is_published", true)
       .order("sort_order")
       .order("term");
@@ -38,7 +40,7 @@ export async function getGlossaryTermBySlug(slug: string): Promise<GlossaryTerm 
   try {
     const { data, error } = await createPublicClient()
       .from("guide_glossary_terms")
-      .select("id,slug,term,short_meaning,details")
+      .select("id,slug,term,short_meaning,details,language,category")
       .eq("slug", slug)
       .eq("is_published", true)
       .maybeSingle();

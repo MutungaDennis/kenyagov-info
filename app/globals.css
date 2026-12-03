@@ -14,6 +14,10 @@
   background: transparent;
 }
 
+body:has(.individual-mission-profile) .app-global-page-feedback {
+  display: none;
+}
+
 .template-catalogue {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));

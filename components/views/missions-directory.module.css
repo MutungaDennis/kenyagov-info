@@ -1,0 +1,45 @@
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  border-bottom: 1px solid #b1b4b6;
+  margin: 0 0 1.5rem;
+}
+
+.tab {
+  border: 0;
+  border-bottom: 4px solid transparent;
+  background: #fff;
+  color: #005eb8;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.35;
+  padding: 0.8rem 1rem;
+  text-align: left;
+}
+
+.tab:hover {
+  text-decoration: underline;
+}
+
+.tab:focus-visible {
+  outline: 3px solid #ffdd00;
+  outline-offset: -3px;
+}
+
+.tab[aria-pressed="true"] {
+  border-bottom-color: #00703c;
+  color: #0b0c0c;
+}
+
+.entry {
+  border-bottom: 1px solid #b1b4b6;
+  padding-bottom: 1rem;
+}
+
+.contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}

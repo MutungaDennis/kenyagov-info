@@ -442,6 +442,13 @@ export default function InstitutionProfileClient({ people }: { people?: ReactNod
             
             <span className="govuk-caption-l">{institution.institution_type || "Public body"}</span>
             <h1 className="govuk-heading-xl">{institution.name}</h1>
+            {slug === "foreign-affairs" && (
+              <div className="govuk-inset-text govuk-!-margin-bottom-6">
+                <strong>Diplomatic missions directory</strong>
+                <p className="govuk-body govuk-!-margin-top-2 govuk-!-margin-bottom-2">Browse Kenya&apos;s missions abroad and foreign diplomatic missions in Kenya.</p>
+                <Link href="/government/diplomatic-missions" className="govuk-link govuk-!-font-weight-bold">Open the diplomatic missions directory</Link>
+              </div>
+            )}
             {["directorate-primary-education", "directorate-secondary-education"].includes(slug) && <PublicSchools fixedDirectorate={slug} />}
             {earmarked && (
               <div className="govuk-warning-text">

@@ -15,6 +15,8 @@ type Entry = {
   slug: string;
   short_meaning: string;
   details: string;
+  language?: string;
+  category?: string | null;
   is_published: boolean;
 };
 type FormState = {
@@ -25,12 +27,14 @@ type FormState = {
   slug: string;
   short_meaning: string;
   details: string;
+  language: string;
+  category: string;
   is_published: boolean;
 };
 type Filter = "all" | EntryKind;
 
 function emptyForm(kind: EntryKind): FormState {
-  return { kind, term: "", full_form: "", slug: "", short_meaning: "", details: "", is_published: true };
+  return { kind, term: "", full_form: "", slug: "", short_meaning: "", details: "", language: "en", category: "", is_published: true };
 }
 
 function makeSlug(value: string) {
@@ -101,6 +105,8 @@ export default function GuideReferenceAdmin() {
           slug: entry.slug,
           short_meaning: entry.short_meaning,
           details: entry.details,
+          language: entry.language || "en",
+          category: entry.category || "",
           is_published: !entry.is_published,
         }),
       });
@@ -142,6 +148,8 @@ export default function GuideReferenceAdmin() {
       slug: entry.slug,
       short_meaning: entry.short_meaning,
       details: entry.details,
+      language: entry.language || "en",
+      category: entry.category || "",
       is_published: entry.is_published,
     });
     setError("");
@@ -195,7 +203,20 @@ export default function GuideReferenceAdmin() {
                 <label className="govuk-label" htmlFor="entry-full-form">Full form</label>
                 <input required id="entry-full-form" className="govuk-input" maxLength={300} value={form.full_form} onChange={(event) => update("full_form", event.target.value)} />
               </div>
-            ) : null}
+            ) : (
+              <>
+                <div className="govuk-form-group">
+                  <label className="govuk-label" htmlFor="entry-language">Language</label>
+                  <div className="govuk-hint">Use a language tag such as en (English) or sw (Kiswahili).</div>
+                  <input required id="entry-language" className="govuk-input govuk-!-width-one-third" maxLength={35} pattern="[a-z]{2,3}(-[a-z0-9]{2,8})*" value={form.language} onChange={(event) => update("language", event.target.value.toLowerCase())} />
+                </div>
+                <div className="govuk-form-group">
+                  <label className="govuk-label" htmlFor="entry-category">Category</label>
+                  <div className="govuk-hint">Optional. Reuse a consistent category name to group related terms.</div>
+                  <input id="entry-category" className="govuk-input" maxLength={120} value={form.category} onChange={(event) => update("category", event.target.value)} />
+                </div>
+              </>
+            )}
             <div className="govuk-form-group">
               <label className="govuk-label" htmlFor="entry-slug">URL slug</label>
               <div className="govuk-hint">Used in the public detail-page link. Use lowercase letters, numbers and hyphens.</div>
@@ -237,6 +258,8 @@ export default function GuideReferenceAdmin() {
                 <li key={`${entry.kind}-${entry.id}`} className="govuk-!-padding-bottom-4 govuk-!-margin-bottom-4" style={{ borderBottom: "1px solid #b1b4b6" }}>
                   <div className="govuk-!-margin-bottom-1">
                     <span className="govuk-tag govuk-!-margin-right-2">{entry.kind === "glossary" ? "Glossary" : "Acronym"}</span>
+                    {entry.kind === "glossary" && entry.category ? <span className="govuk-tag govuk-!-margin-right-2">{entry.category}</span> : null}
+                    {entry.kind === "glossary" ? <span className="govuk-tag govuk-tag--grey govuk-!-margin-right-2">{entry.language || "en"}</span> : null}
                     <span className={entry.is_published ? "govuk-tag" : "govuk-tag govuk-tag--grey"}>{entry.is_published ? "Published" : "Unpublished"}</span>
                   </div>
                   <h3 className="govuk-heading-s govuk-!-margin-bottom-1">{title}{entry.kind === "acronym" && entry.full_form ? ` — ${entry.full_form}` : ""}</h3>

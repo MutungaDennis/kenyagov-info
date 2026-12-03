@@ -1,7 +1,7 @@
 export const ADMIN_NAVIGATION = [
   { title: "Overview", items: [{ path: "", label: "Dashboard" }] },
   { title: "Government directory", items: [
-    { path: "institutions", label: "Institutions" }, { path: "schools", label: "Schools" },
+    { path: "institutions", label: "Institutions" }, { path: "diplomatic-missions", label: "Diplomatic missions" }, { path: "schools", label: "Schools" },
     { path: "officials", label: "National officials" }, { path: "mcas", label: "County MCAs" },
   ] },
   { title: "Presidency", items: [
