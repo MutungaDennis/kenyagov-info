@@ -17,6 +17,7 @@ import GazetteNoticeContext from "@/components/gazette/GazetteNoticeContext";
 import GazetteLinkedContent from "@/components/gazette/GazetteLinkedContent";
 import GazetteAnnotations from "@/components/gazette/GazetteAnnotations";
 import GazetteNoticeShare from "@/components/gazette/GazetteNoticeShare";
+import CopyCitationButton from "@/components/gazette/CopyCitationButton";
 import { getGazetteNoticeContext } from "@/lib/gazette/get-notice-context";
 
 export const revalidate =
@@ -427,7 +428,7 @@ export default async function GazetteNoticePage({
           }}
         />
         <div className="govuk-grid-row">
-          <div className="govuk-grid-column-two-thirds">
+          <div className="govuk-grid-column-full gazette-notice-header-layout">
             <span className="govuk-caption-xl">
               Gazette Notice
               No.{" "}
@@ -458,12 +459,7 @@ export default async function GazetteNoticePage({
               }
             </p>
 
-            <GazetteNoticeShare
-              title={`Gazette Notice No. ${notice.notice_number}: ${notice.title}`}
-              url={canonicalUrl}
-            />
-
-            <details className="govuk-details gazette-notice-details">
+            <details className="govuk-details gazette-notice-details gazette-notice-details--sidebar">
               <summary className="govuk-details__summary">
                 <span className="govuk-details__summary-text">Notice details, official source and search tools</span>
               </summary>
@@ -620,38 +616,7 @@ export default async function GazetteNoticePage({
 
         <hr className="govuk-section-break govuk-section-break--visible govuk-section-break--l" />
 
-        <section
-          aria-labelledby="full-notice-heading"
-        >
-          <div className="govuk-grid-row">
-            <div className="govuk-grid-column-two-thirds">
-              <h2
-                id="full-notice-heading"
-                className="govuk-heading-l govuk-!-margin-bottom-3"
-              >
-                Full notice
-              </h2>
-
-              <CopyNoticeButton
-                noticeNumber={
-                  notice.notice_number
-                }
-                issueLabel={
-                  issueLabel
-                }
-                publishedDate={
-                  publishedDate
-                }
-                citizenGuideUrl={
-                  canonicalUrl
-                }
-                officialSourceUrl={
-                  issue.official_source_url
-                }
-              />
-            </div>
-          </div>
-
+        <section aria-label="Gazette notice content">
           {notice.content_html ? (
             <GazetteLinkedContent
               noticeId={notice.id}
@@ -672,7 +637,22 @@ export default async function GazetteNoticePage({
               </div>
             </div>
           )}
-          <GazetteAnnotations recordType="notice" recordId={notice.id} />
+          <div className="govuk-grid-row govuk-!-margin-top-6">
+            <div className="govuk-grid-column-two-thirds">
+              <GazetteNoticeShare
+                title={`Gazette Notice No. ${notice.notice_number}: ${notice.title}`}
+                url={canonicalUrl}
+              />
+              <CopyNoticeButton
+                noticeNumber={notice.notice_number}
+                issueLabel={issueLabel}
+                publishedDate={publishedDate}
+                citizenGuideUrl={canonicalUrl}
+                officialSourceUrl={issue.official_source_url}
+              />
+              <GazetteAnnotations recordType="notice" recordId={notice.id} />
+            </div>
+          </div>
         </section>
 
         {noticeContext && (
@@ -754,11 +734,12 @@ export default async function GazetteNoticePage({
               </nav>
             )}
 
-            <div className="govuk-inset-text">
-              <h2 className="govuk-heading-s govuk-!-margin-top-0">
-                Cite this
-                notice
-              </h2>
+            <details className="govuk-details gazette-notice-citation">
+              <summary className="govuk-details__summary">
+                <span className="govuk-details__summary-text">Cite this notice</span>
+              </summary>
+              <div className="govuk-details__text">
+                <p className="govuk-body-s govuk-!-margin-bottom-2">Copy this formatted citation, including the links below.</p>
 
               <p className="govuk-body-s govuk-!-margin-bottom-2">
                 Kenya Gazette,
@@ -818,7 +799,9 @@ export default async function GazetteNoticePage({
                   </a>
                 </p>
               )}
-            </div>
+                <CopyCitationButton citation={`${issueLabel}, Gazette Notice No. ${notice.notice_number}, published ${publishedDate}. CitizenGuide.KE transcription: ${canonicalUrl}${issue.official_source_url ? ` Official Gazette source: ${issue.official_source_url}` : ""}`} />
+              </div>
+            </details>
 
             <p className="govuk-body">
               <Link

@@ -432,7 +432,38 @@
   outline-offset: 2px;
 }
 
+.gazette-notice-header-layout {
+  display: grid;
+  grid-template-columns: minmax(14rem, 0.78fr) minmax(0, 2fr);
+  column-gap: 2rem;
+  align-items: start;
+}
+
+.gazette-notice-header-layout > :not(.gazette-notice-details--sidebar) {
+  grid-column: 2;
+}
+
+.gazette-notice-details--sidebar {
+  grid-column: 1;
+  grid-row: 1 / span 5;
+  margin-top: 0.25rem;
+  padding: 1rem;
+  border-top: 4px solid #1d70b8;
+  background: #f3f2f1;
+}
+
 @media (max-width: 40.0625em) {
+  .gazette-notice-header-layout {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
+
+  .gazette-notice-header-layout > :not(.gazette-notice-details--sidebar),
+  .gazette-notice-details--sidebar {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
   .gazette-browse-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 1.5rem;
