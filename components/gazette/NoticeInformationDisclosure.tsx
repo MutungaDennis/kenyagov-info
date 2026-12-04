@@ -9,7 +9,7 @@ type NoticeInformationDisclosureProps = {
 export default function NoticeInformationDisclosure({
   children,
 }: NoticeInformationDisclosureProps) {
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(max-width: 40.0625em)");

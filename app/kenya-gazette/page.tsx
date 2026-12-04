@@ -313,6 +313,15 @@ export default async function KenyaGazettePage({
                       );
                     })}
                   </ol>
+                ) : selectedYear && !selectedMonth ? (
+                  <div className="govuk-inset-text">
+                    <p className="govuk-body">
+                      No notices are indexed for {selectedYear}. Gazette issues from this year are still available to browse.
+                    </p>
+                    <Link href={`/kenya-gazette/issues?year=${selectedYear}`} className="govuk-link">
+                      Browse {selectedYear} Gazette issues
+                    </Link>
+                  </div>
                 ) : (
                   <p className="govuk-body">No notices match these filters. Try another date or clear the filters.</p>
                 )}

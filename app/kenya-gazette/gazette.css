@@ -383,6 +383,11 @@
   background: #f3f2f1;
 }
 
+.gazette-browse-sidebar .gazette-archive-filter-fields {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
 .gazette-browse-sidebar .govuk-heading-m {
   margin-bottom: 1rem;
 }

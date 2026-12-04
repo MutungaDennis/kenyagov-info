@@ -57,9 +57,14 @@ export default function GazetteDateFilters({
             onChange={(event) => changeYear(event.target.value)}
           >
             <option value="">All years</option>
-            {years.map((availableYear) => (
-              <option key={availableYear} value={availableYear}>{availableYear}</option>
-            ))}
+            {years.map((availableYear) => {
+              const yearHasNotices = (availableMonthsByYear[availableYear]?.length ?? 0) > 0;
+              return (
+                <option key={availableYear} value={availableYear}>
+                  {yearHasNotices ? availableYear : `${availableYear} (issues only)`}
+                </option>
+              );
+            })}
           </select>
         </div>
 
