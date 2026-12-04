@@ -1,0 +1,358 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import GovUKBreadcrumbs from "@/components/govuk/Breadcrumbs";
+import GazetteSearchForm from "@/components/gazette/GazetteSearchForm";
+import GazetteDateFilters from "@/components/gazette/GazetteDateFilters";
+
+export const revalidate = 3600;
+
+const FIRST_ARCHIVE_YEAR = 1899;
+const PAGE_SIZE = 30;
+const MONTHS = Array.from({ length: 12 }, (_, index) => ({
+  value: index + 1,
+  label: new Intl.DateTimeFormat("en-KE", { month: "long" }).format(
+    new Date(Date.UTC(2024, index, 1)),
+  ),
+}));
+
+export const metadata: Metadata = {
+  title: "Kenya Gazette issues",
+  description:
+    "Browse and search Kenya Gazette issues from 1899 to the present, with filters for publication year and month.",
+  alternates: {
+    canonical: "/kenya-gazette/issues",
+  },
+};
+
+type SearchParams = Promise<{
+  year?: string;
+  month?: string;
+  page?: string;
+}>;
+
+function parseInteger(value: string | undefined) {
+  if (!value || !/^\d+$/.test(value)) return undefined;
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) ? parsed : undefined;
+}
+
+function formatIssueDate(value: string) {
+  return new Intl.DateTimeFormat("en-KE", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${value}T00:00:00Z`));
+}
+
+export default async function GazetteArchivePage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const params = await searchParams;
+  const currentYear = new Date().getFullYear();
+  const requestedYear = parseInteger(params.year);
+  const selectedYear =
+    requestedYear &&
+    requestedYear >= FIRST_ARCHIVE_YEAR &&
+    requestedYear <= currentYear
+      ? requestedYear
+      : undefined;
+  const requestedMonth = parseInteger(params.month);
+  const selectedMonth =
+    selectedYear && requestedMonth && requestedMonth >= 1 && requestedMonth <= 12
+      ? requestedMonth
+      : undefined;
+  const requestedPage = Math.max(parseInteger(params.page) ?? 1, 1);
+  const supabase = await createClient();
+
+  let query = supabase
+    .from("gazette_issues")
+    .select(
+      `
+        id,
+        year,
+        volume,
+        issue_number,
+        date,
+        pdf_url,
+        official_source_url,
+        is_special_issue,
+        notice_count:gazette_notices(count)
+      `,
+      { count: "exact" },
+    )
+    .order("date", { ascending: false })
+    .order("issue_number", { ascending: false })
+    .order("id", { ascending: false });
+
+  if (selectedYear) {
+    query = query.eq("year", selectedYear);
+  }
+
+  if (selectedYear && selectedMonth) {
+    const monthStart = new Date(Date.UTC(selectedYear, selectedMonth - 1, 1))
+      .toISOString()
+      .slice(0, 10);
+    const nextMonthStart = new Date(Date.UTC(selectedYear, selectedMonth, 1))
+      .toISOString()
+      .slice(0, 10);
+    query = query.gte("date", monthStart).lt("date", nextMonthStart);
+  }
+
+  const [
+    { data: initialIssues, count, error },
+    { data: noticeMonthRows },
+  ] = await Promise.all([
+    query.range((requestedPage - 1) * PAGE_SIZE, requestedPage * PAGE_SIZE - 1),
+    supabase
+      .from("gazette_issues")
+      .select("year, date, notice_count:gazette_notices(count)")
+      .range(0, 9999),
+  ]);
+  const monthsByYear = new Map<number, Set<number>>();
+  for (const issue of noticeMonthRows ?? []) {
+    if ((issue.notice_count?.[0]?.count ?? 0) === 0) continue;
+    const month = new Date(`${issue.date}T00:00:00Z`).getUTCMonth() + 1;
+    const months = monthsByYear.get(issue.year) ?? new Set<number>();
+    months.add(month);
+    monthsByYear.set(issue.year, months);
+  }
+  const availableMonthsByYear = Object.fromEntries(
+    Array.from(monthsByYear, ([year, months]) => [year, Array.from(months)]),
+  );
+
+  const totalIssues = count ?? 0;
+  const totalPages = Math.max(Math.ceil(totalIssues / PAGE_SIZE), 1);
+  const currentPage = Math.min(requestedPage, totalPages);
+  let issues = initialIssues ?? [];
+
+  if (!error && requestedPage !== currentPage) {
+    let correctedQuery = supabase
+      .from("gazette_issues")
+      .select(
+        `
+          id,
+          year,
+          volume,
+          issue_number,
+          date,
+          pdf_url,
+          official_source_url,
+          is_special_issue,
+          notice_count:gazette_notices(count)
+        `,
+      )
+      .order("date", { ascending: false })
+      .order("issue_number", { ascending: false })
+      .order("id", { ascending: false });
+
+    if (selectedYear) correctedQuery = correctedQuery.eq("year", selectedYear);
+    if (selectedYear && selectedMonth) {
+      const monthStart = new Date(Date.UTC(selectedYear, selectedMonth - 1, 1))
+        .toISOString()
+        .slice(0, 10);
+      const nextMonthStart = new Date(Date.UTC(selectedYear, selectedMonth, 1))
+        .toISOString()
+        .slice(0, 10);
+      correctedQuery = correctedQuery
+        .gte("date", monthStart)
+        .lt("date", nextMonthStart);
+    }
+
+    const { data: correctedIssues } = await correctedQuery.range(
+      (currentPage - 1) * PAGE_SIZE,
+      currentPage * PAGE_SIZE - 1,
+    );
+    issues = correctedIssues ?? [];
+  }
+
+  function pageHref(page: number) {
+    const queryParams = new URLSearchParams();
+    if (selectedYear) queryParams.set("year", String(selectedYear));
+    if (selectedMonth) queryParams.set("month", String(selectedMonth));
+    queryParams.set("page", String(page));
+    return `/kenya-gazette/issues?${queryParams.toString()}`;
+  }
+
+  const firstResult = totalIssues === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
+  const lastResult = Math.min(currentPage * PAGE_SIZE, totalIssues);
+
+  return (
+    <div className="govuk-width-container">
+      <GovUKBreadcrumbs
+        items={[
+          { text: "Home", href: "/" },
+          { text: "Kenya Gazette", href: "/kenya-gazette" },
+          { text: "Gazette issues" }
+        ]}
+      />
+
+      <main className="govuk-main-wrapper" id="main-content">
+        <div className="govuk-grid-row">
+          <div className="govuk-grid-column-two-thirds">
+            <h1 className="govuk-heading-xl">Kenya Gazette issues</h1>
+            <p className="govuk-body">
+              Browse complete issues by publication date, or search notice text.
+            </p>
+
+            <GazetteSearchForm
+              inputId="gazette-issues-search"
+              year={selectedYear}
+              heading={
+                selectedYear
+                  ? `Search Gazette notices from ${selectedYear}`
+                  : "Search all Gazette notices"
+              }
+            />
+
+            <section
+              className="gazette-archive-filters govuk-!-margin-bottom-6"
+              aria-labelledby="issues-filters-heading"
+            >
+              <h2 id="issues-filters-heading" className="govuk-heading-m">
+                Filter issues
+              </h2>
+              <GazetteDateFilters
+                action="/kenya-gazette/issues"
+                years={Array.from(
+                  { length: currentYear - FIRST_ARCHIVE_YEAR + 1 },
+                  (_, index) => currentYear - index,
+                )}
+                availableMonthsByYear={availableMonthsByYear}
+                selectedYear={selectedYear}
+                selectedMonth={selectedMonth}
+                yearId="filter-year"
+                monthId="filter-month"
+                clearHref="/kenya-gazette/issues"
+              />
+            </section>
+
+            {error ? (
+              <div className="govuk-error-summary" role="alert">
+                <h2 className="govuk-error-summary__title">
+                  Gazette issues could not be loaded
+                </h2>
+                <div className="govuk-error-summary__body">
+                  Try again later.
+                </div>
+              </div>
+            ) : (
+              <section aria-labelledby="issues-results-heading">
+                <h2 id="issues-results-heading" className="govuk-heading-m">
+                  {selectedMonth
+                    ? `${MONTHS[selectedMonth - 1].label} ${selectedYear} issues`
+                    : selectedYear
+                      ? `${selectedYear} issues`
+                      : "Gazette issues"}
+                </h2>
+                <p className="govuk-body gazette-archive-result-count" aria-live="polite">
+                  {totalIssues === 0
+                    ? "No issues found"
+                    : `Showing ${firstResult} to ${lastResult} of ${totalIssues} issues`}
+                </p>
+
+                {issues.length > 0 ? (
+                  <ol className="govuk-list gazette-archive-list">
+                    {issues.map((issue) => (
+                      <li key={issue.id} className="gazette-archive-item">
+                        <div className="gazette-archive-item-main">
+                          <Link
+                            href={`/kenya-gazette/${issue.year}/${issue.issue_number}`}
+                            className="govuk-link govuk-!-font-weight-bold gazette-archive-date"
+                          >
+                            {formatIssueDate(issue.date)}
+                          </Link>
+                          <p className="govuk-body-s govuk-!-margin-bottom-0">
+                            Vol. {issue.volume ?? "—"}, No. {issue.issue_number}
+                            {issue.is_special_issue ? " · Special issue" : ""}
+                          </p>
+                        </div>
+                        <div className="gazette-archive-item-meta">
+                          <span className="govuk-body-s">
+                            {issue.notice_count?.[0]?.count ?? 0} notices
+                          </span>
+                          <div className="gazette-archive-links">
+                            <Link
+                              href={`/kenya-gazette/${issue.year}/${issue.issue_number}`}
+                              className="govuk-link"
+                            >
+                              View notices
+                            </Link>
+                            {issue.official_source_url && (
+                              <a
+                                href={issue.official_source_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="govuk-link"
+                              >
+                                Official source on Kenya Law
+                                <span className="govuk-visually-hidden"> (opens in a new tab)</span>
+                              </a>
+                            )}
+                            {issue.pdf_url && (
+                              <a
+                                href={issue.pdf_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="govuk-link"
+                              >
+                                Official PDF
+                                <span className="govuk-visually-hidden"> (opens in a new tab)</span>
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <div className="govuk-inset-text">
+                    No Gazette issues are currently listed for this selection.
+                    Try another year or clear the filters.
+                  </div>
+                )}
+
+                {totalPages > 1 && (
+                  <nav className="govuk-pagination" aria-label="Archive results pages">
+                    {currentPage > 1 && (
+                      <div className="govuk-pagination__prev">
+                        <Link
+                          className="govuk-link govuk-pagination__link"
+                          href={pageHref(currentPage - 1)}
+                          rel="prev"
+                        >
+                          <span className="govuk-pagination__link-title govuk-pagination__link-title--decorated">
+                            Previous
+                          </span>
+                        </Link>
+                      </div>
+                    )}
+                    <p className="govuk-body govuk-!-margin-bottom-0 gazette-pagination-summary">
+                      Page {currentPage} of {totalPages}
+                    </p>
+                    {currentPage < totalPages && (
+                      <div className="govuk-pagination__next">
+                        <Link
+                          className="govuk-link govuk-pagination__link"
+                          href={pageHref(currentPage + 1)}
+                          rel="next"
+                        >
+                          <span className="govuk-pagination__link-title govuk-pagination__link-title--decorated">
+                            Next
+                          </span>
+                        </Link>
+                      </div>
+                    )}
+                  </nav>
+                )}
+              </section>
+            )}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

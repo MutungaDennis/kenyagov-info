@@ -17,6 +17,7 @@ import GazetteNoticeContext from "@/components/gazette/GazetteNoticeContext";
 import GazetteLinkedContent from "@/components/gazette/GazetteLinkedContent";
 import GazetteAnnotations from "@/components/gazette/GazetteAnnotations";
 import GazetteNoticeShare from "@/components/gazette/GazetteNoticeShare";
+import NoticeInformationDisclosure from "@/components/gazette/NoticeInformationDisclosure";
 import CopyCitationButton from "@/components/gazette/CopyCitationButton";
 import { getGazetteNoticeContext } from "@/lib/gazette/get-notice-context";
 
@@ -429,8 +430,7 @@ export default async function GazetteNoticePage({
         />
         <div className="gazette-notice-layout">
           <aside className="gazette-notice-sidebar" aria-label="Notice details and tools">
-            <section aria-labelledby="notice-information-heading">
-              <h2 id="notice-information-heading" className="govuk-heading-m">Notice information</h2>
+            <NoticeInformationDisclosure>
               <dl className="govuk-summary-list govuk-!-margin-bottom-4">
                 <div className="govuk-summary-list__row">
                   <dt className="govuk-summary-list__key">Gazette issue</dt>
@@ -475,7 +475,7 @@ export default async function GazetteNoticePage({
                   </a>
                 )}
               </div>
-            </section>
+            </NoticeInformationDisclosure>
 
             <section aria-label="Gazette search tools" className="gazette-notice-sidebar-tools">
               <GazetteSearchForm

@@ -340,10 +340,37 @@
   align-items: start;
 }
 
+@media (min-width: 40.0625em) and (max-width: 64em) {
+  .gazette-browse-layout {
+    grid-template-columns: minmax(12rem, 0.78fr) minmax(0, 2fr);
+    gap: 1rem;
+  }
+
+  .gazette-browse-sidebar .gazette-home-search,
+  .gazette-browse-sidebar .gazette-archive-filters {
+    padding: 0.9rem;
+  }
+
+  .gazette-browse-sidebar .gazette-archive-filter-fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+
 .gazette-browse-sidebar {
   display: flex;
+  min-width: 0;
   flex-direction: column;
   gap: 1.25rem;
+}
+
+.gazette-browse-sidebar .govuk-form-group,
+.gazette-browse-sidebar .govuk-select,
+.gazette-browse-sidebar .govuk-input {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
 }
 
 .gazette-browse-sidebar .gazette-home-search,
@@ -443,6 +470,14 @@
   margin-bottom: 1rem;
 }
 
+.gazette-notice-information > summary {
+  display: none;
+}
+
+.gazette-notice-information-content {
+  display: block;
+}
+
 .gazette-notice-sidebar .govuk-summary-list__row {
   display: block;
 }
@@ -512,10 +547,20 @@
 
   .gazette-notice-sidebar {
     position: static;
+    order: -1;
+  }
+
+  .gazette-notice-information > summary {
+    display: block;
+    cursor: pointer;
+  }
+
+  .gazette-notice-information-content {
+    padding-top: 1rem;
   }
 
   .gazette-notice-reading-column {
-    order: -1;
+    order: 0;
   }
 
   .gazette-browse-layout {
