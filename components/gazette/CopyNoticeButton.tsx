@@ -155,9 +155,6 @@ export default function CopyNoticeButton({
         Copy notice
       </button>
 
-      <p className="govuk-hint govuk-!-margin-bottom-1">
-        Copy selected text or the full notice, with source links.
-      </p>
 
       <p
         className="govuk-body-s govuk-!-margin-bottom-0"

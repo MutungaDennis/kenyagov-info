@@ -427,248 +427,122 @@ export default async function GazetteNoticePage({
             __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
           }}
         />
-        <div className="govuk-grid-row">
-          <div className="govuk-grid-column-full gazette-notice-header-layout">
-            <span className="govuk-caption-xl">
-              Gazette Notice
-              No.{" "}
-              {
-                notice.notice_number
-              }
-            </span>
-
-            <h1 className="govuk-heading-xl govuk-!-margin-bottom-2">
-              {
-                notice.title
-              }
-            </h1>
-
-            {issue.is_special_issue && (
-              <p className="govuk-!-margin-bottom-4">
-                <strong className="govuk-tag govuk-tag--blue">
-                  Special
-                  Issue
-                </strong>
-              </p>
-            )}
-
-            <p className="govuk-body-l">
-              Published{" "}
-              {
-                publishedDate
-              }
-            </p>
-
-            <details className="govuk-details gazette-notice-details gazette-notice-details--sidebar">
-              <summary className="govuk-details__summary">
-                <span className="govuk-details__summary-text">Notice details, official source and search tools</span>
-              </summary>
-              <div className="govuk-details__text">
-            <dl className="govuk-summary-list govuk-!-margin-bottom-6">
-              <div className="govuk-summary-list__row">
-                <dt className="govuk-summary-list__key">
-                  Gazette issue
-                </dt>
-
-                <dd className="govuk-summary-list__value">
-                  <Link
-                    href={`/kenya-gazette/${issue.year}/${issue.issue_number}`}
-                    className="govuk-link"
-                  >
-                    Vol.{" "}
-                    {
-                      issue.volume
-                    }
-                    , No.{" "}
-                    {
-                      issue.issue_number
-                    }
-                  </Link>
-                </dd>
+        <div className="gazette-notice-layout">
+          <aside className="gazette-notice-sidebar" aria-label="Notice details and tools">
+            <section aria-labelledby="notice-information-heading">
+              <h2 id="notice-information-heading" className="govuk-heading-m">Notice information</h2>
+              <dl className="govuk-summary-list govuk-!-margin-bottom-4">
+                <div className="govuk-summary-list__row">
+                  <dt className="govuk-summary-list__key">Gazette issue</dt>
+                  <dd className="govuk-summary-list__value">
+                    <Link href={`/kenya-gazette/${issue.year}/${issue.issue_number}`} className="govuk-link">
+                      Vol. {issue.volume}, No. {issue.issue_number}
+                    </Link>
+                  </dd>
+                </div>
+                {notice.notice_type && (
+                  <div className="govuk-summary-list__row">
+                    <dt className="govuk-summary-list__key">Type</dt>
+                    <dd className="govuk-summary-list__value">{notice.notice_type}</dd>
+                  </div>
+                )}
+                {notice.act_referenced && (
+                  <div className="govuk-summary-list__row">
+                    <dt className="govuk-summary-list__key">Legal basis</dt>
+                    <dd className="govuk-summary-list__value">{notice.act_referenced}</dd>
+                  </div>
+                )}
+                {(notice.source_page_start || notice.source_page_end) && (
+                  <div className="govuk-summary-list__row">
+                    <dt className="govuk-summary-list__key">Pages</dt>
+                    <dd className="govuk-summary-list__value">
+                      {notice.source_page_start && notice.source_page_end
+                        ? `${notice.source_page_start}–${notice.source_page_end}`
+                        : notice.source_page_start || notice.source_page_end}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+              <div className="govuk-button-group">
+                {issue.official_source_url && (
+                  <a href={issue.official_source_url} target="_blank" rel="noopener noreferrer" className="govuk-button govuk-button--secondary">
+                    Official source
+                  </a>
+                )}
+                {issue.pdf_url && (
+                  <a href={issue.pdf_url} target="_blank" rel="noopener noreferrer" className="govuk-button govuk-button--secondary">
+                    Gazette PDF
+                  </a>
+                )}
               </div>
+            </section>
 
-              {notice.notice_type && (
-                <div className="govuk-summary-list__row">
-                  <dt className="govuk-summary-list__key">
-                    Notice
-                    type
-                  </dt>
-
-                  <dd className="govuk-summary-list__value">
-                    {
-                      notice.notice_type
-                    }
-                  </dd>
-                </div>
-              )}
-
-              {notice.act_referenced && (
-                <div className="govuk-summary-list__row">
-                  <dt className="govuk-summary-list__key">
-                    Legal
-                    basis
-                  </dt>
-
-                  <dd className="govuk-summary-list__value">
-                    {
-                      notice.act_referenced
-                    }
-                  </dd>
-                </div>
-              )}
-
-              {(notice.source_page_start ||
-                notice.source_page_end) && (
-                <div className="govuk-summary-list__row">
-                  <dt className="govuk-summary-list__key">
-                    Source
-                    pages
-                  </dt>
-
-                  <dd className="govuk-summary-list__value">
-                    {notice.source_page_start &&
-                    notice.source_page_end
-                      ? `${notice.source_page_start}–${notice.source_page_end}`
-                      : notice.source_page_start ||
-                        notice.source_page_end}
-                  </dd>
-                </div>
-              )}
-
-              {issue.official_source_url && (
-                <div className="govuk-summary-list__row">
-                  <dt className="govuk-summary-list__key">
-                    Official
-                    source
-                  </dt>
-
-                  <dd className="govuk-summary-list__value">
-                    <a
-                      href={
-                        issue.official_source_url
-                      }
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="govuk-link"
-                    >
-                      View this
-                      Gazette issue
-                      on Kenya Law
-                    </a>
-                  </dd>
-                </div>
-              )}
-            </dl>
-
-            <div className="govuk-button-group">
-              {issue.official_source_url && (
-                <a
-                  href={
-                    issue.official_source_url
-                  }
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="govuk-button"
-                >
-                  View official
-                  source
-                </a>
-              )}
-
-              {issue.pdf_url && (
-                <a
-                  href={
-                    issue.pdf_url
-                  }
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="govuk-button govuk-button--secondary"
-                >
-                  View official
-                  PDF
-                </a>
-              )}
-            </div>
-
-            <GazetteSearchForm
-              inputId={`issue-search-from-notice-${notice.notice_number}`}
-              year={
-                issue.year
-              }
-              issueNumber={
-                issue.issue_number
-              }
-              heading="Search other notices in this issue"
-              compact
-            />
-
-            <NoticeTextSearch />
-
-            <div className="govuk-inset-text">
-              <strong>About this transcription</strong>
-              <br />
-              CitizenGuide.KE provides this searchable HTML transcription to make Kenya Gazette information easier to find, read, copy and reference. For exact wording or legal verification, refer to the official Gazette source.
-            </div>
-              </div>
-            </details>
-          </div>
-        </div>
-
-        <hr className="govuk-section-break govuk-section-break--visible govuk-section-break--l" />
-
-        <section aria-label="Gazette notice content">
-          {notice.content_html ? (
-            <GazetteLinkedContent
-              noticeId={notice.id}
-              html={notice.content_html}
-            />
-          ) : (
-            <div className="govuk-grid-row">
-              <div className="govuk-grid-column-two-thirds">
-                <div className="govuk-inset-text">
-                  The HTML
-                  transcription
-                  of this notice
-                  is still being
-                  prepared. Refer
-                  to the official
-                  Gazette source.
-                </div>
-              </div>
-            </div>
-          )}
-          <div className="govuk-grid-row govuk-!-margin-top-6">
-            <div className="govuk-grid-column-two-thirds">
-              <GazetteNoticeShare
-                title={`Gazette Notice No. ${notice.notice_number}: ${notice.title}`}
-                url={canonicalUrl}
+            <section aria-label="Gazette search tools" className="gazette-notice-sidebar-tools">
+              <GazetteSearchForm
+                inputId={`issue-search-from-notice-${notice.notice_number}`}
+                year={issue.year}
+                issueNumber={issue.issue_number}
+                heading="Search this issue"
+                hint="Search by keyword"
+                compact
               />
-              <CopyNoticeButton
-                noticeNumber={notice.notice_number}
-                issueLabel={issueLabel}
-                publishedDate={publishedDate}
-                citizenGuideUrl={canonicalUrl}
-                officialSourceUrl={issue.official_source_url}
-              />
-              <GazetteAnnotations recordType="notice" recordId={notice.id} />
-            </div>
-          </div>
-        </section>
+              <NoticeTextSearch />
+            </section>
 
-        {noticeContext && (
-          <div className="govuk-grid-row">
-            <div className="govuk-grid-column-two-thirds">
-              <details className="govuk-details gazette-notice-details">
+            {noticeContext && (
+              <details className="govuk-details gazette-notice-related">
                 <summary className="govuk-details__summary">
-                  <span className="govuk-details__summary-text">Related names and organisations</span>
+                  <span className="govuk-details__summary-text">Related records</span>
                 </summary>
                 <div className="govuk-details__text">
                   <GazetteNoticeContext context={noticeContext} />
                 </div>
               </details>
-            </div>
-          </div>
-        )}
+            )}
+          </aside>
+
+          <div className="gazette-notice-reading-column">
+            <header className="gazette-notice-heading">
+              <span className="govuk-caption-xl">Gazette Notice No. {notice.notice_number}</span>
+              <h1 className="govuk-heading-xl govuk-!-margin-bottom-2">{notice.title}</h1>
+              {issue.is_special_issue && (
+                <p className="govuk-!-margin-bottom-4">
+                  <strong className="govuk-tag govuk-tag--blue">Special issue</strong>
+                </p>
+              )}
+              <p className="govuk-body-l">Published {publishedDate}</p>
+            </header>
+
+            <hr className="govuk-section-break govuk-section-break--visible govuk-section-break--l" />
+
+            <section aria-label="Gazette notice content">
+              {notice.content_html ? (
+                <GazetteLinkedContent
+                  noticeId={notice.id}
+                  html={notice.content_html}
+                  noticeTitle={notice.title}
+                  noticeNumber={notice.notice_number}
+                />
+              ) : (
+                <div className="govuk-inset-text">
+                  The HTML transcription is being prepared. Refer to the official Gazette source.
+                </div>
+              )}
+              <div className="gazette-notice-actions govuk-!-margin-top-6">
+                <GazetteNoticeShare
+                  title={`Gazette Notice No. ${notice.notice_number}: ${notice.title}`}
+                  url={canonicalUrl}
+                />
+                <CopyNoticeButton
+                  noticeNumber={notice.notice_number}
+                  issueLabel={issueLabel}
+                  publishedDate={publishedDate}
+                  citizenGuideUrl={canonicalUrl}
+                  officialSourceUrl={issue.official_source_url}
+                />
+              </div>
+              <GazetteAnnotations recordType="notice" recordId={notice.id} />
+            </section>
 
         <hr className="govuk-section-break govuk-section-break--visible govuk-section-break--l govuk-!-margin-top-8" />
 
@@ -822,6 +696,8 @@ export default async function GazetteNoticePage({
               Gazette issue
             </Link>
           </div>
+          </div>
+        </div>
         </div>
       </main>
     </div>
