@@ -1,0 +1,60 @@
+.quickLinksSection {
+  margin-block: 1.75rem 2.5rem;
+}
+
+.quickLinks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+}
+
+.quickLinkCard {
+  display: flex;
+  min-height: 10rem;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 1.25rem;
+  border: 1px solid #003078;
+  background: #003078;
+  color: #fff;
+  text-decoration: none;
+}
+
+.quickLinkCard:hover {
+  filter: brightness(1.12);
+  text-decoration: underline;
+}
+
+.quickLinkCard:focus-visible {
+  outline: 3px solid #ffdd00;
+  outline-offset: 3px;
+}
+
+.quickLinkCard h3,
+.quickLinkCard p {
+  color: inherit;
+}
+
+.cardCategory {
+  margin-bottom: 0.6rem;
+  color: #e0f2fc;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.cardAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: auto;
+  padding-top: 0.75rem;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+@media (max-width: 40.05rem) {
+  .quickLinks {
+    grid-template-columns: 1fr;
+  }
+}
