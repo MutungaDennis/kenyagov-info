@@ -73,32 +73,20 @@ export default async function InstitutionProfilePage({ params }: Props) {
 
     const missionResult = await supabase
       .from("diplomatic_extensions")
-      .select(`id, mission_direction, host_country_iso_code, origin_country_iso_code, diplomatic_plate_code, mission_status, updated_at, diplomatic_accreditations(accredited_country_iso_code)`)
+      .select("mission_direction, host_country_iso_code, origin_country_iso_code")
       .eq("institution_id", data.id)
       .maybeSingle();
 
     if (!missionResult.error && missionResult.data) {
-      const [profileResult, leadersResult, servicesResult, missionContentResult] = await Promise.all([
+      const [profileResult, missionContentResult] = await Promise.all([
         supabase
           .from("institutions")
-          .select("id, slug, name, description, email, phone, fax, physical_address, postal_address, map_url, website_url, aliases, functions, contact_points")
+          .select("id, slug, name, description, email, phone, fax, physical_address, postal_address, map_url, website_url")
           .eq("id", data.id)
           .maybeSingle(),
         supabase
-          .from("institution_leaders")
-          .select("id, name, title, is_current")
-          .eq("institution_id", data.id)
-          .eq("is_current", true)
-          .order("name"),
-        supabase
-          .from("institution_services")
-          .select("id, service_name, service_slug, category, audience, description, eligibility, requirements, process, fee_information, processing_time, service_url, display_order")
-          .eq("institution_id", data.id)
-          .order("display_order")
-          .order("service_name"),
-        supabase
           .from("diplomatic_mission_content")
-          .select("visa_eta_guidance, legalization_guidance, consular_hours, holiday_closures, faqs, protocol_guides, what_mission_does_not_do, before_you_visit, visit_status, accreditation_bodies, honorary_consulates, information_cards, updated_at")
+          .select("information_cards")
           .eq("institution_id", data.id)
           .maybeSingle(),
       ]);
@@ -109,8 +97,6 @@ export default async function InstitutionProfilePage({ params }: Props) {
             mission={{
               ...profileResult.data,
               diplomatic_extensions: missionResult.data,
-              institution_leaders: leadersResult.data || [],
-              mission_services: servicesResult.data || [],
               mission_content: missionContentResult.data || null,
             }}
             segments={["institutions", slug]}
