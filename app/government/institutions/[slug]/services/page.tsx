@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createPublicClient } from "@/lib/supabase/public";
 import { getServices, serviceSlug, type ReferralTemplateData } from "@/lib/healthcare/referral-data";
+import MissionContactInfo from "@/components/views/MissionContactInfo";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ slug: string }> };
@@ -11,7 +12,7 @@ export default async function InstitutionServicesPage({ params }: Props) {
   const supabase = createPublicClient();
   const { data: institution, error } = await supabase
     .from("institutions")
-    .select("id,name,short_name,slug,template_key,template_data")
+    .select("id,name,short_name,slug,template_key,template_data,email,phone,fax,physical_address,postal_address,map_url,website_url")
     .eq("slug", slug)
     .eq("is_active", true)
     .maybeSingle();
@@ -66,6 +67,11 @@ export default async function InstitutionServicesPage({ params }: Props) {
     .order("display_order")
     .order("service_name");
   if (servicesError) throw new Error("Mission services are temporarily unavailable.");
+  const serviceGroups = new Map<string, NonNullable<typeof services>[number][]>();
+  for (const service of services || []) {
+    const category = service.category?.trim() || "Other services";
+    serviceGroups.set(category, [...(serviceGroups.get(category) || []), service]);
+  }
 
   return (
     <div className="govuk-width-container">
@@ -80,26 +86,16 @@ export default async function InstitutionServicesPage({ params }: Props) {
         <span className="govuk-caption-l">{mission.mission_direction === "Outbound" ? "Kenyan mission abroad" : "Foreign mission in Kenya"}</span>
         <h1 className="govuk-heading-xl">Services and consular assistance</h1>
         <p className="govuk-body-l">{mission.mission_direction === "Outbound" ? "Services for Kenyans abroad, including diaspora-focused information." : `Services provided by ${displayName}.`}</p>
-        {services?.length ? (
-          <ul className="govuk-list govuk-list--spaced">
-            {services.map((service) => {
+        {serviceGroups.size ? [...serviceGroups.entries()].map(([category, categoryServices]) => (
+          <section className="govuk-!-margin-bottom-6" key={category} aria-labelledby={`service-category-${category.replace(/[^a-z0-9]+/gi, "-")}`}>
+            <h2 id={`service-category-${category.replace(/[^a-z0-9]+/gi, "-")}`} className="govuk-heading-m">{category}</h2>
+            <ul className="govuk-list govuk-list--spaced">{categoryServices.map((service) => {
               const localDetail = `/government/institutions/${slug}/services/${service.service_slug || service.id}`;
-              const href = mission.mission_direction === "Inbound"
-                ? localDetail
-                : service.service_url?.startsWith("/") && !service.service_url.startsWith("//")
-                  ? service.service_url
-                  : /^https?:\/\//i.test(service.service_url || "") ? service.service_url : localDetail;
-              return (
-                <li key={service.id} className="govuk-!-padding-3 govuk-!-border-bottom">
-                  <h2 className="govuk-heading-m"><Link className="govuk-link" href={href}>{service.service_name}</Link></h2>
-                  {service.category && <p className="govuk-body-s">{service.category}</p>}
-                  {service.audience && <p className="govuk-body-s"><strong>Who this is for:</strong> {service.audience}</p>}
-                  {service.description && <p className="govuk-body">{service.description}</p>}
-                </li>
-              );
-            })}
-          </ul>
-        ) : <div className="govuk-inset-text">Mission services have not yet been added. Please contact the mission using its public profile.</div>}
+              return <li key={service.id} className="govuk-!-padding-3 govuk-!-border-bottom"><h3 className="govuk-heading-s"><Link className="govuk-link" href={localDetail}>{service.service_name}</Link></h3>{service.audience && <p className="govuk-body-s"><strong>Who this is for:</strong> {service.audience}</p>}{service.description && <p className="govuk-body">{service.description}</p>}</li>;
+            })}</ul>
+          </section>
+        )) : <div className="govuk-inset-text">Mission services have not yet been added.</div>}
+        <MissionContactInfo name={displayName} email={institution.email} phone={institution.phone} fax={institution.fax} physicalAddress={institution.physical_address} postalAddress={institution.postal_address} websiteUrl={institution.website_url} mapUrl={institution.map_url} />
         <p className="govuk-body"><Link className="govuk-link" href={`/government/institutions/${slug}`}>Back to {displayName}</Link></p>
       </div>
     </div>
