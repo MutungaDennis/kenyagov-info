@@ -4,13 +4,13 @@
 
 .quickLinks {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
 }
 
 .quickLinkCard {
   display: flex;
-  min-height: 10rem;
+  min-height: 8rem;
   flex-direction: column;
   align-items: flex-start;
   padding: 1.25rem;

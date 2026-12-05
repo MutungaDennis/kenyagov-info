@@ -13,10 +13,17 @@ type ContentCard = {
   description?: string;
   link_label?: string;
   url?: string;
+  visible?: boolean;
+  content_points?: string[];
+  faqs?: Array<{ question: string; answer: string }>;
 };
 
 function slugify(value: string) {
   return value.toLocaleLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+function textPoints(value: unknown): string[] {
+  return typeof value === "string" ? value.split(String.fromCharCode(10)).map((line) => line.trim().replace(/^• /, "").replace(/^- /, "").replace(/^[*] /, "")).filter(Boolean) : [];
 }
 
 function readableValue(value: unknown): string {
@@ -78,7 +85,8 @@ export default async function MissionInformationPage({ params }: Props) {
   if (!extension) notFound();
 
   const content = contentResult.data;
-  const cards = ((content?.information_cards || []) as ContentCard[]).filter((card) => card.title?.trim() && (card.description?.trim() || card.url?.trim()));
+  const visitorFaqs = (Array.isArray(content?.faqs) ? content.faqs : []) as Array<{ question: string; answer: string }>;
+  const cards = ((content?.information_cards || []) as ContentCard[]).filter((card) => card.visible !== false && card.title?.trim() && (card.description?.trim() || card.url?.trim() || card.content_points?.some((point) => typeof point === "string" && point.trim()) || card.faqs?.some((faq) => typeof faq.question === "string" && faq.question.trim() && typeof faq.answer === "string" && faq.answer.trim())));
   const categoryCards = cards.filter((card) => slugify(card.category || card.title || "") === section);
   const leaders = leadersResult.data || [];
   const isLeadership = section === "leadership";
@@ -96,7 +104,6 @@ export default async function MissionInformationPage({ params }: Props) {
     ["Consular hours", content?.consular_hours],
     ["Before you visit", content?.before_you_visit],
     ["Holiday closures", content?.holiday_closures],
-    ["Frequently asked questions", content?.faqs],
     ["Protocol guides", content?.protocol_guides],
   ];
   const representationSections: Array<[string, unknown]> = [
@@ -120,13 +127,16 @@ export default async function MissionInformationPage({ params }: Props) {
 
         {isLeadership && leaders.length > 0 && <section className="govuk-!-margin-bottom-6" aria-labelledby="leadership-heading"><h2 id="leadership-heading" className="govuk-heading-m">Current leadership and staff</h2><ul className="govuk-list govuk-list--spaced">{leaders.map((leader) => <li key={leader.id} className="govuk-!-padding-3 govuk-!-border-bottom"><h3 className="govuk-heading-s govuk-!-margin-bottom-1">{leader.name}</h3>{leader.title && <p className="govuk-body-s govuk-!-margin-bottom-0">{leader.title}</p>}</li>)}</ul></section>}
 
-        {isVisiting && infoSections.filter(([, value]) => value).map(([title, value]) => <section key={title} className="govuk-!-margin-bottom-5"><h2 className="govuk-heading-m">{title}</h2>{Array.isArray(value) ? <ul className="govuk-list govuk-list--bullet">{value.map((item, index) => <li key={`${title}-${index}`}>{readableValue(item)}</li>)}</ul> : <p className="govuk-body">{readableValue(value)}</p>}</section>)}
+        {isVisiting && infoSections.filter(([, value]) => value).map(([title, value]) => <section key={title} className="govuk-!-margin-bottom-5"><h2 className="govuk-heading-m">{title}</h2>{Array.isArray(value) ? <ul className="govuk-list govuk-list--bullet">{value.map((item, index) => <li key={`${title}-${index}`}>{readableValue(item)}</li>)}</ul> : textPoints(value).length > 1 ? <ul className="govuk-list govuk-list--bullet">{textPoints(value).map((point, index) => <li key={`${title}-${index}`}>{point}</li>)}</ul> : <p className="govuk-body">{readableValue(value)}</p>}</section>)}
+        {isVisiting && visitorFaqs.filter((faq) => typeof faq.question === "string" && faq.question.trim() && typeof faq.answer === "string" && faq.answer.trim()).length ? <section className="govuk-!-margin-bottom-6" aria-labelledby="visitor-faq-heading"><h2 id="visitor-faq-heading" className="govuk-heading-m">Visitor questions</h2>{visitorFaqs.filter((faq) => typeof faq.question === "string" && faq.question.trim() && typeof faq.answer === "string" && faq.answer.trim()).map((faq, index) => <details className="govuk-details" key={`visitor-faq-${index}`}><summary className="govuk-details__summary"><span className="govuk-details__summary-text">{faq.question}</span></summary><div className="govuk-details__text"><p className="govuk-body">{faq.answer}</p></div></details>)}</section> : null}
 
         {isRepresentation && representationSections.filter(([, value]) => Array.isArray(value) ? value.length : Boolean(value)).map(([title, value]) => <section key={title} className="govuk-!-margin-bottom-5"><h2 className="govuk-heading-m">{title}</h2><ul className="govuk-list govuk-list--bullet">{(Array.isArray(value) ? value : [value]).map((item, index) => <li key={`${title}-${index}`}>{readableValue(item)}</li>)}</ul></section>)}
 
         {categoryCards.length > 0 && <section aria-labelledby="category-information-heading" className="govuk-!-margin-bottom-6"><h2 id="category-information-heading" className="govuk-heading-m">{isLeadership ? "More leadership information" : isVisiting ? "Related information" : isRepresentation ? "Related information" : "Information"}</h2>{categoryCards.map((card, index) => {
           const destination = safeExternalUrl(card.url || "");
-          return <article key={`${card.title}-${index}`} className="govuk-!-padding-3 govuk-!-margin-bottom-3 govuk-!-border-bottom"><h3 className="govuk-heading-s">{card.title}</h3>{card.description && <p className="govuk-body">{card.description}</p>}{destination && <p className="govuk-body"><a className="govuk-link" href={destination} target="_blank" rel="noopener noreferrer">{card.link_label || "Visit official website"}<span className="govuk-visually-hidden"> (opens in a new tab)</span></a></p>}</article>;
+          const localDestination = card.url?.startsWith("/") && !card.url.startsWith("//") ? card.url : null;
+          const destinationHref = destination || localDestination;
+          return <article key={`${card.title}-${index}`} className="govuk-!-padding-3 govuk-!-margin-bottom-3 govuk-!-border-bottom"><h3 className="govuk-heading-s">{card.title}</h3>{card.description && <p className="govuk-body">{card.description}</p>}{card.content_points?.filter((point) => typeof point === "string" && point.trim()).length ? <ul className="govuk-list govuk-list--bullet">{card.content_points.filter((point) => typeof point === "string" && point.trim()).map((point, pointIndex) => <li key={`${card.title}-point-${pointIndex}`}>{point.trim().replace(/^• /, "").replace(/^- /, "").replace(/^[*] /, "")}</li>)}</ul> : null}{destinationHref && <p className="govuk-body"><a className="govuk-link" href={destinationHref} target={destination ? "_blank" : undefined} rel={destination ? "noopener noreferrer" : undefined}>{card.link_label || (destination ? "Visit official website" : "View related information")}{destination && <span className="govuk-visually-hidden"> (opens in a new tab)</span>}</a></p>}{card.faqs?.filter((faq) => typeof faq.question === "string" && faq.question.trim() && typeof faq.answer === "string" && faq.answer.trim()).length ? <section aria-labelledby={`card-faq-${index}`} className="govuk-!-margin-top-5"><h4 id={`card-faq-${index}`} className="govuk-heading-s">Questions about {card.title}</h4>{card.faqs.filter((faq) => typeof faq.question === "string" && faq.question.trim() && typeof faq.answer === "string" && faq.answer.trim()).map((faq, faqIndex) => <details className="govuk-details" key={`${card.title}-faq-${faqIndex}`}><summary className="govuk-details__summary"><span className="govuk-details__summary-text">{faq.question}</span></summary><div className="govuk-details__text"><p className="govuk-body">{faq.answer}</p></div></details>)}</section> : null}</article>;
         })}</section>}
 
         <MissionContactInfo name={name} email={institution.email} phone={institution.phone} fax={institution.fax} physicalAddress={institution.physical_address} postalAddress={institution.postal_address} websiteUrl={institution.website_url} mapUrl={institution.map_url} />
