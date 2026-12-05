@@ -100,7 +100,7 @@ function safeExternalUrl(value?: string | null): string | null {
   }
 }
 
-type InformationCard = { title: string; category?: string; description?: string; link_label?: string; url?: string };
+type InformationCard = { title: string; category?: string; description?: string; link_label?: string; url?: string; visible?: boolean; content_points?: string[]; faqs?: Array<{ question: string; answer: string }> };
 type MissionContent = { information_cards?: InformationCard[] };
 
 type DiplomaticExtension = {
@@ -134,7 +134,7 @@ export default function IndividualMissionView({ mission, segments }: IndividualM
   const countryCode = ext?.mission_direction === "Outbound" ? ext?.host_country_iso_code : ext?.origin_country_iso_code;
   const missionCountry = countryName(countryCode);
   const missionContent = mission.mission_content || {};
-  const customCards = (missionContent.information_cards || []).filter((card) => card.title?.trim() && (card.description?.trim() || card.url?.trim()) && !/^#mission-contact\b/i.test(card.url || "") && !/\bcontact\b/i.test(card.category || "") && !/^contact\b/i.test(card.title || ""));
+  const customCards = (missionContent.information_cards || []).filter((card) => card.visible !== false && card.title?.trim() && (card.description?.trim() || card.url?.trim() || card.content_points?.some((point) => point.trim()) || card.faqs?.some((faq) => faq.question.trim() && faq.answer.trim())) && !/^#mission-contact\b/i.test(card.url || "") && !/\bcontact\b/i.test(card.category || "") && !/^contact\b/i.test(card.title || ""));
   const defaultCards: InformationCard[] = [
     { title: "Services and consular assistance", category: "Services", description: "Browse the services offered by this mission, grouped by category.", link_label: "View all services", url: `/government/institutions/${mission.slug}/services` },
     { title: "Mission leadership", category: "Leadership", description: "Meet the current diplomatic leadership and staff.", link_label: "View leadership", url: `/government/institutions/${mission.slug}/leadership` },
@@ -148,6 +148,7 @@ export default function IndividualMissionView({ mission, segments }: IndividualM
     const value = card.url?.trim();
     const categorySlug = (card.category || card.title).toLocaleLowerCase().trim();
     if (categorySlug === "services" || categorySlug.includes("service") || value?.startsWith("#mission-services")) return `/government/institutions/${mission.slug}/services`;
+    if (card.content_points?.some((point) => point.trim()) || card.faqs?.some((faq) => faq.question.trim() && faq.answer.trim())) return `/government/institutions/${mission.slug}/${categorySlug.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
     if (value?.startsWith("#")) return `/government/institutions/${mission.slug}/${(card.category || card.title).toLocaleLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
     if (value?.startsWith("/") && !value.startsWith("//")) return value;
     const externalUrl = value ? safeExternalUrl(value) : null;
