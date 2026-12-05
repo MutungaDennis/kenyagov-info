@@ -7,6 +7,7 @@ import { PortableText } from "@portabletext/react";
 import ExternalLinkIcon from "@/components/govuk/ExternalLinkIcon";
 import type { ReactNode } from "react";
 import styles from "./individual-mission-view.module.css";
+import MissionContactInfo from "@/components/views/MissionContactInfo";
 
 // Custom GOV.UK typography layout overrides for Sanity's Portable Text blocks
 const govukPortableTextComponents = {
@@ -242,34 +243,35 @@ export default function IndividualMissionView({ mission, segments, cms }: Indivi
   const missionContent = (mission.mission_content || {}) as MissionContent;
   const closures = (missionContent.holiday_closures || []).filter((holiday) => holiday.date && holiday.name).slice().sort((a, b) => a.date.localeCompare(b.date));
   const accreditedCountries: string[] = (ext?.diplomatic_accreditations || []).map((item: { accredited_country_iso_code: string }) => countryName(item.accredited_country_iso_code)).filter(Boolean);
-  const customCards = (missionContent.information_cards || []).filter((card) => card.title?.trim());
-  const serviceCategories = [...new Set(missionServicesList.map((service) => service.category?.trim()).filter(Boolean))];
+  const customCards = (missionContent.information_cards || []).filter((card) => card.title?.trim() && (card.description?.trim() || card.url?.trim()) && !/^#mission-contact\b/i.test(card.url || "") && !/\bcontact\b/i.test(card.category || "") && !/^contact\b/i.test(card.title || ""));
   const defaultCards: InformationCard[] = [
-    ...((missionServicesList.length || services.length) ? (serviceCategories.length ? serviceCategories : ["Services"]).map((category) => ({ title: category || "Services", category: "Services", description: "Find out what this mission can help you with.", link_label: "View services", url: "#mission-services" })) : []),
-    ...((missionContent.visa_eta_guidance || missionContent.legalization_guidance || missionContent.consular_hours || missionContent.before_you_visit || closures.length || missionContent.faqs?.length) ? [{ title: "Visitor and consular information", category: "Visiting", description: "Check guidance, opening times and what to prepare before contacting or visiting.", link_label: "Read visitor information", url: "#mission-guidance" }] : []),
-    ...((mission.email || mission.phone || mission.physical_address || mission.website_url) ? [{ title: "Contact and location", category: "Contact", description: "Find contact details and where to reach this mission.", link_label: "View contact details", url: "#mission-contact" }] : []),
-    ...((accreditedCountries.length || missionContent.honorary_consulates?.length) ? [{ title: "Regional representation", category: "Representation", description: "See the countries and consulates served by this mission.", link_label: "View representation", url: "#regional-accreditation-heading" }] : []),
+    ...(missionServicesList.length ? [{ title: "Services and consular assistance", category: "Services", description: "Browse the services offered by this mission, grouped by category.", link_label: "View all services", url: `/government/institutions/${mission.slug}/services` }] : []),
+    ...(currentLeaders.length ? [{ title: "Mission leadership", category: "Leadership", description: "Meet the current diplomatic leadership and staff.", link_label: "View leadership", url: `/government/institutions/${mission.slug}/leadership` }] : []),
+    ...((missionContent.visa_eta_guidance || missionContent.legalization_guidance || missionContent.consular_hours || missionContent.before_you_visit || closures.length || missionContent.faqs?.length) ? [{ title: "Visitor and consular information", category: "Visiting", description: "Check guidance, opening times and what to prepare before contacting or visiting.", link_label: "Read visitor information", url: `/government/institutions/${mission.slug}/visiting` }] : []),
+    ...((accreditedCountries.length || missionContent.accreditation_bodies?.length || missionContent.honorary_consulates?.length) ? [{ title: "Regional representation", category: "Representation", description: "See the countries and consulates served by this mission.", link_label: "View representation", url: `/government/institutions/${mission.slug}/representation` }] : []),
   ];
-  const informationCards = customCards.length ? customCards : defaultCards;
+  const customCategories = new Set(customCards.map((card) => (card.category || "Mission information").trim().toLocaleLowerCase()));
+  const informationCards = [...customCards, ...defaultCards.filter((card) => !customCategories.has((card.category || "Mission information").toLocaleLowerCase()))];
+  const cardGroups = [...new Set(informationCards.map((card) => card.category || "Mission information"))].map((category) => ({
+    category,
+    cards: informationCards.filter((card) => (card.category || "Mission information") === category),
+  }));
   const todayKey = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Nairobi", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const closureToday = closures.find((holiday) => holiday.date.slice(0, 10) === todayKey);
   const nextHoliday = closures.find((holiday) => holiday.date.slice(0, 10) > todayKey);
   const visitStatusText = closureToday ? `Closed today for ${closureToday.name}` : missionContent.visit_status === "appointment_only" ? "Open by appointment only" : missionContent.visit_status === "temporarily_closed" ? "Temporarily closed to visitors" : null;
   const lastUpdated = missionContent.updated_at || ext?.updated_at;
-  const missionServiceHref = (service: MissionService) => {
-    const localDetail = `/government/institutions/${mission.slug}/services/${service.service_slug || service.id}`;
-    if (ext?.mission_direction === "Inbound") return localDetail;
-    const configured = typeof service.service_url === "string" ? service.service_url.trim() : "";
-    if (configured.startsWith("/") && !configured.startsWith("//")) return configured;
-    return safeExternalUrl(configured) || localDetail;
-  };
+  const missionServiceHref = (service: MissionService) => `/government/institutions/${mission.slug}/services/${service.service_slug || service.id}`;
   const descriptionIsFax = typeof mission.description === "string" && /^\s*(?:fax|telefax)\b/i.test(mission.description);
-  const hasContactDetails = Boolean(mission.email || mission.phone || mission.fax || descriptionIsFax || mission.website_url);
-  const cardHref = (value?: string) => {
-    if (!value) return null;
-    if (value.startsWith("#")) return value;
-    if (value.startsWith("/") && !value.startsWith("//")) return value;
-    return safeExternalUrl(value);
+  const cardHref = (card: InformationCard) => {
+    const value = card.url?.trim();
+    const categorySlug = (card.category || card.title).toLocaleLowerCase().trim();
+    if (categorySlug === "services" || categorySlug.includes("service") || value?.startsWith("#mission-services")) return `/government/institutions/${mission.slug}/services`;
+    if (value?.startsWith("#")) return `/government/institutions/${mission.slug}/${(card.category || card.title).toLocaleLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+    if (value?.startsWith("/") && !value.startsWith("//")) return value;
+    const externalUrl = value ? safeExternalUrl(value) : null;
+    if (externalUrl) return externalUrl;
+    return `/government/institutions/${mission.slug}/${(card.category || card.title).toLocaleLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
   };
 
   return (
@@ -330,12 +332,13 @@ export default function IndividualMissionView({ mission, segments, cms }: Indivi
               <p className="govuk-body govuk-!-margin-bottom-4">{mission.description}</p>
             ) : null}
 
-            {informationCards.length > 0 && <section className={styles.quickLinksSection} aria-labelledby="mission-quick-links-heading"><h2 id="mission-quick-links-heading" className="govuk-heading-m">Find information and services</h2><div className={styles.quickLinks}>{informationCards.map((card, index) => {
-              const href = cardHref(card.url);
-              const external = Boolean(safeExternalUrl(card.url));
-              const content = <><span className={styles.cardCategory}>{card.category || "Mission information"}</span><h3 className="govuk-heading-s">{card.title}</h3>{card.description && <p className="govuk-body-s">{card.description}</p>}{href && <span className={styles.cardAction}>{card.link_label || "View information"}{external && <ExternalLinkIcon />}</span>}</>;
-              return href ? <a key={`${card.title}-${index}`} className={styles.quickLinkCard} href={href} target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined}>{content}{external && <span className="govuk-visually-hidden"> (opens in a new tab)</span>}</a> : <article key={`${card.title}-${index}`} className={styles.quickLinkCard}>{content}</article>;
-            })}</div></section>}
+            {cardGroups.length > 0 && <section className={styles.quickLinksSection} aria-labelledby="mission-quick-links-heading"><h2 id="mission-quick-links-heading" className="govuk-heading-m">Explore this mission</h2>{cardGroups.map(({ category, cards }) => <div key={category} className="govuk-!-margin-bottom-5"><h3 className="govuk-heading-s">{category}</h3><div className={styles.quickLinks}>{cards.map((card, index) => {
+              const href = cardHref(card);
+              const external = Boolean(safeExternalUrl(card.url)) && !href.endsWith("/services");
+              const content = <><span className={styles.cardCategory}>{card.category || "Mission information"}</span><h4 className="govuk-heading-s">{card.title}</h4>{card.description && <p className="govuk-body-s">{card.description}</p>}<span className={styles.cardAction}>{card.link_label || "View information"}{external && <ExternalLinkIcon />}</span></>;
+              return <a key={`${card.title}-${index}`} className={styles.quickLinkCard} href={href} target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined}>{content}{external && <span className="govuk-visually-hidden"> (opens in a new tab)</span>}</a>;
+            })}</div></div>)}</section>}
+            <MissionContactInfo name={mission.name} email={mission.email} phone={mission.phone} fax={mission.fax || (descriptionIsFax ? mission.description : null)} physicalAddress={mission.physical_address} postalAddress={mission.postal_address} websiteUrl={mission.website_url} mapUrl={mission.map_url} />
 
             {missionContent.what_mission_does_not_do && <aside className="govuk-notification-banner govuk-notification-banner--important govuk-!-margin-bottom-6" role="note" aria-labelledby="mission-does-not-heading">
               <div className="govuk-notification-banner__content">
@@ -399,19 +402,7 @@ export default function IndividualMissionView({ mission, segments, cms }: Indivi
               <GuidanceText value={missionContent.before_you_visit} />
             </section>}
 
-            {/* Contact and mission details are rendered only when a value exists. */}
-            {(hasContactDetails || ext?.diplomatic_plate_code) && (
-              <>
-                <h2 id="mission-contact" className="govuk-heading-m govuk-!-margin-bottom-3">Contact and mission details</h2>
-                <dl className="govuk-summary-list govuk-!-margin-bottom-6">
-                  {mission.email && <div className="govuk-summary-list__row"><dt className="govuk-summary-list__key">Email</dt><dd className="govuk-summary-list__value"><a className="govuk-link" href={`mailto:${mission.email}`}>{mission.email}</a></dd></div>}
-                  {mission.phone && <div className="govuk-summary-list__row"><dt className="govuk-summary-list__key">Telephone</dt><dd className="govuk-summary-list__value"><a className="govuk-link" href={`tel:${String(mission.phone).replace(/[^+\d]/g, "")}`}>{mission.phone}</a></dd></div>}
-                  {(mission.fax || descriptionIsFax) && <div className="govuk-summary-list__row"><dt className="govuk-summary-list__key">Fax</dt><dd className="govuk-summary-list__value">{mission.fax || mission.description}</dd></div>}
-                  {safeExternalUrl(mission.website_url) && <div className="govuk-summary-list__row"><dt className="govuk-summary-list__key">Official website</dt><dd className="govuk-summary-list__value"><a href={safeExternalUrl(mission.website_url) || undefined} target="_blank" rel="noopener noreferrer" className="govuk-link">{mission.website_url}<ExternalLinkIcon /><span className="govuk-visually-hidden"> (opens in a new tab)</span></a></dd></div>}
-                  {ext?.diplomatic_plate_code && <div className="govuk-summary-list__row"><dt className="govuk-summary-list__key">Diplomatic plate code</dt><dd className="govuk-summary-list__value">{ext.diplomatic_plate_code} CD</dd></div>}
-                </dl>
-              </>
-            )}
+            {ext?.diplomatic_plate_code && <section className="govuk-!-margin-bottom-6" aria-labelledby="mission-details-heading"><h2 id="mission-details-heading" className="govuk-heading-m">Mission details</h2><dl className="govuk-summary-list"><div className="govuk-summary-list__row"><dt className="govuk-summary-list__key">Diplomatic plate code</dt><dd className="govuk-summary-list__value">{ext.diplomatic_plate_code} CD</dd></div></dl></section>}
 
             {/* Public Service Delivery Charter Layout (Sanity CMS Portable Text) */}
             {cms?.servicesCharter && (

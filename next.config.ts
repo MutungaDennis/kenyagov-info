@@ -361,22 +361,20 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
-        source: "/institutions/:slug",
-        destination:
-          "/government/institutions/:slug",
-        permanent: true,
-      },
-      {
         source:
           "/institutions/:slug/leadership",
         destination:
-          "/government/institutions/:slug",
+          "/government/institutions/:slug/leadership",
+        permanent: true,
+      },
+      {
+        source: "/institutions/:slug/services/:serviceSlug",
+        destination: "/government/institutions/:slug/services/:serviceSlug",
         permanent: true,
       },
       {
         source: "/institutions/:slug/services",
-        destination:
-          "/government/institutions/:slug",
+        destination: "/government/institutions/:slug/services",
         permanent: true,
       },
       {
@@ -409,6 +407,16 @@ const nextConfig: NextConfig = {
         source: "/institutions/:slug/data",
         destination:
           "/government/institutions/:slug",
+        permanent: true,
+      },
+      {
+        source: "/institutions/:slug/:section",
+        destination: "/government/institutions/:slug/:section",
+        permanent: true,
+      },
+      {
+        source: "/institutions/:slug",
+        destination: "/government/institutions/:slug",
         permanent: true,
       },
 

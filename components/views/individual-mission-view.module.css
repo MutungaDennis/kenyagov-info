@@ -31,6 +31,7 @@
 }
 
 .quickLinkCard h3,
+.quickLinkCard h4,
 .quickLinkCard p {
   color: inherit;
 }
