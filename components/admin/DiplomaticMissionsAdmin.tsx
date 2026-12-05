@@ -5,6 +5,7 @@ import Link from "next/link";
 import useSWR from "swr";
 import GovUKBackLink from "@/components/govuk/BackLink";
 import GovUKBreadcrumbs from "@/components/govuk/Breadcrumbs";
+import ExternalLinkIcon from "@/components/govuk/ExternalLinkIcon";
 import { adminPath } from "@/lib/admin-path";
 import styles from "./diplomatic-missions-admin.module.css";
 
@@ -18,13 +19,22 @@ type MissionExtension = {
   credentials_presentation_date: string | null;
   diplomatic_accreditations?: Array<{ id: string; accredited_country_iso_code: string }>;
 };
+type AccreditationBody = { name: string; relationship: string };
+type HonoraryConsulate = { country_iso_code: string; location: string };
+type MissionLeader = { id?: string; name: string; title: string; start_date: string | null; end_date: string | null; is_current: boolean; profile_url: string | null; image_url: string | null };
 type MissionContent = {
   visa_eta_guidance: string;
   legalization_guidance: string;
   consular_hours: string;
+  what_mission_does_not_do: string;
+  before_you_visit: string;
+  visit_status: "regular" | "appointment_only" | "temporarily_closed";
+  updated_at?: string | null;
   holiday_closures: Array<{ date: string; name: string }>;
   faqs: Array<{ question: string; answer: string }>;
   protocol_guides: Array<{ title: string; url: string; description: string }>;
+  accreditation_bodies: AccreditationBody[];
+  honorary_consulates: HonoraryConsulate[];
 };
 type MissionService = {
   service_name: string;
@@ -49,6 +59,7 @@ type Mission = {
   is_active: boolean;
   diplomatic_extensions: MissionExtension | MissionExtension[];
   services: MissionService[];
+  leaders: MissionLeader[];
   content: MissionContent;
 };
 type FormState = {
@@ -59,10 +70,16 @@ type FormState = {
   diplomatic_plate_code: string;
   credentials_presentation_date: string;
   accreditations: string;
+  accreditation_bodies: AccreditationBody[];
+  honorary_consulates: HonoraryConsulate[];
   services: MissionService[];
+  leaders: MissionLeader[];
   visa_eta_guidance: string;
   legalization_guidance: string;
   consular_hours: string;
+  what_mission_does_not_do: string;
+  before_you_visit: string;
+  visit_status: MissionContent["visit_status"];
   holiday_closures: Array<{ date: string; name: string }>;
   faqs: Array<{ question: string; answer: string }>;
   protocol_guides: Array<{ title: string; url: string; description: string }>;
@@ -79,7 +96,7 @@ function extensionFor(mission: Mission): MissionExtension {
 }
 function formFor(mission: Mission): FormState {
   const extension = extensionFor(mission);
-  const content = mission.content || { visa_eta_guidance: "", legalization_guidance: "", consular_hours: "", holiday_closures: [], faqs: [], protocol_guides: [] };
+  const content = mission.content || { visa_eta_guidance: "", legalization_guidance: "", consular_hours: "", what_mission_does_not_do: "", before_you_visit: "", visit_status: "regular" as const, holiday_closures: [], faqs: [], protocol_guides: [], accreditation_bodies: [], honorary_consulates: [] };
   return {
     mission_direction: extension.mission_direction,
     host_country_iso_code: extension.host_country_iso_code || "KE",
@@ -89,9 +106,15 @@ function formFor(mission: Mission): FormState {
     credentials_presentation_date: extension.credentials_presentation_date || "",
     accreditations: (extension.diplomatic_accreditations || []).map((item) => item.accredited_country_iso_code).join(", "),
     services: mission.services || [],
+    leaders: mission.leaders || [],
+    accreditation_bodies: content.accreditation_bodies || [],
+    honorary_consulates: content.honorary_consulates || [],
     visa_eta_guidance: content.visa_eta_guidance || "",
     legalization_guidance: content.legalization_guidance || "",
     consular_hours: content.consular_hours || "",
+    what_mission_does_not_do: content.what_mission_does_not_do || "",
+    before_you_visit: content.before_you_visit || "",
+    visit_status: content.visit_status || "regular",
     holiday_closures: content.holiday_closures || [],
     faqs: content.faqs || [],
     protocol_guides: content.protocol_guides || [],
@@ -134,6 +157,10 @@ export default function DiplomaticMissionsAdmin() {
         visa_eta_guidance: form.visa_eta_guidance,
         legalization_guidance: form.legalization_guidance,
         consular_hours: form.consular_hours,
+        what_mission_does_not_do: form.what_mission_does_not_do,
+        before_you_visit: form.before_you_visit,
+        accreditation_bodies: form.accreditation_bodies,
+        honorary_consulates: form.honorary_consulates,
         holiday_closures: form.holiday_closures,
         faqs: form.faqs,
         protocol_guides: form.protocol_guides,
@@ -145,7 +172,7 @@ export default function DiplomaticMissionsAdmin() {
           host_country_iso_code: form.host_country_iso_code, origin_country_iso_code: form.origin_country_iso_code,
           mission_status: form.mission_status, diplomatic_plate_code: form.diplomatic_plate_code,
           credentials_presentation_date: form.credentials_presentation_date,
-          accreditations: form.accreditations.split(/[\s,;]+/).filter(Boolean), services, content,
+          accreditations: form.accreditations.split(/[\s,;]+/).filter(Boolean), visit_status: form.visit_status, leaders: form.leaders, services, content,
         }),
       });
       const json = await response.json();
@@ -157,17 +184,18 @@ export default function DiplomaticMissionsAdmin() {
     } finally { setSaving(false); }
   };
 
-  const updateArrayItem = <K extends "services" | "holiday_closures" | "faqs" | "protocol_guides",>(key: K, index: number, field: string, value: string) => {
-    const rows = form?.[key] as Array<Record<string, string>> | undefined;
+  type EditableArrayKey = "services" | "holiday_closures" | "faqs" | "protocol_guides" | "accreditation_bodies" | "honorary_consulates" | "leaders";
+  const updateArrayItem = <K extends EditableArrayKey,>(key: K, index: number, field: string, value: string | boolean) => {
+    const rows = form?.[key] as Array<Record<string, unknown>> | undefined;
     if (!rows) return;
     update(key, rows.map((row, rowIndex) => rowIndex === index ? { ...row, [field]: value } : row) as FormState[K]);
   };
-  const removeArrayItem = <K extends "services" | "holiday_closures" | "faqs" | "protocol_guides",>(key: K, index: number) => {
-    const rows = form?.[key] as Array<Record<string, string>> | undefined;
+  const removeArrayItem = <K extends EditableArrayKey,>(key: K, index: number) => {
+    const rows = form?.[key] as Array<Record<string, unknown>> | undefined;
     if (rows) update(key, rows.filter((_, rowIndex) => rowIndex !== index) as FormState[K]);
   };
-  const addArrayItem = <K extends "services" | "holiday_closures" | "faqs" | "protocol_guides",>(key: K, item: Record<string, string>) => {
-    const rows = form?.[key] as Array<Record<string, string>> | undefined;
+  const addArrayItem = <K extends EditableArrayKey,>(key: K, item: Record<string, unknown>) => {
+    const rows = form?.[key] as Array<Record<string, unknown>> | undefined;
     if (rows) update(key, [...rows, item] as FormState[K]);
   };
 
@@ -199,7 +227,7 @@ export default function DiplomaticMissionsAdmin() {
           <section className="govuk-grid-column-two-thirds" aria-labelledby="mission-editor-heading">
             {!selected || !form ? <div className="govuk-inset-text">Choose a mission to edit its diplomatic details, then use the profile sections below to manage its visitor information.</div> : <>
               <h2 id="mission-editor-heading" className="govuk-heading-m">{selected.name}</h2>
-              <p className="govuk-body-s"><Link className="govuk-link" href={`/government/institutions/${selected.slug}`} target="_blank">View public profile<span className="govuk-visually-hidden"> (opens in a new tab)</span></Link>{" · "}<Link className="govuk-link" href={adminPath(`institutions/${selected.id}/edit`)}>Edit address, contacts and website</Link></p>
+              <p className="govuk-body-s"><Link className="govuk-link" href={`/government/institutions/${selected.slug}`} target="_blank">View public profile<ExternalLinkIcon /><span className="govuk-visually-hidden"> (opens in a new tab)</span></Link>{" · "}<Link className="govuk-link" href={adminPath(`institutions/${selected.id}/edit`)}>Edit address, contacts and website</Link></p>
               <form onSubmit={save}>
                 <details className="govuk-details" open><summary className="govuk-details__summary"><span className="govuk-details__summary-text">Mission direction and accreditation</span></summary><div className="govuk-details__text">
                   <div className="govuk-form-group"><label htmlFor="mission-direction" className="govuk-label">Mission direction</label><select id="mission-direction" className="govuk-select" value={form.mission_direction} onChange={(event) => update("mission_direction", event.target.value as FormState["mission_direction"])}><option value="Outbound">Kenyan mission abroad</option><option value="Inbound">Foreign mission in Kenya</option></select></div>
@@ -207,7 +235,19 @@ export default function DiplomaticMissionsAdmin() {
                   <div className="govuk-form-group"><label htmlFor="mission-status" className="govuk-label">Mission status</label><select id="mission-status" className="govuk-select" value={form.mission_status} onChange={(event) => update("mission_status", event.target.value as FormState["mission_status"])}><option value="Active">Active</option><option value="Suspended">Suspended</option><option value="Closed">Closed</option></select></div>
                   <div className="govuk-grid-row"><div className="govuk-grid-column-one-half govuk-form-group"><label htmlFor="diplomatic-plate-code" className="govuk-label">Diplomatic plate code</label><input id="diplomatic-plate-code" className="govuk-input" inputMode="numeric" value={form.diplomatic_plate_code} onChange={(event) => update("diplomatic_plate_code", event.target.value)} /></div><div className="govuk-grid-column-one-half govuk-form-group"><label htmlFor="credentials-date" className="govuk-label">Credentials presentation date</label><input id="credentials-date" className="govuk-input" type="date" value={form.credentials_presentation_date} onChange={(event) => update("credentials_presentation_date", event.target.value)} /></div></div>
                   <div className="govuk-form-group"><label htmlFor="mission-accreditations" className="govuk-label">Accredited countries</label><textarea id="mission-accreditations" className="govuk-textarea" rows={2} value={form.accreditations} onChange={(event) => update("accreditations", event.target.value)} /><p className="govuk-hint">Two-letter ISO country codes, separated by commas.</p></div>
+                  <h3 className="govuk-heading-s">Regional organizations and bodies</h3>
+                  <p className="govuk-hint">Add regional organizations, UN agencies, and other bodies separately from country ISO codes.</p>
+                  {form.accreditation_bodies.map((body, index) => <fieldset className="govuk-fieldset govuk-!-margin-bottom-4" key={`body-${index}`}><legend className="govuk-fieldset__legend govuk-fieldset__legend--s">Organization {index + 1}</legend><div className="govuk-form-group"><label className="govuk-label" htmlFor={`body-name-${index}`}>Organization or body</label><input id={`body-name-${index}`} className="govuk-input" value={body.name} onChange={(event) => updateArrayItem("accreditation_bodies", index, "name", event.target.value)} /></div><div className="govuk-form-group"><label className="govuk-label" htmlFor={`body-relationship-${index}`}>Relationship</label><input id={`body-relationship-${index}`} className="govuk-input" value={body.relationship} onChange={(event) => updateArrayItem("accreditation_bodies", index, "relationship", event.target.value)} placeholder="For example: accredited to, represents at, or liaison with" /></div><button type="button" className="govuk-button govuk-button--secondary" onClick={() => removeArrayItem("accreditation_bodies", index)}>Remove organization</button></fieldset>)}
+                  <button type="button" className="govuk-button govuk-button--secondary" onClick={() => addArrayItem("accreditation_bodies", { name: "", relationship: "" })}>Add an organization or body</button>
+                  <h3 className="govuk-heading-s">Honorary consulates</h3>
+                  {form.honorary_consulates.map((consulate, index) => <fieldset className="govuk-fieldset govuk-!-margin-bottom-4" key={`consulate-${index}`}><legend className="govuk-fieldset__legend govuk-fieldset__legend--s">Honorary consulate {index + 1}</legend><div className="govuk-form-group"><label className="govuk-label" htmlFor={`consulate-country-${index}`}>Country ISO code</label><input id={`consulate-country-${index}`} className="govuk-input" maxLength={2} value={consulate.country_iso_code} onChange={(event) => updateArrayItem("honorary_consulates", index, "country_iso_code", event.target.value.toUpperCase())} /></div><div className="govuk-form-group"><label className="govuk-label" htmlFor={`consulate-location-${index}`}>City or office details</label><input id={`consulate-location-${index}`} className="govuk-input" value={consulate.location} onChange={(event) => updateArrayItem("honorary_consulates", index, "location", event.target.value)} /></div><button type="button" className="govuk-button govuk-button--secondary" onClick={() => removeArrayItem("honorary_consulates", index)}>Remove honorary consulate</button></fieldset>)}
+                  <button type="button" className="govuk-button govuk-button--secondary" onClick={() => addArrayItem("honorary_consulates", { country_iso_code: "", location: "" })}>Add an honorary consulate</button>
                 </div></details>
+
+                <h3 className="govuk-heading-m">Mission staff and diplomatic heads</h3>
+                <p className="govuk-body">Update names and titles, or switch off public display when someone no longer serves. Inactive records are retained in the admin list for history.</p>
+                {form.leaders.map((leader, index) => <fieldset className="govuk-fieldset govuk-!-margin-bottom-5 govuk-!-padding-3 govuk-!-border" key={leader.id || `new-leader-${index}`}><legend className="govuk-fieldset__legend govuk-fieldset__legend--s">Person {index + 1}{leader.is_current ? " — shown publicly" : " — not shown publicly"}</legend><div className="govuk-grid-row"><div className="govuk-grid-column-one-half govuk-form-group"><label className="govuk-label" htmlFor={`leader-name-${index}`}>Full name</label><input id={`leader-name-${index}`} className="govuk-input" value={leader.name} onChange={(event) => updateArrayItem("leaders", index, "name", event.target.value)} /></div><div className="govuk-grid-column-one-half govuk-form-group"><label className="govuk-label" htmlFor={`leader-title-${index}`}>Role or title</label><input id={`leader-title-${index}`} className="govuk-input" value={leader.title} onChange={(event) => updateArrayItem("leaders", index, "title", event.target.value)} /></div></div><div className="govuk-grid-row"><div className="govuk-grid-column-one-half govuk-form-group"><label className="govuk-label" htmlFor={`leader-start-${index}`}>Start date</label><input id={`leader-start-${index}`} type="date" className="govuk-input" value={leader.start_date || ""} onChange={(event) => updateArrayItem("leaders", index, "start_date", event.target.value)} /></div><div className="govuk-grid-column-one-half govuk-form-group"><label className="govuk-label" htmlFor={`leader-end-${index}`}>End date</label><input id={`leader-end-${index}`} type="date" className="govuk-input" value={leader.end_date || ""} onChange={(event) => updateArrayItem("leaders", index, "end_date", event.target.value)} /></div></div><div className="govuk-form-group"><label className="govuk-label" htmlFor={`leader-profile-${index}`}>Public profile link (optional)</label><input id={`leader-profile-${index}`} type="url" className="govuk-input" value={leader.profile_url || ""} onChange={(event) => updateArrayItem("leaders", index, "profile_url", event.target.value)} /></div><div className="govuk-checkboxes"><div className="govuk-checkboxes__item"><input id={`leader-current-${index}`} type="checkbox" className="govuk-checkboxes__input" checked={leader.is_current} onChange={(event) => updateArrayItem("leaders", index, "is_current", event.target.checked)} /><label className="govuk-label govuk-checkboxes__label" htmlFor={`leader-current-${index}`}>Show this person on the public mission profile</label></div></div></fieldset>)}
+                <button type="button" className="govuk-button govuk-button--secondary" onClick={() => addArrayItem("leaders", { name: "", title: "", start_date: null, end_date: null, is_current: true, profile_url: null, image_url: null })}>Add a staff member</button>
 
                 <h3 className="govuk-heading-m">Services and consular support</h3>
                 <p className="govuk-body">Add each service or item using the fields below. You can write normally; the site stores and formats the information for you.</p>
@@ -216,7 +256,10 @@ export default function DiplomaticMissionsAdmin() {
                 <button type="button" className="govuk-button govuk-button--secondary" onClick={() => addArrayItem('services', { service_name: '', category: '', audience: '', description: '', eligibility: '', requirements: '', process: '', fee_information: '', processing_time: '', service_url: '' })}>Add a service</button>
                 <div className="govuk-form-group"><label htmlFor="visa-guidance" className="govuk-label">Foreign visa and eTA guidance</label><textarea id="visa-guidance" className="govuk-textarea" rows={4} value={form.visa_eta_guidance} onChange={(event) => update("visa_eta_guidance", event.target.value)} /></div>
                 <div className="govuk-form-group"><label htmlFor="legalization-guidance" className="govuk-label">Legalisation and document guidance</label><textarea id="legalization-guidance" className="govuk-textarea" rows={4} value={form.legalization_guidance} onChange={(event) => update("legalization_guidance", event.target.value)} /></div>
-                <div className="govuk-form-group"><label htmlFor="consular-hours" className="govuk-label">Consular hours and holiday closures</label><textarea id="consular-hours" className="govuk-textarea" rows={4} value={form.consular_hours} onChange={(event) => update("consular_hours", event.target.value)} /><p className="govuk-hint">Regular opening days, appointment requirements and seasonal hours.</p></div>
+                <div className="govuk-form-group"><label htmlFor="consular-hours" className="govuk-label">Consular hours and holiday closures</label><textarea id="consular-hours" className="govuk-textarea" rows={5} value={form.consular_hours} onChange={(event) => update("consular_hours", event.target.value)} /><p className="govuk-hint">Enter each opening-hours note on a separate line. The public profile preserves these lines.</p></div>
+                <div className="govuk-form-group"><label htmlFor="visit-status" className="govuk-label">Visitor status</label><select id="visit-status" className="govuk-select" value={form.visit_status} onChange={(event) => update("visit_status", event.target.value as FormState["visit_status"])}><option value="regular">Regular visitor arrangements</option><option value="appointment_only">Open by appointment only</option><option value="temporarily_closed">Temporarily closed to visitors</option></select><p className="govuk-hint">A holiday closure date automatically overrides this status for that day.</p></div>
+                <div className="govuk-form-group"><label htmlFor="does-not-do" className="govuk-label">What this mission DOES NOT do</label><textarea id="does-not-do" className="govuk-textarea" rows={4} value={form.what_mission_does_not_do} onChange={(event) => update("what_mission_does_not_do", event.target.value)} /><p className="govuk-hint">Use separate lines for separate points. For example, explain whether visa applications are handled at the counter.</p></div>
+                <div className="govuk-form-group"><label htmlFor="before-you-visit" className="govuk-label">Before you visit — gate and security rules</label><textarea id="before-you-visit" className="govuk-textarea" rows={5} value={form.before_you_visit} onChange={(event) => update("before_you_visit", event.target.value)} /><p className="govuk-hint">List ID, bag, electronics, appointment, and entry requirements on separate lines.</p></div>
                 <h4 className="govuk-heading-s">Holiday closure dates</h4>
                 {form.holiday_closures.map((closure, index) => <div className="govuk-grid-row govuk-!-margin-bottom-3" key={`closure-${index}`}><div className="govuk-grid-column-one-half govuk-form-group"><label className="govuk-label" htmlFor={`closure-date-${index}`}>Date</label><input id={`closure-date-${index}`} type="date" className="govuk-input" value={closure.date} onChange={(event) => updateArrayItem('holiday_closures', index, 'date', event.target.value)} /></div><div className="govuk-grid-column-one-half govuk-form-group"><label className="govuk-label" htmlFor={`closure-name-${index}`}>Holiday or closure name</label><input id={`closure-name-${index}`} className="govuk-input" value={closure.name} onChange={(event) => updateArrayItem('holiday_closures', index, 'name', event.target.value)} /><button type="button" className="govuk-button govuk-button--secondary" onClick={() => removeArrayItem('holiday_closures', index)}>Remove date</button></div></div>)}
                 <button type="button" className="govuk-button govuk-button--secondary" onClick={() => addArrayItem('holiday_closures', { date: '', name: '' })}>Add closure date</button>

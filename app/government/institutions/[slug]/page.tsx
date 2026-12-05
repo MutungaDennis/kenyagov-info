@@ -73,7 +73,7 @@ export default async function InstitutionProfilePage({ params }: Props) {
 
     const missionResult = await supabase
       .from("diplomatic_extensions")
-      .select(`id, mission_direction, host_country_iso_code, origin_country_iso_code, diplomatic_plate_code, mission_status, diplomatic_accreditations(accredited_country_iso_code)`)
+      .select(`id, mission_direction, host_country_iso_code, origin_country_iso_code, diplomatic_plate_code, mission_status, updated_at, diplomatic_accreditations(accredited_country_iso_code)`)
       .eq("institution_id", data.id)
       .maybeSingle();
 
@@ -98,7 +98,7 @@ export default async function InstitutionProfilePage({ params }: Props) {
           .order("service_name"),
         supabase
           .from("diplomatic_mission_content")
-          .select("visa_eta_guidance, legalization_guidance, consular_hours, holiday_closures, faqs, protocol_guides")
+          .select("visa_eta_guidance, legalization_guidance, consular_hours, holiday_closures, faqs, protocol_guides, what_mission_does_not_do, before_you_visit, visit_status, accreditation_bodies, honorary_consulates, updated_at")
           .eq("institution_id", data.id)
           .maybeSingle(),
       ]);
