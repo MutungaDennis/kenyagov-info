@@ -98,7 +98,7 @@ export default async function InstitutionProfilePage({ params }: Props) {
           .order("service_name"),
         supabase
           .from("diplomatic_mission_content")
-          .select("visa_eta_guidance, legalization_guidance, consular_hours, holiday_closures, faqs, protocol_guides, what_mission_does_not_do, before_you_visit, visit_status, accreditation_bodies, honorary_consulates, updated_at")
+          .select("visa_eta_guidance, legalization_guidance, consular_hours, holiday_closures, faqs, protocol_guides, what_mission_does_not_do, before_you_visit, visit_status, accreditation_bodies, honorary_consulates, information_cards, updated_at")
           .eq("institution_id", data.id)
           .maybeSingle(),
       ]);

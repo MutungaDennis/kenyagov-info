@@ -130,6 +130,11 @@ export default function MissionsDirectoryView({ items, organizations, parentName
     }
     return [...result.entries()];
   }, [activeTab, filteredItems]);
+  const availableLetters = useMemo(
+    () => new Set(groups.map(([country]) => country.charAt(0).toLocaleUpperCase())),
+    [groups],
+  );
+  const countryAnchor = (country: string) => `country-${country.toLocaleLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 
   return (
     <div className="govuk-width-container">
@@ -180,6 +185,8 @@ export default function MissionsDirectoryView({ items, organizations, parentName
                   <p className="govuk-hint">{activeTab === "Organizations" ? "Search organization names and mandates." : "Results are grouped alphabetically by country."}</p>
                 </div>
 
+                {activeTab !== "Organizations" && groups.length > 0 && <nav className={styles.alphabet} aria-label="Jump to country"><span className="govuk-label govuk-label--s">Browse by country initial</span><ul>{"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((letter) => <li key={letter}>{availableLetters.has(letter) ? <a href={`#${countryAnchor(groups.find(([country]) => country.charAt(0).toLocaleUpperCase() === letter)?.[0] || "")}`} className="govuk-link">{letter}</a> : <span aria-disabled="true">{letter}</span>}</li>)}</ul></nav>}
+
                 {hasRegionalAccreditationResults && <div className="govuk-inset-text" role="status"><strong>Regional accreditation:</strong> these missions serve the country you searched for from another location. Contact the mission before travelling to confirm where services are provided.</div>}
 
                 {unavailable ? (
@@ -208,8 +215,8 @@ export default function MissionsDirectoryView({ items, organizations, parentName
                 ) : (
                   <div className="mission-directory-groups">
                     {groups.map(([country, countryMissions]) => (
-                      <section key={country} className="govuk-!-margin-bottom-6" aria-labelledby={`country-${country.replace(/[^a-z0-9]/gi, "-").toLowerCase()}`}>
-                        <h2 className="govuk-heading-m govuk-!-margin-bottom-2" id={`country-${country.replace(/[^a-z0-9]/gi, "-").toLowerCase()}`}>{country}</h2>
+                      <section key={country} className="govuk-!-margin-bottom-6" aria-labelledby={countryAnchor(country)}>
+                        <h2 className={`govuk-heading-m govuk-!-margin-bottom-2 ${styles.countryHeading}`} id={countryAnchor(country)}>{country}</h2>
                         <ul className="govuk-list govuk-list--spaced">
                           {countryMissions.map((mission) => (
                             <li key={mission.id} className={styles.entry}>

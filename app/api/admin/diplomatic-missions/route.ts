@@ -8,7 +8,7 @@ const DIRECTIONS = new Set(["Outbound", "Inbound"]);
 const STATUSES = new Set(["Active", "Closed", "Suspended"]);
 const TEXT_FIELDS = ["service_name", "category", "audience", "description", "eligibility", "requirements", "process", "fee_information", "processing_time", "service_url"] as const;
 const CONTENT_TEXT_FIELDS = ["visa_eta_guidance", "legalization_guidance", "consular_hours", "what_mission_does_not_do", "before_you_visit"] as const;
-const CONTENT_ARRAY_FIELDS = ["holiday_closures", "faqs", "protocol_guides", "accreditation_bodies", "honorary_consulates"] as const;
+const CONTENT_ARRAY_FIELDS = ["holiday_closures", "faqs", "protocol_guides", "accreditation_bodies", "honorary_consulates", "information_cards"] as const;
 const VISIT_STATUSES = new Set(["regular", "appointment_only", "temporarily_closed"]);
 
 type MissionService = Record<(typeof TEXT_FIELDS)[number], string>;
@@ -43,7 +43,7 @@ export async function GET() {
   const ids = (data || []).map((mission) => mission.id);
   const [servicesResult, contentResult, leadersResult] = await Promise.all([
     auth.supabase.from("institution_services").select("id, institution_id, service_name, service_slug, category, audience, description, eligibility, requirements, process, fee_information, processing_time, service_url, online_available, display_order").in("institution_id", ids).order("display_order").order("service_name"),
-    auth.supabase.from("diplomatic_mission_content").select("institution_id, visa_eta_guidance, legalization_guidance, consular_hours, holiday_closures, faqs, protocol_guides, what_mission_does_not_do, before_you_visit, visit_status, accreditation_bodies, honorary_consulates, updated_at").in("institution_id", ids),
+    auth.supabase.from("diplomatic_mission_content").select("institution_id, visa_eta_guidance, legalization_guidance, consular_hours, holiday_closures, faqs, protocol_guides, what_mission_does_not_do, before_you_visit, visit_status, accreditation_bodies, honorary_consulates, information_cards, updated_at").in("institution_id", ids),
     auth.supabase.from("institution_leaders").select("id, institution_id, name, title, start_date, end_date, is_current, profile_url, image_url").in("institution_id", ids).order("start_date", { ascending: false }),
   ]);
   if (servicesResult.error || contentResult.error || leadersResult.error) return NextResponse.json({ error: "Mission services, staff and guidance could not be loaded." }, { status: 500 });
@@ -57,7 +57,7 @@ export async function GET() {
     ...mission,
     services: servicesByInstitution.get(mission.id) || [],
     leaders: leadersByInstitution.get(mission.id) || [],
-    content: contentByInstitution.get(mission.id) || { visa_eta_guidance: "", legalization_guidance: "", consular_hours: "", holiday_closures: [], faqs: [], protocol_guides: [], what_mission_does_not_do: "", before_you_visit: "", visit_status: "regular", accreditation_bodies: [], honorary_consulates: [], updated_at: null },
+    content: contentByInstitution.get(mission.id) || { visa_eta_guidance: "", legalization_guidance: "", consular_hours: "", holiday_closures: [], faqs: [], protocol_guides: [], what_mission_does_not_do: "", before_you_visit: "", visit_status: "regular", accreditation_bodies: [], honorary_consulates: [], information_cards: [], updated_at: null },
   }));
   return NextResponse.json({ data: missions }, { headers: { "Cache-Control": "no-store" } });
 }
@@ -103,6 +103,7 @@ export async function PATCH(request: NextRequest) {
   const arrayShapes: Record<(typeof CONTENT_ARRAY_FIELDS)[number], string[]> = {
     holiday_closures: ["date", "name"], faqs: ["question", "answer"], protocol_guides: ["title", "url", "description"],
     accreditation_bodies: ["name", "relationship"], honorary_consulates: ["country_iso_code", "location"],
+    information_cards: ["title", "category", "description", "link_label", "url"],
   };
   const contentArrays: Record<string, JsonEntry[]> = {};
   for (const field of CONTENT_ARRAY_FIELDS) {
@@ -113,6 +114,8 @@ export async function PATCH(request: NextRequest) {
   if (contentArrays.holiday_closures.some((entry) => !/^\d{4}-\d{2}-\d{2}$/.test(entry.date) || !entry.name)) return NextResponse.json({ error: "Each holiday closure needs a name and a date in YYYY-MM-DD format." }, { status: 400 });
   if (contentArrays.accreditation_bodies.some((entry) => !entry.name)) return NextResponse.json({ error: "Each regional accreditation body needs a name." }, { status: 400 });
   if (contentArrays.honorary_consulates.some((entry) => !COUNTRY_CODE.test(entry.country_iso_code))) return NextResponse.json({ error: "Each honorary consulate needs a valid two-letter country code." }, { status: 400 });
+  if (contentArrays.information_cards.some((entry) => !entry.title)) return NextResponse.json({ error: "Each information card needs a title." }, { status: 400 });
+  if (contentArrays.information_cards.some((entry) => entry.url && !((entry.url.startsWith("/") && !entry.url.startsWith("//")) || entry.url.startsWith("#") || /^https?:\/\//i.test(entry.url)))) return NextResponse.json({ error: "Information card links must be a website URL, a local path or an in-page anchor." }, { status: 400 });
 
   const leaderInput = body.leaders;
   if (!Array.isArray(leaderInput) || leaderInput.length > 100) return NextResponse.json({ error: "Mission staff must be a list of up to 100 people." }, { status: 400 });
