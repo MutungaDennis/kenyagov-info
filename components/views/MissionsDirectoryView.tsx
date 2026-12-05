@@ -5,6 +5,7 @@ import Link from "next/link";
 import GovUKBreadcrumbs from "@/components/govuk/Breadcrumbs";
 import { generateBreadcrumbs } from "@/lib/breadcrumbs";
 import styles from "./missions-directory.module.css";
+import ExternalLinkIcon from "@/components/govuk/ExternalLinkIcon";
 
 type DiplomaticExtension = {
   mission_direction: "Outbound" | "Inbound";
@@ -12,6 +13,7 @@ type DiplomaticExtension = {
   origin_country_iso_code: string;
   diplomatic_plate_code?: number | null;
   mission_status?: "Active" | "Closed" | "Suspended" | null;
+  diplomatic_accreditations?: Array<{ accredited_country_iso_code: string }>;
 };
 
 export interface MissionItem {
@@ -61,6 +63,10 @@ function countryName(code: string) {
   }
 }
 
+function accreditedCountries(item: MissionItem) {
+  return getExtension(item).diplomatic_accreditations || [];
+}
+
 function safeExternalUrl(value?: string | null) {
   if (!value) return null;
   try {
@@ -90,7 +96,13 @@ export default function MissionsDirectoryView({ items, organizations, parentName
         if (!term) return true;
         const extension = getExtension(item);
         const code = activeTab === "Outbound" ? extension.host_country_iso_code : extension.origin_country_iso_code;
-        return `${item.name} ${countryName(code)} ${code}`.toLocaleLowerCase().includes(term);
+        const mainCountryMatch = `${item.name} ${countryName(code)} ${code}`.toLocaleLowerCase().includes(term);
+        const regionalCountryMatch = accreditedCountries(item).some(({ accredited_country_iso_code }) => {
+          const accreditedCode = accredited_country_iso_code.toLocaleUpperCase();
+          const accreditedName = countryName(accreditedCode).toLocaleLowerCase();
+          return term.includes(accreditedName) || accreditedName.includes(term) || accreditedCode.toLocaleLowerCase() === term;
+        });
+        return mainCountryMatch || regionalCountryMatch;
       })
       .sort((a, b) => {
         const aExtension = getExtension(a);
@@ -100,6 +112,13 @@ export default function MissionsDirectoryView({ items, organizations, parentName
         return countryName(aCountry).localeCompare(countryName(bCountry)) || a.name.localeCompare(b.name);
       });
   }, [activeTab, items, query]);
+
+  const hasRegionalAccreditationResults = activeTab !== "Organizations" && Boolean(query.trim()) && filteredItems.some((item) => accreditedCountries(item).some(({ accredited_country_iso_code }) => {
+    const code = accredited_country_iso_code.toUpperCase();
+    const name = countryName(code).toLocaleLowerCase();
+    const term = query.trim().toLocaleLowerCase();
+    return term.includes(name) || code.toLocaleLowerCase() === term;
+  }));
 
   const groups = useMemo(() => {
     const result = new Map<string, MissionItem[]>();
@@ -124,7 +143,7 @@ export default function MissionsDirectoryView({ items, organizations, parentName
               Search Kenya&apos;s missions abroad, foreign missions in Kenya and international organizations based in Kenya.
             </p>
             <p className="govuk-body-s govuk-!-margin-bottom-6">
-              Directory source: <a className="govuk-link" href="https://mfa.go.ke/sites/default/files/2025-06/DIPLOMATIC%20DIRECTORY%20MAY%202025%20FINAL.pdf" target="_blank" rel="noopener noreferrer">Directory of Diplomatic Corps and International Organizations 2025/2026<span className="govuk-visually-hidden"> (PDF, opens in a new tab)</span></a>. Confirm details with the organization before visiting.
+              Directory source: <a className="govuk-link" href="https://mfa.go.ke/sites/default/files/2025-06/DIPLOMATIC%20DIRECTORY%20MAY%202025%20FINAL.pdf" target="_blank" rel="noopener noreferrer">Directory of Diplomatic Corps and International Organizations 2025/2026<ExternalLinkIcon /><span className="govuk-visually-hidden"> (PDF, opens in a new tab)</span></a>. Confirm details with the organization before visiting.
             </p>
 
             <div className={styles.tabs} role="group" aria-label="Directory category">
@@ -161,6 +180,8 @@ export default function MissionsDirectoryView({ items, organizations, parentName
                   <p className="govuk-hint">{activeTab === "Organizations" ? "Search organization names and mandates." : "Results are grouped alphabetically by country."}</p>
                 </div>
 
+                {hasRegionalAccreditationResults && <div className="govuk-inset-text" role="status"><strong>Regional accreditation:</strong> these missions serve the country you searched for from another location. Contact the mission before travelling to confirm where services are provided.</div>}
+
                 {unavailable ? (
                   <div className="govuk-inset-text" role="status">Directory information is temporarily unavailable. Please try again later.</div>
                 ) : activeTab === "Organizations" ? (
@@ -175,8 +196,8 @@ export default function MissionsDirectoryView({ items, organizations, parentName
                           {organization.email && <a className="govuk-link" href={`mailto:${organization.email}`}>{organization.email}</a>}
                           {organization.email && organization.phone && <span aria-hidden="true"> · </span>}
                           {organization.phone && <a className="govuk-link" href={`tel:${organization.phone.replace(/[^+\\d]/g, "")}`}>{organization.phone}</a>}
-                          {location && <a className="govuk-link" href={location} target="_blank" rel="noopener noreferrer">Open map pin<span className="govuk-visually-hidden"> (opens in a new tab)</span></a>}
-                          {safeExternalUrl(organization.website_url) && <a className="govuk-link" href={safeExternalUrl(organization.website_url) || undefined} target="_blank" rel="noopener noreferrer">Official website<span className="govuk-visually-hidden"> (opens in a new tab)</span></a>}
+                          {location && <a className="govuk-link" href={location} target="_blank" rel="noopener noreferrer">Open map pin<ExternalLinkIcon /><span className="govuk-visually-hidden"> (opens in a new tab)</span></a>}
+                          {safeExternalUrl(organization.website_url) && <a className="govuk-link" href={safeExternalUrl(organization.website_url) || undefined} target="_blank" rel="noopener noreferrer">Official website<ExternalLinkIcon /><span className="govuk-visually-hidden"> (opens in a new tab)</span></a>}
                         </div>
                       </li>;
                     })}
@@ -195,14 +216,15 @@ export default function MissionsDirectoryView({ items, organizations, parentName
                               <Link href={`/government/institutions/${mission.slug}`} className="govuk-link govuk-link--no-visited-state govuk-!-font-weight-bold">
                                 {mission.name}
                               </Link>
+                              {accreditedCountries(mission).length > 0 && <p className="govuk-body-s govuk-!-margin-top-1 govuk-!-margin-bottom-1"><strong>Concurrently accredited to:</strong> {accreditedCountries(mission).map((entry) => countryName(entry.accredited_country_iso_code)).join(", ")}</p>}
                               {mission.physical_address && <p className="govuk-body-s govuk-!-margin-top-1 govuk-!-margin-bottom-1">{mission.physical_address}</p>}
                               <div className={`govuk-body-s ${styles.contact}`}>
                                 {mission.email && <a className="govuk-link" href={`mailto:${mission.email}`}>{mission.email}</a>}
                                 {mission.email && mission.phone && <span aria-hidden="true"> · </span>}
                                 {mission.phone && <a className="govuk-link" href={`tel:${mission.phone.replace(/[^+\d]/g, "")}`}>{mission.phone}</a>}
                                 {!mission.email && !mission.phone && <span>Contact details not listed</span>}
-                                {mapLink(mission.map_url, mission.physical_address, mission.name) && <a className="govuk-link" href={mapLink(mission.map_url, mission.physical_address, mission.name) || undefined} target="_blank" rel="noopener noreferrer">Open map pin<span className="govuk-visually-hidden"> (opens in a new tab)</span></a>}
-                                {safeExternalUrl(mission.website_url) && <a className="govuk-link" href={safeExternalUrl(mission.website_url) || undefined} target="_blank" rel="noopener noreferrer">Official website<span className="govuk-visually-hidden"> (opens in a new tab)</span></a>}
+                                {mapLink(mission.map_url, mission.physical_address, mission.name) && <a className="govuk-link" href={mapLink(mission.map_url, mission.physical_address, mission.name) || undefined} target="_blank" rel="noopener noreferrer">Open map pin<ExternalLinkIcon /><span className="govuk-visually-hidden"> (opens in a new tab)</span></a>}
+                                {safeExternalUrl(mission.website_url) && <a className="govuk-link" href={safeExternalUrl(mission.website_url) || undefined} target="_blank" rel="noopener noreferrer">Official website<ExternalLinkIcon /><span className="govuk-visually-hidden"> (opens in a new tab)</span></a>}
                               </div>
                             </li>
                           ))}

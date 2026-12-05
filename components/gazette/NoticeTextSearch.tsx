@@ -137,24 +137,20 @@ export default function NoticeTextSearch({
   return (
     <section className="govuk-!-margin-bottom-6" aria-labelledby="search-within-notice-heading">
       <h2 id="search-within-notice-heading" className="govuk-heading-m">
-        Search within this notice
+        Find in notice
       </h2>
 
       <form onSubmit={runSearch} role="search">
         <div className="govuk-form-group govuk-!-margin-bottom-3">
-          <label className="govuk-label govuk-label--s" htmlFor="notice-text-search">
+          <label className="govuk-visually-hidden" htmlFor="notice-text-search">
             Find words in this notice
           </label>
-          <div id="notice-text-search-hint" className="govuk-hint">
-            This searches the HTML transcription currently displayed on this page.
-          </div>
           <input
             className="govuk-input"
             id="notice-text-search"
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            aria-describedby="notice-text-search-hint"
             autoComplete="off"
           />
         </div>

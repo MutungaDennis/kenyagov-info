@@ -19,7 +19,7 @@ export default function GazetteNoticeShare({ title, url }: GazetteNoticeSharePro
         setStatus("Share options opened.");
       } catch (error) {
         if (error instanceof Error && error.name !== "AbortError") {
-          setStatus("Sharing is unavailable. Choose a social link or copy the URL.");
+          setStatus("Sharing is unavailable. Use a social link or copy the page address.");
         }
       }
       return;
@@ -33,15 +33,6 @@ export default function GazetteNoticeShare({ title, url }: GazetteNoticeSharePro
     }
   }
 
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(url);
-      setStatus("Notice link copied.");
-    } catch {
-      setStatus("Copy failed. Select and copy the notice URL from your browser.");
-    }
-  }
-
   return (
     <div className="gazette-notice-share" aria-label="Share this Gazette notice">
       <button type="button" className="govuk-button govuk-button--secondary govuk-!-margin-bottom-0" onClick={shareNotice}>
@@ -51,7 +42,9 @@ export default function GazetteNoticeShare({ title, url }: GazetteNoticeSharePro
         <a className="govuk-link" href={`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`} target="_blank" rel="noopener noreferrer">Facebook<span className="govuk-visually-hidden"> (opens in a new tab)</span></a>
         <a className="govuk-link" href={`https://twitter.com/intent/tweet?text=${encodedTitle}&url=${encodedUrl}`} target="_blank" rel="noopener noreferrer">X<span className="govuk-visually-hidden"> (opens in a new tab)</span></a>
         <a className="govuk-link" href={`https://api.whatsapp.com/send?text=${encodedTitle}%20${encodedUrl}`} target="_blank" rel="noopener noreferrer">WhatsApp<span className="govuk-visually-hidden"> (opens in a new tab)</span></a>
-        <button type="button" className="govuk-link gazette-notice-share-copy" onClick={copyLink}>Copy link</button>
+        <a className="govuk-link" href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`} target="_blank" rel="noopener noreferrer">LinkedIn<span className="govuk-visually-hidden"> (opens in a new tab)</span></a>
+        <a className="govuk-link" href={`https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}`} target="_blank" rel="noopener noreferrer">Telegram<span className="govuk-visually-hidden"> (opens in a new tab)</span></a>
+        <a className="govuk-link" href={`mailto:?subject=${encodedTitle}&body=${encodedTitle}%0A${encodedUrl}`}>Email</a>
       </div>
       <p className="govuk-visually-hidden" role="status" aria-live="polite">{status}</p>
     </div>

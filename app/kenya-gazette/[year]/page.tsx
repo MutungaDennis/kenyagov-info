@@ -13,6 +13,18 @@ type PageProps = {
   }>;
 };
 
+type GazetteIssueRow = {
+  id: string;
+  year: number;
+  volume: string | null;
+  issue_number: number | null;
+  date: string;
+  pdf_url: string | null;
+  official_source_url: string | null;
+  is_special_issue: boolean | null;
+  notice_count: Array<{ count: number | null }> | null;
+};
+
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
@@ -96,13 +108,13 @@ export default async function GazetteYearPage({
   }
 
   const safeIssues =
-    issues ?? [];
+    (issues ?? []) as GazetteIssueRow[];
 
   const groupedIssues =
     safeIssues.reduce<
       Record<
         string,
-        any[]
+        GazetteIssueRow[]
       >
     >(
       (
@@ -320,10 +332,7 @@ export default async function GazetteYearPage({
                             </thead>
 
                             <tbody className="govuk-table__body">
-                              {monthIssues.map(
-                                (
-                                  issue: any
-                                ) => (
+                              {monthIssues.map((issue) => (
                                   <tr
                                     key={
                                       issue.id
@@ -443,11 +452,11 @@ export default async function GazetteYearPage({
             )}
 
             <Link
-              href="/kenya-gazette/archive"
+              href="/kenya-gazette/issues"
               className="govuk-back-link"
             >
-              Back to full
-              Gazette archive
+              Back to Gazette
+              issues
             </Link>
           </div>
 
@@ -495,10 +504,10 @@ export default async function GazetteYearPage({
                 <li className="govuk-!-margin-top-3">
                   <Link
                     className="govuk-link"
-                    href="/kenya-gazette/archive"
+                    href="/kenya-gazette/issues"
                   >
-                    View all
-                    years
+                    Browse Gazette
+                    issues
                   </Link>
                 </li>
               </ul>

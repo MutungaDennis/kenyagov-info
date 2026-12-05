@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 type Props = {
   noticeId: string;
   html: string;
+  noticeTitle: string | null;
+  noticeNumber: number;
 };
 
 function escapeAttribute(value: string) {
@@ -22,9 +24,37 @@ function markerRegex(id: string) {
   );
 }
 
+function removeRepeatedHeadings(html: string, noticeTitle: string | null, noticeNumber: number) {
+  const normalize = (value: string) =>
+    value
+      .replace(/<[^>]*>/g, " ")
+      .replace(/&nbsp;|&#160;/gi, " ")
+      .replace(/&amp;/gi, "&")
+      .replace(/&quot;|&#34;/gi, '"')
+      .replace(/&#39;|&apos;/gi, "'")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLocaleLowerCase();
+  const repeatedHeadings = new Set(
+    [
+      `gazette notice no. ${noticeNumber}`,
+      `gazette notice no ${noticeNumber}`,
+      noticeTitle,
+    ]
+      .filter(Boolean)
+      .map((heading) => normalize(heading as string)),
+  );
+
+  return html.replace(/<h([1-6])\b[^>]*>[\s\S]*?<\/h\1>/gi, (heading) =>
+    repeatedHeadings.has(normalize(heading)) ? "" : heading,
+  );
+}
+
 export default async function GazetteLinkedContent({
   noticeId,
   html,
+  noticeTitle,
+  noticeNumber,
 }: Props) {
   const supabase = await createClient();
 
@@ -81,7 +111,7 @@ export default async function GazetteLinkedContent({
     ((institutions.data || []) as SlugRecord[]).map((row) => [row.id, row.slug]),
   );
 
-  let renderedHtml = html;
+  let renderedHtml = removeRepeatedHeadings(html, noticeTitle, noticeNumber);
 
   for (const link of rows) {
     let href: string | null = null;

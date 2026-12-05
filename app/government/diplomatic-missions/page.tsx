@@ -21,7 +21,7 @@ async function getDirectoryData(): Promise<{ items: MissionItem[]; organizations
           id, slug, name, email, phone, physical_address, map_url, website_url,
           diplomatic_extensions!inner(
             mission_direction, host_country_iso_code, origin_country_iso_code,
-            mission_status, diplomatic_plate_code
+            mission_status, diplomatic_plate_code, diplomatic_accreditations(accredited_country_iso_code)
           )
         `)
         .eq("is_active", true)

@@ -7,6 +7,7 @@ import {
 
 type Props = {
   context: any;
+  mode?: "all" | "status" | "related";
 };
 
 const one = <T,>(value: T | T[] | null | undefined): T | null =>
@@ -56,7 +57,7 @@ const noticeDate = (notice: any, fallback?: string | null) => {
     : null;
 };
 
-export default function GazetteNoticeContext({ context }: Props) {
+export default function GazetteNoticeContext({ context, mode = "all" }: Props) {
   // Generic mentions are now represented by inline links inside the Gazette
   // transcription. Keep only relationships that add semantic context beyond
   // "this name appears in the notice".
@@ -77,18 +78,27 @@ export default function GazetteNoticeContext({ context }: Props) {
     ),
   );
 
-  const hasContext =
-    people.length || institutions.length || outgoing.length || incoming.length || corrigenda.length;
+  const hasRelated = people.length || institutions.length || outgoing.length || incoming.length;
+  const hasStatus = corrigenda.length || incomingStatus.length;
 
-  if (!hasContext) return null;
+  if (
+    (mode === "status" && !hasStatus) ||
+    (mode === "related" && !hasRelated) ||
+    (mode === "all" && !hasRelated && !hasStatus)
+  ) return null;
 
   return (
     <>
-      {(corrigenda.length > 0 || incomingStatus.length > 0) && (
+      {mode !== "related" && (corrigenda.length > 0 || incomingStatus.length > 0) && (
         <section aria-labelledby="gazette-status-heading" className="govuk-!-margin-bottom-6">
           <h2 id="gazette-status-heading" className="govuk-heading-l">
-            Status of this notice
+            Corrigenda and notice status
           </h2>
+          {corrigenda.length > 0 && (
+            <p className="govuk-body">
+              A corrigendum (plural: corrigenda) is an official correction published in the Kenya Gazette to fix errors—such as misspelled names, wrong dates of death, incorrect succession cause numbers, or misquoted references—in a previously published Gazette notice.
+            </p>
+          )}
 
           {corrigenda.map((r: any) => {
             const section = one(r.gazette_issue_sections);
@@ -187,6 +197,7 @@ export default function GazetteNoticeContext({ context }: Props) {
         </section>
       )}
 
+      {mode !== "status" && (
       <section aria-labelledby="about-notice-heading" className="govuk-!-margin-bottom-6">
         <h2 id="about-notice-heading" className="govuk-heading-l">Context and related records</h2>
 
@@ -287,6 +298,7 @@ export default function GazetteNoticeContext({ context }: Props) {
           </>
         )}
       </section>
+      )}
     </>
   );
 }

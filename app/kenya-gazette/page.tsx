@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import PageIntro from "@/components/site/PageIntro";
 import GazetteSearchForm from "@/components/gazette/GazetteSearchForm";
+import GazetteDateFilters from "@/components/gazette/GazetteDateFilters";
+import NoticeInformationDisclosure from "@/components/gazette/NoticeInformationDisclosure";
 
 export const revalidate = 3600;
 
@@ -60,11 +62,28 @@ export default async function KenyaGazettePage({
   const requestedPage = Math.max(parseInteger(params.page) ?? 1, 1);
   const supabase = await createClient();
 
-  const { data: yearRows } = await supabase
-    .from("gazette_issues")
-    .select("year")
-    .order("year", { ascending: false });
+  const [{ data: yearRows }, { data: noticeMonthRows }] = await Promise.all([
+    supabase
+      .from("gazette_issues")
+      .select("year")
+      .order("year", { ascending: false }),
+    supabase
+      .from("gazette_issues")
+      .select("year, date, notice_count:gazette_notices(count)")
+      .range(0, 9999),
+  ]);
   const years = Array.from(new Set((yearRows ?? []).map((row) => row.year)));
+  const monthsByYear = new Map<number, Set<number>>();
+  for (const issue of noticeMonthRows ?? []) {
+    if ((issue.notice_count?.[0]?.count ?? 0) === 0) continue;
+    const month = new Date(`${issue.date}T00:00:00Z`).getUTCMonth() + 1;
+    const months = monthsByYear.get(issue.year) ?? new Set<number>();
+    months.add(month);
+    monthsByYear.set(issue.year, months);
+  }
+  const availableMonthsByYear = Object.fromEntries(
+    Array.from(monthsByYear, ([year, months]) => [year, Array.from(months)]),
+  );
 
   let noticeCountQuery = supabase
     .from("gazette_notices")
@@ -208,9 +227,8 @@ export default async function KenyaGazettePage({
           { text: "Law and documents", href: "/documents" },
           { text: "Kenya Gazette" },
         ]}
-        caption="Official public journal"
         title="Kenya Gazette notices"
-        lead="Search official notices or browse publications by date."
+        lead="Search Gazette notices or browse publications by date."
       />
 
       <div className="govuk-width-container gazette-home">
@@ -225,36 +243,26 @@ export default async function KenyaGazettePage({
               />
             </section>
 
-            <section className="gazette-archive-filters" aria-labelledby="gazette-filter-heading">
-              <h2 id="gazette-filter-heading" className="govuk-heading-m">Filter notices</h2>
-              <form action="/kenya-gazette" method="get">
-                <div className="govuk-form-group">
-                  <label className="govuk-label" htmlFor="gazette-filter-year">Publication year</label>
-                  <select className="govuk-select govuk-!-width-full" id="gazette-filter-year" name="year" defaultValue={selectedYear ?? ""}>
-                    <option value="">All years</option>
-                    {years.map((year) => <option key={year} value={year}>{year}</option>)}
-                  </select>
-                </div>
-                <div className="govuk-form-group">
-                  <label className="govuk-label" htmlFor="gazette-filter-month">Month</label>
-                  <select className="govuk-select govuk-!-width-full" id="gazette-filter-month" name="month" defaultValue={selectedMonth ?? ""} disabled={!selectedYear}>
-                    <option value="">All months</option>
-                    {Array.from({ length: 12 }, (_, index) => index + 1).map((month) => (
-                      <option key={month} value={month}>
-                        {new Intl.DateTimeFormat("en-KE", { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2024, month - 1, 1)))}
-                      </option>
-                    ))}
-                  </select>
-                  {!selectedYear && <p className="govuk-hint">Choose a year before filtering by month.</p>}
-                </div>
-                <div className="gazette-archive-filter-actions">
-                  <button type="submit" className="govuk-button govuk-!-margin-bottom-0">Apply filters</button>
-                  {(selectedYear || selectedMonth) && <Link href="/kenya-gazette" className="govuk-link">Clear filters</Link>}
-                </div>
-              </form>
-              <p className="govuk-body-s govuk-!-margin-top-4 govuk-!-margin-bottom-0">
-                Looking for an official issue? <Link href="/kenya-gazette/archive" className="govuk-link">Browse the issue archive</Link>.
-              </p>
+            <section className="gazette-archive-filters" aria-label="Filter Gazette notices">
+              <NoticeInformationDisclosure summary="Filter notices">
+                <h2 id="gazette-filter-heading" className="govuk-heading-m gazette-archive-filter-heading">
+                  Filter notices
+                </h2>
+                <GazetteDateFilters
+                  action="/kenya-gazette"
+                  years={years}
+                  availableMonthsByYear={availableMonthsByYear}
+                  selectedYear={selectedYear}
+                  selectedMonth={selectedMonth}
+                  yearId="gazette-filter-year"
+                  monthId="gazette-filter-month"
+                  clearHref="/kenya-gazette"
+                  hint="Months with notices are selectable; months without notices are disabled."
+                />
+                <p className="govuk-body-s govuk-!-margin-top-4 govuk-!-margin-bottom-0">
+                  Looking for a whole issue? <Link href="/kenya-gazette/issues" className="govuk-link">Browse Gazette issues</Link>.
+                </p>
+              </NoticeInformationDisclosure>
             </section>
           </aside>
 
@@ -310,6 +318,15 @@ export default async function KenyaGazettePage({
                       );
                     })}
                   </ol>
+                ) : selectedYear && !selectedMonth ? (
+                  <div className="govuk-inset-text">
+                    <p className="govuk-body">
+                      No notices are indexed for {selectedYear}. Gazette issues from this year are still available to browse.
+                    </p>
+                    <Link href={`/kenya-gazette/issues?year=${selectedYear}`} className="govuk-link">
+                      Browse {selectedYear} Gazette issues
+                    </Link>
+                  </div>
                 ) : (
                   <p className="govuk-body">No notices match these filters. Try another date or clear the filters.</p>
                 )}
