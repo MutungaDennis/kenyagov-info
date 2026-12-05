@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import PageIntro from "@/components/site/PageIntro";
 import GazetteSearchForm from "@/components/gazette/GazetteSearchForm";
 import GazetteDateFilters from "@/components/gazette/GazetteDateFilters";
+import NoticeInformationDisclosure from "@/components/gazette/NoticeInformationDisclosure";
 
 export const revalidate = 3600;
 
@@ -242,22 +243,26 @@ export default async function KenyaGazettePage({
               />
             </section>
 
-            <section className="gazette-archive-filters" aria-labelledby="gazette-filter-heading">
-              <h2 id="gazette-filter-heading" className="govuk-heading-m">Filter notices</h2>
-              <GazetteDateFilters
-                action="/kenya-gazette"
-                years={years}
-                availableMonthsByYear={availableMonthsByYear}
-                selectedYear={selectedYear}
-                selectedMonth={selectedMonth}
-                yearId="gazette-filter-year"
-                monthId="gazette-filter-month"
-                clearHref="/kenya-gazette"
-                hint="Months with notices are selectable; months without notices are disabled."
-              />
-              <p className="govuk-body-s govuk-!-margin-top-4 govuk-!-margin-bottom-0">
-                Looking for a whole issue? <Link href="/kenya-gazette/issues" className="govuk-link">Browse Gazette issues</Link>.
-              </p>
+            <section className="gazette-archive-filters" aria-label="Filter Gazette notices">
+              <NoticeInformationDisclosure summary="Filter notices">
+                <h2 id="gazette-filter-heading" className="govuk-heading-m gazette-archive-filter-heading">
+                  Filter notices
+                </h2>
+                <GazetteDateFilters
+                  action="/kenya-gazette"
+                  years={years}
+                  availableMonthsByYear={availableMonthsByYear}
+                  selectedYear={selectedYear}
+                  selectedMonth={selectedMonth}
+                  yearId="gazette-filter-year"
+                  monthId="gazette-filter-month"
+                  clearHref="/kenya-gazette"
+                  hint="Months with notices are selectable; months without notices are disabled."
+                />
+                <p className="govuk-body-s govuk-!-margin-top-4 govuk-!-margin-bottom-0">
+                  Looking for a whole issue? <Link href="/kenya-gazette/issues" className="govuk-link">Browse Gazette issues</Link>.
+                </p>
+              </NoticeInformationDisclosure>
             </section>
           </aside>
 

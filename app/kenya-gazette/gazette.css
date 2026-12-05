@@ -544,7 +544,15 @@
   margin-bottom: 0;
 }
 
+.gazette-archive-filter-heading {
+  display: block;
+}
+
 @media (max-width: 40.0625em) {
+  .gazette-archive-filter-heading {
+    display: none;
+  }
+
   .gazette-notice-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 1.5rem;

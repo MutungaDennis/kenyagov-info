@@ -430,7 +430,8 @@ export default async function GazetteNoticePage({
         />
         <div className="gazette-notice-layout">
           <aside className="gazette-notice-sidebar" aria-label="Notice details and tools">
-            <NoticeInformationDisclosure>
+            <NoticeInformationDisclosure summary="Notice information and search tools">
+              <h2 className="govuk-heading-m">Notice information</h2>
               <dl className="govuk-summary-list govuk-!-margin-bottom-4">
                 <div className="govuk-summary-list__row">
                   <dt className="govuk-summary-list__key">Gazette issue</dt>
@@ -475,19 +476,18 @@ export default async function GazetteNoticePage({
                   </a>
                 )}
               </div>
+              <section aria-label="Gazette search tools" className="gazette-notice-sidebar-tools">
+                <GazetteSearchForm
+                  inputId={`issue-search-from-notice-${notice.notice_number}`}
+                  year={issue.year}
+                  issueNumber={issue.issue_number}
+                  heading="Search this issue"
+                  hint="Search by keyword"
+                  compact
+                />
+                <NoticeTextSearch />
+              </section>
             </NoticeInformationDisclosure>
-
-            <section aria-label="Gazette search tools" className="gazette-notice-sidebar-tools">
-              <GazetteSearchForm
-                inputId={`issue-search-from-notice-${notice.notice_number}`}
-                year={issue.year}
-                issueNumber={issue.issue_number}
-                heading="Search this issue"
-                hint="Search by keyword"
-                compact
-              />
-              <NoticeTextSearch />
-            </section>
 
             {noticeContext && (
               <details className="govuk-details gazette-notice-related">
@@ -495,7 +495,7 @@ export default async function GazetteNoticePage({
                   <span className="govuk-details__summary-text">Related records</span>
                 </summary>
                 <div className="govuk-details__text">
-                  <GazetteNoticeContext context={noticeContext} />
+                  <GazetteNoticeContext context={noticeContext} mode="related" />
                 </div>
               </details>
             )}
@@ -514,6 +514,8 @@ export default async function GazetteNoticePage({
             </header>
 
             <hr className="govuk-section-break govuk-section-break--visible govuk-section-break--l" />
+
+            {noticeContext && <GazetteNoticeContext context={noticeContext} mode="status" />}
 
             <section aria-label="Gazette notice content">
               {notice.content_html ? (
@@ -614,6 +616,16 @@ export default async function GazetteNoticePage({
               </summary>
               <div className="govuk-details__text">
                 <p className="govuk-body-s govuk-!-margin-bottom-2">Copy this formatted citation, including the links below.</p>
+                <p className="govuk-body-s">
+                  <strong>Accuracy:</strong> This is a parsed transcription and may contain errors. Always cross-check it against the official Gazette source before relying on it.
+                </p>
+                <p className="govuk-body-s">
+                  <strong>Source-use terms:</strong> Raw documents received from the source in their original, unannotated form are provided for fair and reasonable public use under the{" "}
+                  <a className="govuk-link" href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener noreferrer">
+                    Creative Commons Attribution-NonCommercial 4.0 International licence
+                  </a>
+                  . Credit NCLR as the source, and do not use the works for commercial gain.
+                </p>
 
               <p className="govuk-body-s govuk-!-margin-bottom-2">
                 Kenya Gazette,

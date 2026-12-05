@@ -4,10 +4,12 @@ import { useEffect, useState, type ReactNode } from "react";
 
 type NoticeInformationDisclosureProps = {
   children: ReactNode;
+  summary?: string;
 };
 
 export default function NoticeInformationDisclosure({
   children,
+  summary = "Notice information",
 }: NoticeInformationDisclosureProps) {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -29,7 +31,7 @@ export default function NoticeInformationDisclosure({
       onToggle={(event) => setIsOpen(event.currentTarget.open)}
     >
       <summary className="govuk-details__summary">
-        <span className="govuk-details__summary-text">Notice information</span>
+        <span className="govuk-details__summary-text">{summary}</span>
       </summary>
       <div className="gazette-notice-information-content">{children}</div>
     </details>
