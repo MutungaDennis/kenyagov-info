@@ -5,6 +5,7 @@ import Link from "next/link";
 import PageIntro from "@/components/site/PageIntro";
 import RelatedNav from "@/components/site/RelatedNav";
 import TableScroll from "@/components/govuk/TableScroll";
+import CookiePreferences from "@/components/govuk/CookiePreferences";
 
 export const revalidate = 86400;
 
@@ -44,6 +45,8 @@ export default function CookiesPage() {
             We do not use cookies to track your activity across unrelated
             websites or to serve third-party behavioural advertising.
           </p>
+
+          <CookiePreferences />
 
           <h2 className="govuk-heading-l">How we use cookies</h2>
 
@@ -135,9 +138,13 @@ export default function CookiesPage() {
           </h3>
 
           <p className="govuk-body">
-            With your permission, we use analytics cookies to understand how
-            people use CitizenGuide.KE. This helps us improve content,
-            navigation, performance and the overall user experience.
+            With your permission, we use Google Analytics and Microsoft
+            Clarity to understand how people use CitizenGuide.KE. This helps us
+            improve content, navigation, performance and the overall user
+            experience. Clarity may capture session replays of page interactions
+            such as clicks and scrolling. Form input values are masked by
+            default, and our custom events do not include search terms or other
+            personal details.
           </p>
 
           <p className="govuk-body">
@@ -149,6 +156,7 @@ export default function CookiesPage() {
             <li>how you arrived at the website</li>
             <li>how long you spend on pages</li>
             <li>links and features you use</li>
+            <li>interactions such as clicks, scrolling and session replays</li>
             <li>your browser and device type</li>
             <li>general technical information about your visit</li>
           </ul>
@@ -194,6 +202,27 @@ export default function CookiesPage() {
                     website.
                   </td>
                   <td className="govuk-table__cell">2 years</td>
+                </tr>
+
+                <tr className="govuk-table__row">
+                  <td className="govuk-table__cell">
+                    <code className="govuk-body-s">_clck</code>
+                  </td>
+                  <td className="govuk-table__cell">
+                    Stores a pseudonymous Clarity identifier to help understand
+                    repeat visits.
+                  </td>
+                  <td className="govuk-table__cell">Up to 1 year</td>
+                </tr>
+
+                <tr className="govuk-table__row">
+                  <td className="govuk-table__cell">
+                    <code className="govuk-body-s">_clsk</code>
+                  </td>
+                  <td className="govuk-table__cell">
+                    Connects page views within a Clarity session.
+                  </td>
+                  <td className="govuk-table__cell">1 day</td>
                 </tr>
 
                 <tr className="govuk-table__row">

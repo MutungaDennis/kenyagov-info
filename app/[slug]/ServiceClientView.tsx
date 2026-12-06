@@ -81,24 +81,26 @@ function ServiceLink({
   children,
   showExternalIcon = true,
   dataModule,
+  clarityEvent,
 }: {
   href: string;
   className: string;
   children: React.ReactNode;
   showExternalIcon?: boolean;
   dataModule?: string;
+  clarityEvent?: string;
 }) {
   const internalHref = getInternalHref(href);
   if (internalHref) {
     return (
-      <Link href={internalHref} className={className} data-module={dataModule}>
+      <Link href={internalHref} className={className} data-module={dataModule} data-clarity-click={clarityEvent} data-clarity-tag-key={clarityEvent ? "journey_area" : undefined} data-clarity-tag-value={clarityEvent ? "service" : undefined}>
         {children}
       </Link>
     );
   }
 
   return (
-    <a href={href} className={className} target="_blank" rel="noopener noreferrer" data-module={dataModule}>
+    <a href={href} className={className} target="_blank" rel="noopener noreferrer" data-module={dataModule} data-clarity-click={clarityEvent} data-clarity-tag-key={clarityEvent ? "journey_area" : undefined} data-clarity-tag-value={clarityEvent ? "service" : undefined}>
       {children}
       {showExternalIcon ? <ExternalLinkIcon /> : null}
       <span className="govuk-visually-hidden">{" "}(opens in a new tab)</span>
@@ -401,6 +403,9 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
                           value={index}
                           checked={selectedPathwayIndex === index}
                           aria-describedby={pathway.summary ? hintId : undefined}
+                          data-clarity-change="service_pathway_selected"
+                          data-clarity-tag-key="journey_area"
+                          data-clarity-tag-value="service"
                           onChange={() => setSelectedPathwayIndex(index)}
                         />
                         <label
@@ -439,7 +444,7 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
                         ))
                     : null}
                   {selectedPathway.portalUrl ? (
-                    <ServiceLink href={selectedPathway.portalUrl} className="govuk-link">
+                    <ServiceLink href={selectedPathway.portalUrl} className="govuk-link" clarityEvent="service_pathway_portal_clicked">
                       Continue to {selectedPathway.title} on the official website
                     </ServiceLink>
                   ) : !selectedPathway.details ? (
@@ -461,6 +466,7 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
                   className="govuk-button"
                   showExternalIcon
                   dataModule="govuk-button"
+                  clarityEvent="service_official_application_clicked"
                 >
                   {primaryPortal.portalLabel || "Start on official website"}
                 </ServiceLink>
@@ -482,7 +488,7 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
               <ul className="govuk-list govuk-list--bullet govuk-!-margin-top-3">
                 {secondaryPortals.map((portal, pIdx) => (
                   <li key={pIdx}>
-                    <ServiceLink href={portal.portalUrl} className="govuk-link">
+                    <ServiceLink href={portal.portalUrl} className="govuk-link" clarityEvent="service_related_portal_clicked">
                       {portal.portalLabel || "Related official website"}
                     </ServiceLink>
                   </li>
@@ -830,6 +836,9 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
                       }));
                     }}
                     className="govuk-details"
+                    data-clarity-toggle="service_faq_opened"
+                    data-clarity-tag-key="journey_area"
+                    data-clarity-tag-value="service"
                   >
                     <summary className="govuk-details__summary">
                       <span className="govuk-details__summary-text">
@@ -946,6 +955,7 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
                   className="govuk-button"
                   showExternalIcon
                   dataModule="govuk-button"
+                  clarityEvent="service_official_application_clicked"
                 >
                   {primaryPortal.portalLabel || "Start on official website"}
                 </ServiceLink>
