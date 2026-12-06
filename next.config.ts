@@ -295,6 +295,11 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
+        source: "/guides/get-a-national-id-card",
+        destination: "/apply-first-national-id",
+        permanent: true,
+      },
+      {
         source: "/search/all",
         destination: "/search",
         permanent: true,

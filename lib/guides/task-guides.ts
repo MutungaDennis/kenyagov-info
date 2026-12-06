@@ -207,48 +207,6 @@ export const taskGuides: TaskGuide[] = [
     updated: UPDATED,
   },
   {
-    slug: "get-a-national-id-card",
-    title: "Get a national ID card",
-    description:
-      "How Kenyan citizens aged 18 or over apply for a national identity card, and what to prepare.",
-    lead: "A national ID card is the main proof of identity for Kenyan citizens aged 18 or over. You need it to register as a voter, get a KRA PIN, open a bank account and apply for a passport.",
-    before: [
-      "your birth certificate",
-      "your parents' ID cards or other proof of citizenship, if the office asks for them",
-      "a supporting letter from a local chief or assistant chief, if the office asks for one",
-    ],
-    steps: [
-      {
-        heading: "Find an office",
-        paragraphs: [
-          "Applications are made at Huduma Centres and at registration offices of the Department of Immigration Services. Ask which one serves your area.",
-        ],
-      },
-      {
-        heading: "Apply in person",
-        paragraphs: [
-          "Your details, photograph and fingerprints are taken. You get an acknowledgement or waiting card. Keep it safe.",
-        ],
-      },
-      {
-        heading: "Collect your ID",
-        paragraphs: [
-          "You are told where to collect your ID card. Take your acknowledgement and check your details before leaving.",
-        ],
-      },
-    ],
-    warning: "ID cards are issued free of charge for a first application. Report anyone who demands a payment.",
-    official: [
-      { text: "State Department for Immigration and Citizen Services", href: "https://immigration.go.ke", external: true },
-    ],
-    related: [
-      { text: "Huduma Centres", href: "/huduma-centres" },
-      { text: "Register as a voter", href: "/guides/register-as-a-voter" },
-      { text: "Having a baby", href: "/guides/having-a-baby" },
-    ],
-    updated: UPDATED,
-  },
-  {
     slug: "ask-a-public-body-for-information",
     title: "Ask a public body for information",
     description:
