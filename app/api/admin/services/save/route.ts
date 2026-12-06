@@ -92,27 +92,8 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
-    if (!processingTime || !baseCostLabel) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "processingTime and baseCostLabel are required",
-        },
-        { status: 400 },
-      );
-    }
-
     const beforeYouStart = toStringArray(payload.beforeYouStart);
     const requiredDocuments = toStringArray(payload.requiredDocuments);
-    if (beforeYouStart.length === 0 || requiredDocuments.length === 0) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "beforeYouStart and requiredDocuments need at least one item",
-        },
-        { status: 400 },
-      );
-    }
 
     const portalsIn = Array.isArray(payload.transactionPortals)
       ? payload.transactionPortals
@@ -167,6 +148,37 @@ export async function POST(request: NextRequest) {
       ? payload.relatedServiceIds.map(String).filter(Boolean)
       : [];
 
+    const edgeCaseInputs = Array.isArray(payload.edge_cases)
+      ? payload.edge_cases.filter((item: unknown) => item && typeof item === "object") as Array<Record<string, unknown>>
+      : [];
+    const populatedEdgeCases = edgeCaseInputs.filter((item) =>
+      [item.scenario, item.guidance, item.sourceUrl].some((value) => String(value || "").trim()),
+    );
+    const edgeCases = [];
+    for (const item of populatedEdgeCases) {
+      const scenario = String(item.scenario || "").trim();
+      const guidance = String(item.guidance || "").trim();
+      const sourceUrl = String(item.sourceUrl || "").trim();
+      if (!scenario || !guidance) {
+        return NextResponse.json(
+          { success: false, error: "Each special situation needs a situation and next step." },
+          { status: 400 },
+        );
+      }
+      if (sourceUrl) {
+        try {
+          const parsedUrl = new URL(sourceUrl);
+          if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") throw new Error("Invalid protocol");
+        } catch {
+          return NextResponse.json(
+            { success: false, error: "Special situation source links must be valid HTTP or HTTPS URLs." },
+            { status: 400 },
+          );
+        }
+      }
+      edgeCases.push({ scenario, guidance, ...(sourceUrl ? { sourceUrl } : {}) });
+    }
+
     const docId =
       payload._id && String(payload._id).trim()
         ? String(payload._id).trim()
@@ -200,7 +212,7 @@ export async function POST(request: NextRequest) {
         : 0,
       critical_blockers: Array.isArray(payload.critical_blockers) ? payload.critical_blockers : [],
       warnings: Array.isArray(payload.warnings) ? payload.warnings : [],
-      edge_cases: Array.isArray(payload.edge_cases) ? payload.edge_cases : [],
+      edge_cases: edgeCases,
       international_use_guidance: payload.international_use_guidance
         ? String(payload.international_use_guidance).trim()
         : "",

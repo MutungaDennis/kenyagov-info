@@ -56,7 +56,7 @@ export interface ServiceClientViewProps {
     feesTable?: Array<{ itemName: string; amount: string; condition?: string }>;
     criticalBlockers?: Array<{ title: string; message: string }>;
     warnings?: Array<{ title: string; message: string }>;
-    edgeCases?: Array<{ scenario: string; guidance: string }>;
+    edgeCases?: Array<{ scenario: string; guidance: string; sourceUrl?: string }>;
     internationalUseGuidance?: string;
     gazetteReference?: string;
     physicalVisits?: Array<{ purpose: string; locations: string }>;
@@ -220,6 +220,19 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
     ...(service.faqs?.length ? [{ href: "#faqs", text: "Questions" }] : []),
     ...(hasRelated ? [{ href: "#related", text: "Related" }] : []),
   ];
+  const primaryContentHrefs = new Set([
+    "#overview",
+    "#pathways",
+    "#quick-facts",
+    "#step-by-step",
+    "#fees",
+  ]);
+  const primaryContentItems = contentItems.filter((item) =>
+    primaryContentHrefs.has(item.href),
+  );
+  const additionalContentItems = contentItems.filter(
+    (item) => !primaryContentHrefs.has(item.href),
+  );
 
   const fromBodies =
     (service.providingInstitutions?.length
@@ -257,7 +270,7 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
               Contents
             </h2>
             <ol className="govuk-list govuk-list--number">
-              {contentItems.map((item) => (
+              {primaryContentItems.map((item) => (
                 <li key={item.href}>
                   <a href={item.href} className="govuk-link">
                     {item.text}
@@ -265,6 +278,26 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
                 </li>
               ))}
             </ol>
+            {additionalContentItems.length > 0 ? (
+              <details className="govuk-details">
+                <summary className="govuk-details__summary">
+                  <span className="govuk-details__summary-text">
+                    More on this page ({additionalContentItems.length})
+                  </span>
+                </summary>
+                <div className="govuk-details__text">
+                  <ul className="govuk-list">
+                    {additionalContentItems.map((item) => (
+                      <li key={item.href}>
+                        <a href={item.href} className="govuk-link">
+                          {item.text}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </details>
+            ) : null}
           </nav> : null}
         </div>
 
@@ -514,12 +547,23 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
                   <div className="govuk-error-summary__body"><p className="govuk-body">{item.message}</p></div>
                 </div>
               ))}
-              {service.warnings?.map((item, idx) => (
-                <div key={`warning-${idx}`} className="govuk-inset-text">
-                  <strong>{item.title}</strong>
-                  <p className="govuk-body govuk-!-margin-bottom-0">{item.message}</p>
-                </div>
-              ))}
+              {service.warnings?.length ? (
+                <details className="govuk-details">
+                  <summary className="govuk-details__summary">
+                    <span className="govuk-details__summary-text">
+                      Other things to check ({service.warnings.length})
+                    </span>
+                  </summary>
+                  <div className="govuk-details__text">
+                    {service.warnings.map((item, idx) => (
+                      <div key={`warning-${idx}`} className="govuk-inset-text">
+                        <strong>{item.title}</strong>
+                        <p className="govuk-body govuk-!-margin-bottom-0">{item.message}</p>
+                      </div>
+                    ))}
+                  </div>
+                </details>
+              ) : null}
             </section>
           ) : null}
 
@@ -642,10 +686,22 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
           {service.edgeCases && service.edgeCases.length > 0 ? (
             <section id="edge-cases" aria-labelledby="edge-cases-heading" className="govuk-!-margin-bottom-6">
               <h2 id="edge-cases-heading" className="govuk-heading-m">Special situations</h2>
+              <p className="govuk-body">
+                If none of these situations match, contact the service provider through its official channel before paying or submitting an application.
+              </p>
               {service.edgeCases.map((item, idx) => (
                 <details key={`edge-${idx}`} className="govuk-details">
                   <summary className="govuk-details__summary"><span className="govuk-details__summary-text">{item.scenario}</span></summary>
-                  <div className="govuk-details__text">{item.guidance}</div>
+                  <div className="govuk-details__text">
+                    <p className="govuk-body">{item.guidance}</p>
+                    {item.sourceUrl && /^https?:\/\//i.test(item.sourceUrl) ? (
+                      <a className="govuk-link" href={item.sourceUrl} target="_blank" rel="noopener noreferrer">
+                        Check the official source
+                        <ExternalLinkIcon />
+                        <span className="govuk-visually-hidden">{" "}(opens in a new tab)</span>
+                      </a>
+                    ) : null}
+                  </div>
                 </details>
               ))}
             </section>

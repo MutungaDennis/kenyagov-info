@@ -1,7 +1,7 @@
 // --- NEW TYPES FOR GOV.UK ENHANCEMENTS ---
 export type CriticalBlocker = { title: string; message: string };
 export type WarningCallout = { title: string; message: string };
-export type EdgeCaseScenario = { scenario: string; guidance: string };
+export type EdgeCaseScenario = { scenario: string; guidance: string; sourceUrl?: string };
 export type FeeItem = { itemName: string; amount: string; condition?: string };
 
 export type ServiceFormState = {
@@ -163,7 +163,8 @@ export function blocksToPlainText(blocks: unknown): string {
 export function detailToForm(data: Record<string, unknown>): ServiceFormState {
   const base = emptyServiceForm();
   
-  // Use 'any' casting here to safely check for both snake_case (from DB) and camelCase (if normalized by API)
+  // The legacy API can return snake_case or camelCase fields for the same record.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const d = data as any;
 
   return {
@@ -222,7 +223,7 @@ export function detailToForm(data: Record<string, unknown>): ServiceFormState {
         : base.transactionPortals,
     providingInstitutions: Array.isArray(d.providingInstitutions)
       ? (d.providingInstitutions as ServiceFormState["providingInstitutions"]).map(
-          (p: any) => ({
+          (p) => ({
             institutionId: String(p.institutionId || ""),
             name: String(p.name || ""),
             slug: p.slug ? String(p.slug) : undefined,
