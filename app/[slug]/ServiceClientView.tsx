@@ -4,6 +4,7 @@
 import ExternalLinkIcon from "@/components/govuk/ExternalLinkIcon";
 import React, { useState } from "react";
 import Link from "next/link";
+import { getInternalHref } from "@/lib/services/internal-link";
 import GovUKBreadcrumbs from "@/components/govuk/Breadcrumbs";
 import GovUKSummaryList from "@/components/govuk/SummaryList";
 import FromAttribution from "@/components/site/FromAttribution";
@@ -72,6 +73,37 @@ export interface ServiceClientViewProps {
     transactionPortals?: Array<{ portalLabel: string; portalUrl: string }>;
     parentCategory?: { title: string; slug: string };
   };
+}
+
+function ServiceLink({
+  href,
+  className,
+  children,
+  showExternalIcon = true,
+  dataModule,
+}: {
+  href: string;
+  className: string;
+  children: React.ReactNode;
+  showExternalIcon?: boolean;
+  dataModule?: string;
+}) {
+  const internalHref = getInternalHref(href);
+  if (internalHref) {
+    return (
+      <Link href={internalHref} className={className} data-module={dataModule}>
+        {children}
+      </Link>
+    );
+  }
+
+  return (
+    <a href={href} className={className} target="_blank" rel="noopener noreferrer" data-module={dataModule}>
+      {children}
+      {showExternalIcon ? <ExternalLinkIcon /> : null}
+      <span className="govuk-visually-hidden">{" "}(opens in a new tab)</span>
+    </a>
+  );
 }
 
 export default function ServiceClientView({ service }: ServiceClientViewProps) {
@@ -407,18 +439,9 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
                         ))
                     : null}
                   {selectedPathway.portalUrl ? (
-                    <a
-                      className="govuk-link"
-                      href={selectedPathway.portalUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
+                    <ServiceLink href={selectedPathway.portalUrl} className="govuk-link">
                       Continue to {selectedPathway.title} on the official website
-                      <ExternalLinkIcon />
-                      <span className="govuk-visually-hidden">
-                        {" "}(opens in a new tab)
-                      </span>
-                    </a>
+                    </ServiceLink>
                   ) : !selectedPathway.details ? (
                     <p className="govuk-body">
                       No direct application link or further guidance has been added for this pathway.
@@ -433,20 +456,14 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
           <div className="govuk-!-margin-bottom-6">
             {hasPathwayChooser ? null : primaryPortal?.portalUrl ? (
               <>
-                <a
+                <ServiceLink
                   href={primaryPortal.portalUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
                   className="govuk-button"
-                  data-module="govuk-button"
+                  showExternalIcon
+                  dataModule="govuk-button"
                 >
                   {primaryPortal.portalLabel || "Start on official website"}
-                  <ExternalLinkIcon />
-                  <span className="govuk-visually-hidden">
-                    {" "}
-                    (opens in a new tab)
-                  </span>
-                </a>
+                </ServiceLink>
               </>
             ) : (
               <p className="govuk-body">
@@ -465,19 +482,9 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
               <ul className="govuk-list govuk-list--bullet govuk-!-margin-top-3">
                 {secondaryPortals.map((portal, pIdx) => (
                   <li key={pIdx}>
-                    <a
-                      href={portal.portalUrl}
-                      className="govuk-link"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
+                    <ServiceLink href={portal.portalUrl} className="govuk-link">
                       {portal.portalLabel || "Related official website"}
-                      <ExternalLinkIcon />
-                      <span className="govuk-visually-hidden">
-                        {" "}
-                        (opens in a new tab)
-                      </span>
-                    </a>
+                    </ServiceLink>
                   </li>
                 ))}
               </ul>
@@ -510,11 +517,9 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
               ))
             : null}
           {pathways[0].portalUrl ? (
-            <a className="govuk-link" href={pathways[0].portalUrl} target="_blank" rel="noopener noreferrer">
+            <ServiceLink href={pathways[0].portalUrl} className="govuk-link">
               Apply for {pathways[0].title}
-              <ExternalLinkIcon />
-              <span className="govuk-visually-hidden">{" "}(opens in a new tab)</span>
-            </a>
+            </ServiceLink>
           ) : null}
         </div>
       </details>
@@ -547,23 +552,15 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
                   <div className="govuk-error-summary__body"><p className="govuk-body">{item.message}</p></div>
                 </div>
               ))}
-              {service.warnings?.length ? (
-                <details className="govuk-details">
-                  <summary className="govuk-details__summary">
-                    <span className="govuk-details__summary-text">
-                      Other things to check ({service.warnings.length})
-                    </span>
-                  </summary>
-                  <div className="govuk-details__text">
-                    {service.warnings.map((item, idx) => (
-                      <div key={`warning-${idx}`} className="govuk-inset-text">
-                        <strong>{item.title}</strong>
-                        <p className="govuk-body govuk-!-margin-bottom-0">{item.message}</p>
-                      </div>
-                    ))}
-                  </div>
-                </details>
-              ) : null}
+              {service.warnings?.map((item, idx) => (
+                <div key={`warning-${idx}`} className="govuk-warning-text" role="note">
+                  <span className="govuk-warning-text__icon" aria-hidden="true">!</span>
+                  <strong className="govuk-warning-text__text">
+                    <span className="govuk-visually-hidden">Warning</span>
+                    {item.title ? <>{item.title}: </> : null}{item.message}
+                  </strong>
+                </div>
+              ))}
             </section>
           ) : null}
 
@@ -855,28 +852,31 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
               Explore the topic
             </h2>
             <ul className="govuk-list govuk-list--bullet">
-              {service.relatedLinks?.map((link, idx) => (
-                <li key={`rl-${idx}`}>
-                  {link.href.startsWith("/") ? (
-                    <Link href={link.href} className="govuk-link">
-                      {link.label}
-                    </Link>
-                  ) : (
-                    <a
-                      href={link.href}
-                      className="govuk-link"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {link.label}
-                      <span className="govuk-visually-hidden">
-                        {" "}
-                        (opens in a new tab)
-                      </span>
-                    </a>
-                  )}
-                </li>
-              ))}
+              {service.relatedLinks?.map((link, idx) => {
+                const internalHref = getInternalHref(link.href);
+                return (
+                  <li key={`rl-${idx}`}>
+                    {internalHref ? (
+                      <Link href={internalHref} className="govuk-link">
+                        {link.label}
+                      </Link>
+                    ) : (
+                      <a
+                        href={link.href}
+                        className="govuk-link"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {link.label}
+                        <span className="govuk-visually-hidden">
+                          {" "}
+                          (opens in a new tab)
+                        </span>
+                      </a>
+                    )}
+                  </li>
+                );
+              })}
               {service.parentCategory && (
                 <li>
                   <Link
@@ -941,19 +941,14 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
 
           {!hasPathwayChooser && primaryPortal?.portalUrl && (
             <div className="govuk-!-margin-top-4">
-              <a
-                href={primaryPortal.portalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="govuk-button"
-              >
-                {primaryPortal.portalLabel || "Start on official website"}
-                <ExternalLinkIcon />
-                <span className="govuk-visually-hidden">
-                  {" "}
-                  (opens in a new tab)
-                </span>
-              </a>
+                <ServiceLink
+                  href={primaryPortal.portalUrl}
+                  className="govuk-button"
+                  showExternalIcon
+                  dataModule="govuk-button"
+                >
+                  {primaryPortal.portalLabel || "Start on official website"}
+                </ServiceLink>
             </div>
           )}
         </div>

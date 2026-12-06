@@ -84,4 +84,26 @@ describe("migrated service editing", () => {
     expect(formToPayload(form).body).toBeUndefined();
     expect(formToPayload(form).bodyParagraphs).toEqual(["Changed guidance"]);
   });
+
+  it("shows published public warnings prominently", () => {
+    const markup = renderToStaticMarkup(
+      React.createElement(ServiceClientView, {
+        service: {
+          title: "Register a birth",
+          summary: "Guidance for registering a birth.",
+          executionMode: "online",
+          warnings: [
+            {
+              title: "Do not pay bribes",
+              message: "Only pay the official fee through the listed channel.",
+            },
+          ],
+        },
+      }),
+    );
+
+    expect(markup).toContain('class="govuk-warning-text" role="note"');
+    expect(markup).toContain("Do not pay bribes");
+    expect(markup).toContain("Only pay the official fee through the listed channel.");
+  });
 });

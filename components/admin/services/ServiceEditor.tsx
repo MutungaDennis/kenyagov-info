@@ -499,18 +499,18 @@ export default function ServiceEditor({
       {/* --- NEW: WARNINGS --- */}
       <fieldset className="govuk-fieldset govuk-!-margin-bottom-6">
         <legend className="govuk-fieldset__legend govuk-fieldset__legend--m">
-          Common traps & warnings
+          Public warnings
         </legend>
         <div className="govuk-hint govuk-!-margin-bottom-4">
-          Inline alerts for high-risk mistakes (e.g., &quot;Leaving the father&apos;s section blank will cost Ksh 1,200 to fix later&quot;).
+          Add a clear warning users should see before continuing. For example: “Do not pay a bribe. Only pay the official fee through the listed channel.” Keep each warning short and factual.
         </div>
         <ArrayObjectEditor
           title=""
           items={form.warnings}
           empty={{ title: "", message: "" }}
           fields={[
-            { key: "title", label: "Warning title (e.g., The Unmarried Father Trap)" },
-            { key: "message", label: "Warning message", textarea: true },
+            { key: "title", label: "Warning title (for example, Do not pay bribes)" },
+            { key: "message", label: "What users need to know", textarea: true },
           ]}
           onChange={(items) => set("warnings", items)}
         />
