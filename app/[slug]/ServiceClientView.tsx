@@ -153,6 +153,20 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
   const primaryPortal = service.transactionPortals?.[0];
   const secondaryPortals = service.transactionPortals?.slice(1) ?? [];
   const pathways = service.pathways ?? [];
+  const beforeYouStart = (service.beforeYouStart ?? []).map((item) => item.trim()).filter(Boolean);
+  const requiredDocuments = (service.requiredDocuments ?? []).map((item) => item.trim()).filter(Boolean);
+  const steps = (service.steps ?? []).filter((step) => step.stepTitle?.trim() || step.stepDescription?.trim());
+  const quickFacts = [
+    service.processingTime?.trim()
+      ? { key: "Processing time", value: service.processingTime.trim() }
+      : null,
+    service.baseCostLabel?.trim()
+      ? { key: "Base cost", value: service.baseCostLabel.trim() }
+      : null,
+    modeLabels[service.executionMode]
+      ? { key: "How to apply", value: modeLabels[service.executionMode] }
+      : null,
+  ].filter((fact): fact is { key: string; value: string } => Boolean(fact));
   const hasPathwayChooser = pathways.length > 1;
   const selectedPathway =
     selectedPathwayIndex === null ? undefined : pathways[selectedPathwayIndex];
@@ -164,7 +178,7 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
 
   const contentItems = [
     { href: "#overview", text: "Overview" },
-    { href: "#quick-facts", text: "Quick facts" },
+    ...(quickFacts.length ? [{ href: "#quick-facts", text: "Quick facts" }] : []),
     ...(Array.isArray(service.body) && service.body.length
       ? [{ href: "#guidance", text: "Guidance" }]
       : []),
@@ -177,7 +191,7 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
     ...(service.criticalBlockers?.length || service.warnings?.length
       ? [{ href: "#important-information", text: "Important information" }]
       : []),
-    { href: "#before-you-start", text: "Before you start" },
+    ...(beforeYouStart.length ? [{ href: "#before-you-start", text: "Before you start" }] : []),
     ...(service.edgeCases?.length
       ? [{ href: "#edge-cases", text: "Special situations" }]
       : []),
@@ -187,8 +201,8 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
     ...(service.timelineGuidancePoints?.length
       ? [{ href: "#timeline", text: "Timeline" }]
       : []),
-    { href: "#required-documents", text: "Documents you need" },
-    ...(service.steps?.length
+    ...(requiredDocuments.length ? [{ href: "#required-documents", text: "Documents you need" }] : []),
+    ...(steps.length
       ? [{ href: "#step-by-step", text: "Step by step" }]
       : []),
     ...(service.feesTable?.length
@@ -232,7 +246,7 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
 
       <div className="govuk-grid-row">
         <div className="govuk-grid-column-one-third">
-          <nav
+          {contentItems.length > 2 ? <nav
             aria-labelledby="contents-heading"
             className="govuk-!-margin-bottom-6 govuk-!-padding-top-2 app-service-contents"
           >
@@ -251,7 +265,7 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
                 </li>
               ))}
             </ol>
-          </nav>
+          </nav> : null}
         </div>
 
         <div className="govuk-grid-column-two-thirds">
@@ -270,40 +284,25 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
             </p>
           </div>
 
-          <section
-            id="quick-facts"
-            aria-labelledby="quick-facts-heading"
-            className="govuk-!-margin-bottom-6"
-          >
-            <h2
-              id="quick-facts-heading"
-              className="govuk-heading-m govuk-!-margin-bottom-3"
+          {quickFacts.length > 0 ? (
+            <section
+              id="quick-facts"
+              aria-labelledby="quick-facts-heading"
+              className="govuk-!-margin-bottom-6"
             >
-              Quick facts
-            </h2>
-            <GovUKSummaryList
-              items={[
-                {
-                  key: "Processing time",
-                  value: service.processingTime || "Not specified",
-                },
-                {
-                  key: "Base cost",
-                  value: service.baseCostLabel || "Free or not specified",
-                },
-                {
-                  key: "How to apply",
-                  value:
-                    modeLabels[service.executionMode] ||
-                    "Check official guidance",
-                },
-              ]}
-            />
-            <p className="govuk-body-s">
-              Fees and times can change. Confirm on the official site before you
-              pay.
-            </p>
-          </section>
+              <h2
+                id="quick-facts-heading"
+                className="govuk-heading-m govuk-!-margin-bottom-3"
+              >
+                Quick facts
+              </h2>
+              <GovUKSummaryList items={quickFacts} />
+              <p className="govuk-body-s">
+                Fees and times can change. Confirm on the official site before you
+                pay.
+              </p>
+            </section>
+          ) : null}
 
           {hasPathwayChooser ? (
             <section
@@ -524,7 +523,7 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
             </section>
           ) : null}
 
-          {service.beforeYouStart && service.beforeYouStart.length > 0 && (
+          {beforeYouStart.length > 0 && (
             <section id="before-you-start" className="govuk-!-margin-bottom-6">
               <details className="govuk-details">
                 <summary className="govuk-details__summary">
@@ -532,7 +531,7 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
                 </summary>
                 <div className="govuk-details__text">
                   <ul className="govuk-list govuk-list--bullet govuk-!-margin-bottom-0">
-                    {service.beforeYouStart.map((item, idx) => <li key={idx}>{item}</li>)}
+                    {beforeYouStart.map((item, idx) => <li key={idx}>{item}</li>)}
                   </ul>
                 </div>
               </details>
@@ -556,7 +555,7 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
               </section>
             )}
 
-          {service.requiredDocuments && service.requiredDocuments.length > 0 && (
+          {requiredDocuments.length > 0 && (
             <section id="required-documents" className="govuk-!-margin-bottom-6">
               <details className="govuk-details">
                 <summary className="govuk-details__summary">
@@ -564,14 +563,14 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
                 </summary>
                 <div className="govuk-details__text">
                   <ul className="govuk-list govuk-list--bullet govuk-!-margin-bottom-0">
-                    {service.requiredDocuments.map((doc, idx) => <li key={idx}>{doc}</li>)}
+                    {requiredDocuments.map((doc, idx) => <li key={idx}>{doc}</li>)}
                   </ul>
                 </div>
               </details>
             </section>
           )}
 
-          {service.steps && service.steps.length > 0 && (
+          {steps.length > 0 && (
             <section
               id="step-by-step"
               aria-labelledby="step-by-step-heading"
@@ -581,7 +580,7 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
                 Step by step
               </h2>
               <ol className="govuk-list govuk-list--number">
-                {service.steps.map((step, idx) => (
+                {steps.map((step, idx) => (
                   <li key={idx} className="govuk-!-margin-bottom-3">
                     <span className="govuk-!-font-weight-bold">
                       {step.stepTitle}
