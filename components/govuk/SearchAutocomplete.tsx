@@ -66,7 +66,7 @@ export default function SearchAutocomplete({ initialQuery = "", onSelect, placeh
   }
   const show = open && suggestions.length > 0;
   return <div className={`${className} autocomplete-wrapper`} style={{ position: "relative" }} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
-    <form action="/search" method="get" role="search" aria-label="Search the whole website" className="autocomplete-form" toolname="search_citizenguide" tooldescription="Search CitizenGuide.KE for Kenyan government institutions, services, leaders, laws, elections and civic information." style={{ display: "flex" }} onSubmit={event => {
+    <form action="/search" method="get" role="search" aria-label="Search the whole website" className="autocomplete-form" data-clarity-submit="site_search_submitted" data-clarity-tag-key="journey_area" data-clarity-tag-value="site_search" toolname="search_citizenguide" tooldescription="Search CitizenGuide.KE for Kenyan government institutions, services, leaders, laws, elections and civic information." style={{ display: "flex" }} onSubmit={event => {
       if (show && active >= 0 && suggestions[active]) { event.preventDefault(); select(suggestions[active]); }
       else if (!query.trim()) event.preventDefault();
     }}>
@@ -84,7 +84,7 @@ export default function SearchAutocomplete({ initialQuery = "", onSelect, placeh
     </form>
     <span className="govuk-visually-hidden" role="status">{open ? loading ? "Searching" : suggestions.length ? `${suggestions.length} suggestions. Use the up and down arrow keys, then Enter to open a result.` : query.trim().length >= 2 ? "Press Enter to search all results." : "" : ""}</span>
     {show && <ul id={listId} role="listbox" aria-label="Search suggestions" className="autocomplete-suggestions" style={{ position: "absolute", zIndex: 9999, top: "100%", left: 0, right: 0, background: "white", color: "#0b0c0c", border: "1px solid #b1b4b6", boxShadow: "0 3px 8px #0003", margin: 0, padding: 0, listStyle: "none" }}>
-      {suggestions.map((hit, index) => <li id={`${listId}-${index}`} key={resultHref(hit)} role="option" aria-selected={active === index} onMouseDown={event => event.preventDefault()} onClick={() => select(hit)} style={{ padding: "12px", borderBottom: "1px solid #b1b4b6", cursor: "pointer", background: active === index ? "#ffdd00" : "white" }}>
+      {suggestions.map((hit, index) => <li id={`${listId}-${index}`} key={resultHref(hit)} role="option" aria-selected={active === index} data-clarity-click="search_suggestion_selected" data-clarity-tag-key="journey_area" data-clarity-tag-value="site_search" onMouseDown={event => event.preventDefault()} onClick={() => select(hit)} style={{ padding: "12px", borderBottom: "1px solid #b1b4b6", cursor: "pointer", background: active === index ? "#ffdd00" : "white" }}>
         <strong style={{ display: "block", color: "#1d70b8", textDecoration: "underline" }}>{hit.name}</strong><span style={{ fontSize: 14 }}>{hit.entity_type}</span>
       </li>)}
     </ul>}

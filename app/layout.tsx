@@ -7,6 +7,7 @@ import "@/app/globals.css";
 
 import { ClientLayoutWrapper } from "./ClientLayoutWrapper";
 import GoogleAnalytics from "@/components/analytics/GoogleAnalytics";
+import ClarityAnalytics from "@/components/analytics/ClarityAnalytics";
 import {
   DEFAULT_DESCRIPTION,
   DEFAULT_OG_IMAGE,
@@ -306,13 +307,7 @@ export default function RootLayout({
         suppressHydrationWarning
       >
         <GoogleAnalytics />
-        <Script
-          id="microsoft-clarity"
-          strategy="afterInteractive"
-          dangerouslySetInnerHTML={{
-            __html: `(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","xmq9nc50cu");`,
-          }}
-        />
+        <ClarityAnalytics />
 
         <ClientLayoutWrapper>
           {children}

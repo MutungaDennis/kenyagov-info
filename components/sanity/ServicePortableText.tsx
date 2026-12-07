@@ -3,6 +3,7 @@ import ExternalLinkIcon from "@/components/govuk/ExternalLinkIcon";
 
 import { PortableText } from "@portabletext/react";
 import Link from "next/link";
+import { getInternalHref } from "@/lib/services/internal-link";
 
 type MarkProps = {
   children?: React.ReactNode;
@@ -51,6 +52,14 @@ const components = {
     externalUrl: ({ children, value }: MarkProps) => {
       const href = String(value?.href || "");
       if (!href) return <>{children}</>;
+      const internalHref = getInternalHref(href);
+      if (internalHref) {
+        return (
+          <Link href={internalHref} className="govuk-link">
+            {children}
+          </Link>
+        );
+      }
       return (
         <>
           <a
@@ -75,10 +84,15 @@ const components = {
       const external = value?.externalHref
         ? String(value.externalHref)
         : "";
+      const internalExternalHref = external ? getInternalHref(external) : null;
       return (
         <>
           {internal.startsWith("/") ? (
             <Link href={internal} className="govuk-link">
+              {children}
+            </Link>
+          ) : internalExternalHref ? (
+            <Link href={internalExternalHref} className="govuk-link">
               {children}
             </Link>
           ) : external ? (
@@ -93,7 +107,7 @@ const components = {
           ) : (
             children
           )}
-          {external ? (
+          {external && !internalExternalHref ? (
             <ExternalAffordance
               href={external}
               label={

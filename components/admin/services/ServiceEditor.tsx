@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import {
   type CategoryOption,
   type MinistryOption,
@@ -118,12 +118,12 @@ export default function ServiceEditor({
         Write for citizens. Keep the main journey short and linear; put genuine alternatives in pathways or county requirements. The Start now button must open an official portal (eCitizen or agency site) — this site does not take applications.
       </p>
       <div className="govuk-inset-text">
-        <p className="govuk-body govuk-!-margin-bottom-2"><strong>Editor checklist</strong></p>
+        <p className="govuk-body govuk-!-margin-bottom-2"><strong>Keep the guide focused</strong></p>
         <ul className="govuk-list govuk-list--bullet govuk-!-margin-bottom-0">
-          <li>Use a verb-led title, such as “Register a company”.</li>
-          <li>Explain one clear task per page and keep steps to 5–7 where possible.</li>
-          <li>Use pathways for alternatives and county requirements only where they differ.</li>
-          <li>Add at least one official source and the correct attribution or licence.</li>
+          <li>Use one clear task per page and keep the main journey to 5–7 steps.</li>
+          <li>Use pathways when someone&apos;s situation changes the route; use special situations for exceptions to the usual route.</li>
+          <li>For each exception, explain the next action and link to an official source. If requirements are unclear, say who to contact instead of guessing.</li>
+          <li>Only add details that are confirmed and useful. Empty optional fields stay off the public page.</li>
         </ul>
       </div>
 
@@ -499,18 +499,18 @@ export default function ServiceEditor({
       {/* --- NEW: WARNINGS --- */}
       <fieldset className="govuk-fieldset govuk-!-margin-bottom-6">
         <legend className="govuk-fieldset__legend govuk-fieldset__legend--m">
-          Common traps & warnings
+          Public warnings
         </legend>
         <div className="govuk-hint govuk-!-margin-bottom-4">
-          Inline alerts for high-risk mistakes (e.g., &quot;Leaving the father&apos;s section blank will cost Ksh 1,200 to fix later&quot;).
+          Add a clear warning users should see before continuing. For example: “Do not pay a bribe. Only pay the official fee through the listed channel.” Keep each warning short and factual.
         </div>
         <ArrayObjectEditor
           title=""
           items={form.warnings}
           empty={{ title: "", message: "" }}
           fields={[
-            { key: "title", label: "Warning title (e.g., The Unmarried Father Trap)" },
-            { key: "message", label: "Warning message", textarea: true },
+            { key: "title", label: "Warning title (for example, Do not pay bribes)" },
+            { key: "message", label: "What users need to know", textarea: true },
           ]}
           onChange={(items) => set("warnings", items)}
         />
@@ -586,6 +586,11 @@ export default function ServiceEditor({
         </button>
       </fieldset>
 
+      <details className="govuk-details govuk-!-margin-bottom-6">
+        <summary className="govuk-details__summary">
+          <span className="govuk-details__summary-text">Optional supporting details</span>
+        </summary>
+        <div className="govuk-details__text">
       {/* --- UPDATED: FEES TABLE WITH CONDITION --- */}
       <ArrayObjectEditor
         title="Fees and charges"
@@ -647,6 +652,8 @@ export default function ServiceEditor({
         ]}
         onChange={(items) => set("faqs", items)}
       />
+        </div>
+      </details>
 
       {/* --- NEW: EDGE CASES --- */}
       <fieldset className="govuk-fieldset govuk-!-margin-bottom-6">
@@ -654,15 +661,16 @@ export default function ServiceEditor({
           Special & edge-case scenarios
         </legend>
         <div className="govuk-hint govuk-!-margin-bottom-4">
-          Address vulnerable or non-standard situations (e.g., Deceased parents, home births, adopted children).
+          Add a short, specific situation such as a home birth or a missing parent document. Explain what the person can do next; never infer requirements. Add a verified official source when available.
         </div>
         <ArrayObjectEditor
           title=""
           items={form.edgeCases}
-          empty={{ scenario: "", guidance: "" }}
+          empty={{ scenario: "", guidance: "", sourceUrl: "" }}
           fields={[
-            { key: "scenario", label: "Scenario (e.g., Deceased Parent)" },
-            { key: "guidance", label: "Required action / guidance", textarea: true },
+            { key: "scenario", label: "Situation (for example, born at home)" },
+            { key: "guidance", label: "What to do next", textarea: true },
+            { key: "sourceUrl", label: "Official source URL", type: "url" },
           ]}
           onChange={(items) => set("edgeCases", items)}
         />
@@ -716,7 +724,7 @@ export default function ServiceEditor({
           Service pathways / subprocedures
         </legend>
         <p className="govuk-hint">
-          Add at least two options when people need different routes. Include the standard route as well as exceptions so users can choose what matches their situation. Each option appears as a radio choice; its guidance and official link appear after selection.
+          Use this only when people need genuinely different routes. Include the usual route and the main alternatives, using plain-language choices. Each choice reveals only its own next steps and official link.
         </p>
         <div className="govuk-form-group">
           <label className="govuk-label" htmlFor="svc-pathway-question">
@@ -837,9 +845,12 @@ function ArrayObjectEditor<T extends object>({
   hint?: string;
   items: T[];
   empty: T;
-  fields: Array<{ key: keyof T & string; label: string; textarea?: boolean }>;
+      fields: Array<{ key: keyof T & string; label: string; textarea?: boolean; type?: string }>;
+
   onChange: (items: T[]) => void;
 }) {
+  const editorId = useId();
+
   return (
     <fieldset className="govuk-fieldset govuk-!-margin-bottom-6">
       {title ? (
@@ -853,11 +864,14 @@ function ArrayObjectEditor<T extends object>({
           key={idx}
           className="govuk-!-margin-bottom-3 p-3 border border-gray-200"
         >
-          {fields.map((f) => (
+          {fields.map((f) => {
+            const fieldId = `${editorId}-${idx}-${f.key}`;
+            return (
             <div className="govuk-form-group" key={f.key}>
-              <label className="govuk-label">{f.label}</label>
+              <label className="govuk-label" htmlFor={fieldId}>{f.label}</label>
               {f.textarea ? (
                 <ExpandableTextarea
+                  id={fieldId}
                   minRows={2}
                   maxRows={12}
                   value={String(item[f.key] ?? "")}
@@ -870,6 +884,8 @@ function ArrayObjectEditor<T extends object>({
               ) : (
                 <input
                   className="govuk-input"
+                  id={fieldId}
+                  type={f.type || "text"}
                   value={String(item[f.key] ?? "")}
                   onChange={(e) => {
                     const next = [...items];
@@ -879,7 +895,8 @@ function ArrayObjectEditor<T extends object>({
                 />
               )}
             </div>
-          ))}
+            );
+          })}
           <button
             type="button"
             className="govuk-link"

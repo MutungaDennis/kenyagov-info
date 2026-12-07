@@ -29,7 +29,7 @@ export default function GoogleAnalytics() {
     const syncConsent = () => {
       const granted = localStorage.getItem("cookie-consent") === "accepted";
       setEnabled(granted);
-      if (granted) updateGoogleConsent(true);
+      updateGoogleConsent(granted);
     };
 
     syncConsent();
