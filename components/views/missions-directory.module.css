@@ -52,6 +52,10 @@
   scroll-margin-top: 8rem;
 }
 
+.letterGroup {
+  margin-bottom: 1.5rem;
+}
+
 .alphabet ul {
   display: flex;
   flex-wrap: wrap;

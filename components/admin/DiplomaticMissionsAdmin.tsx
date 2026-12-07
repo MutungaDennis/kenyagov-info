@@ -21,7 +21,9 @@ type MissionExtension = {
 };
 type AccreditationBody = { name: string; relationship: string };
 type HonoraryConsulate = { country_iso_code: string; location: string };
-type MissionLeader = { id?: string; name: string; title: string; start_date: string | null; end_date: string | null; is_current: boolean; profile_url: string | null; image_url: string | null };
+type MissionLeader = { id?: string; official_id?: string | null; name: string; title: string; start_date: string | null; end_date: string | null; is_current: boolean; profile_url: string | null; image_url: string | null };
+type KenyanOfficial = { id: string; full_name: string; is_active: boolean | null };
+type MissionDirectory = { missions: Mission[]; officials: KenyanOfficial[] };
 type InformationCard = { title: string; category: string; description: string; link_label: string; url: string; visible: boolean; content_points: string[]; faqs: Array<{ question: string; answer: string }> };
 type MissionContent = {
   information_cards: InformationCard[];
@@ -89,11 +91,11 @@ type FormState = {
   information_cards: InformationCard[];
 };
 
-const fetcher = async (url: string): Promise<Mission[]> => {
+const fetcher = async (url: string): Promise<MissionDirectory> => {
   const response = await fetch(url, { credentials: "include", cache: "no-store" });
   const json = await response.json();
   if (!response.ok) throw new Error(json.error || "Missions could not be loaded.");
-  return (json.data || []) as Mission[];
+  return { missions: (json.data || []) as Mission[], officials: (json.officials || []) as KenyanOfficial[] };
 };
 function extensionFor(mission: Mission): MissionExtension {
   return Array.isArray(mission.diplomatic_extensions) ? mission.diplomatic_extensions[0] : mission.diplomatic_extensions;
@@ -127,7 +129,9 @@ function formFor(mission: Mission): FormState {
 }
 
 export default function DiplomaticMissionsAdmin() {
-  const { data: missions, error, isLoading, mutate } = useSWR<Mission[]>("/api/admin/diplomatic-missions", fetcher);
+  const { data: directory, error, isLoading, mutate } = useSWR<MissionDirectory>("/api/admin/diplomatic-missions", fetcher);
+  const missions = directory?.missions;
+  const officials = directory?.officials || [];
   const [selectedId, setSelectedId] = useState("");
   const [form, setForm] = useState<FormState | null>(null);
   const [search, setSearch] = useState("");
@@ -195,6 +199,16 @@ export default function DiplomaticMissionsAdmin() {
     const rows = form?.[key] as Array<Record<string, unknown>> | undefined;
     if (!rows) return;
     update(key, rows.map((row, rowIndex) => rowIndex === index ? { ...row, [field]: value } : row) as FormState[K]);
+  };
+  const selectOfficial = (index: number, officialId: string) => {
+    const official = officials.find((candidate) => candidate.id === officialId);
+    setForm((previous) => previous ? {
+      ...previous,
+      leaders: previous.leaders.map((leader, leaderIndex) => leaderIndex === index
+        ? { ...leader, official_id: officialId || null, name: official?.full_name || "" }
+        : leader),
+    } : previous);
+    setSaveError(""); setSaveMessage("");
   };
   const removeArrayItem = <K extends EditableArrayKey,>(key: K, index: number) => {
     const rows = form?.[key] as Array<Record<string, unknown>> | undefined;
@@ -274,9 +288,9 @@ export default function DiplomaticMissionsAdmin() {
                 </div></details>
 
                 <details className="govuk-details"><summary className="govuk-details__summary"><span className="govuk-details__summary-text">Mission staff and diplomatic heads ({form.leaders.length})</span></summary><div className="govuk-details__text">
-                <p className="govuk-body">Update names and titles, or switch off public display when someone no longer serves. Inactive records are retained in the admin list for history.</p>
-                {form.leaders.map((leader, index) => <fieldset className="govuk-fieldset govuk-!-margin-bottom-5 govuk-!-padding-3 govuk-!-border" key={leader.id || `new-leader-${index}`}><legend className="govuk-fieldset__legend govuk-fieldset__legend--s">Person {index + 1}{leader.is_current ? " — shown publicly" : " — not shown publicly"}</legend><div className="govuk-grid-row"><div className="govuk-grid-column-one-half govuk-form-group"><label className="govuk-label" htmlFor={`leader-name-${index}`}>Full name</label><input id={`leader-name-${index}`} className="govuk-input" value={leader.name} onChange={(event) => updateArrayItem("leaders", index, "name", event.target.value)} /></div><div className="govuk-grid-column-one-half govuk-form-group"><label className="govuk-label" htmlFor={`leader-title-${index}`}>Role or title</label><input id={`leader-title-${index}`} className="govuk-input" value={leader.title} onChange={(event) => updateArrayItem("leaders", index, "title", event.target.value)} /></div></div><div className="govuk-grid-row"><div className="govuk-grid-column-one-half govuk-form-group"><label className="govuk-label" htmlFor={`leader-start-${index}`}>Start date</label><input id={`leader-start-${index}`} type="date" className="govuk-input" value={leader.start_date || ""} onChange={(event) => updateArrayItem("leaders", index, "start_date", event.target.value)} /></div><div className="govuk-grid-column-one-half govuk-form-group"><label className="govuk-label" htmlFor={`leader-end-${index}`}>End date</label><input id={`leader-end-${index}`} type="date" className="govuk-input" value={leader.end_date || ""} onChange={(event) => updateArrayItem("leaders", index, "end_date", event.target.value)} /></div></div><div className="govuk-form-group"><label className="govuk-label" htmlFor={`leader-profile-${index}`}>Public profile link (optional)</label><input id={`leader-profile-${index}`} type="url" className="govuk-input" value={leader.profile_url || ""} onChange={(event) => updateArrayItem("leaders", index, "profile_url", event.target.value)} /></div><div className="govuk-checkboxes"><div className="govuk-checkboxes__item"><input id={`leader-current-${index}`} type="checkbox" className="govuk-checkboxes__input" checked={leader.is_current} onChange={(event) => updateArrayItem("leaders", index, "is_current", event.target.checked)} /><label className="govuk-label govuk-checkboxes__label" htmlFor={`leader-current-${index}`}>Show this person on the public mission profile</label></div></div></fieldset>)}
-                <button type="button" className="govuk-button govuk-button--secondary" onClick={() => addArrayItem("leaders", { name: "", title: "", start_date: null, end_date: null, is_current: true, profile_url: null, image_url: null })}>Add a staff member</button>
+                <p className="govuk-body">For Kenyan missions abroad, link each staff member to an existing Kenyan Officials record. For foreign missions in Kenya, enter the person&apos;s name directly. Switch off public display when someone no longer serves; inactive records remain in the admin list for history.</p>
+                {form.leaders.map((leader, index) => <fieldset className="govuk-fieldset govuk-!-margin-bottom-5 govuk-!-padding-3 govuk-!-border" key={leader.id || `new-leader-${index}`}><legend className="govuk-fieldset__legend govuk-fieldset__legend--s">Person {index + 1}{leader.is_current ? " — shown publicly" : " — not shown publicly"}</legend>{form.mission_direction === "Outbound" && <div className="govuk-form-group"><label className="govuk-label" htmlFor={`leader-official-${index}`}>Kenyan Official record</label><select id={`leader-official-${index}`} className="govuk-select" value={leader.official_id || ""} onChange={(event) => selectOfficial(index, event.target.value)} required><option value="">Choose an existing Kenyan Official</option>{officials.map((official) => <option key={official.id} value={official.id}>{official.full_name}{official.is_active === false ? " (inactive record)" : ""}</option>)}</select><p className="govuk-hint">Link staff to an existing record; selecting one fills the name from Kenyan Officials.</p></div>}<div className="govuk-grid-row"><div className="govuk-grid-column-one-half govuk-form-group"><label className="govuk-label" htmlFor={`leader-name-${index}`}>Full name</label><input id={`leader-name-${index}`} className="govuk-input" value={leader.name} readOnly={form.mission_direction === "Outbound"} onChange={(event) => updateArrayItem("leaders", index, "name", event.target.value)} /></div><div className="govuk-grid-column-one-half govuk-form-group"><label className="govuk-label" htmlFor={`leader-title-${index}`}>Role or title</label><input id={`leader-title-${index}`} className="govuk-input" value={leader.title} onChange={(event) => updateArrayItem("leaders", index, "title", event.target.value)} /></div></div><div className="govuk-grid-row"><div className="govuk-grid-column-one-half govuk-form-group"><label className="govuk-label" htmlFor={`leader-start-${index}`}>Start date</label><input id={`leader-start-${index}`} type="date" className="govuk-input" value={leader.start_date || ""} onChange={(event) => updateArrayItem("leaders", index, "start_date", event.target.value)} /></div><div className="govuk-grid-column-one-half govuk-form-group"><label className="govuk-label" htmlFor={`leader-end-${index}`}>End date</label><input id={`leader-end-${index}`} type="date" className="govuk-input" value={leader.end_date || ""} onChange={(event) => updateArrayItem("leaders", index, "end_date", event.target.value)} /></div></div><div className="govuk-form-group"><label className="govuk-label" htmlFor={`leader-profile-${index}`}>Public profile link (optional)</label><input id={`leader-profile-${index}`} type="url" className="govuk-input" value={leader.profile_url || ""} onChange={(event) => updateArrayItem("leaders", index, "profile_url", event.target.value)} /></div><div className="govuk-checkboxes"><div className="govuk-checkboxes__item"><input id={`leader-current-${index}`} type="checkbox" className="govuk-checkboxes__input" checked={leader.is_current} onChange={(event) => updateArrayItem("leaders", index, "is_current", event.target.checked)} /><label className="govuk-label govuk-checkboxes__label" htmlFor={`leader-current-${index}`}>Show this person on the public mission profile</label></div></div></fieldset>)}
+                <button type="button" className="govuk-button govuk-button--secondary" onClick={() => addArrayItem("leaders", { official_id: null, name: "", title: "", start_date: null, end_date: null, is_current: true, profile_url: null, image_url: null })}>Add a staff member</button>
                 </div></details>
 
                 <details className="govuk-details">

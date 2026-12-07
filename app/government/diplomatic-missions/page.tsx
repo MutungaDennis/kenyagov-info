@@ -54,7 +54,6 @@ export default async function DiplomaticMissionsPage() {
     <MissionsDirectoryView
       items={items}
       organizations={organizations}
-      parentName="Ministry of Foreign Affairs and Diaspora"
       segments={["diplomatic-missions"]}
       unavailable={unavailable}
     />
