@@ -71,12 +71,13 @@ export async function GET() {
   if (error) return NextResponse.json({ error: "Diplomatic missions could not be loaded." }, { status: 500 });
 
   const ids = (data || []).map((mission) => mission.id);
-  const [servicesResult, contentResult, leadersResult] = await Promise.all([
+  const [servicesResult, contentResult, leadersResult, officialsResult] = await Promise.all([
     auth.supabase.from("institution_services").select("id, institution_id, service_name, service_slug, category, audience, description, eligibility, requirements, process, fee_information, processing_time, service_url, faqs, online_available, display_order").in("institution_id", ids).order("display_order").order("service_name"),
     auth.supabase.from("diplomatic_mission_content").select("institution_id, visa_eta_guidance, legalization_guidance, consular_hours, holiday_closures, faqs, protocol_guides, what_mission_does_not_do, before_you_visit, visit_status, accreditation_bodies, honorary_consulates, information_cards, updated_at").in("institution_id", ids),
-    auth.supabase.from("institution_leaders").select("id, institution_id, name, title, start_date, end_date, is_current, profile_url, image_url").in("institution_id", ids).order("start_date", { ascending: false }),
+    auth.supabase.from("institution_leaders").select("id, institution_id, official_id, name, title, start_date, end_date, is_current, profile_url, image_url").in("institution_id", ids).order("start_date", { ascending: false }),
+    auth.supabase.from("officials").select("id, full_name, is_active").order("full_name"),
   ]);
-  if (servicesResult.error || contentResult.error || leadersResult.error) return NextResponse.json({ error: "Mission services, staff and guidance could not be loaded." }, { status: 500 });
+  if (servicesResult.error || contentResult.error || leadersResult.error || officialsResult.error) return NextResponse.json({ error: "Mission services, staff and guidance could not be loaded." }, { status: 500 });
 
   const servicesByInstitution = new Map<string, unknown[]>();
   for (const service of servicesResult.data || []) servicesByInstitution.set(service.institution_id, [...(servicesByInstitution.get(service.institution_id) || []), service]);
@@ -89,7 +90,7 @@ export async function GET() {
     leaders: leadersByInstitution.get(mission.id) || [],
     content: contentByInstitution.get(mission.id) || { visa_eta_guidance: "", legalization_guidance: "", consular_hours: "", holiday_closures: [], faqs: [], protocol_guides: [], what_mission_does_not_do: "", before_you_visit: "", visit_status: "regular", accreditation_bodies: [], honorary_consulates: [], information_cards: [], updated_at: null },
   }));
-  return NextResponse.json({ data: missions }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ data: missions, officials: officialsResult.data || [] }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function PATCH(request: NextRequest) {
@@ -152,22 +153,35 @@ export async function PATCH(request: NextRequest) {
   if (!Array.isArray(leaderInput) || leaderInput.length > 100) return NextResponse.json({ error: "Mission staff must be a list of up to 100 people." }, { status: 400 });
   const leaders: Array<Record<string, unknown>> = [];
   const seenLeaderIds = new Set<string>();
+  const seenOfficialIds = new Set<string>();
   for (const [index, value] of leaderInput.entries()) {
     if (!value || typeof value !== "object" || Array.isArray(value)) return NextResponse.json({ error: `Staff member ${index + 1} is invalid.` }, { status: 400 });
     const entry = value as Record<string, unknown>;
     const name = cleanText(entry.name, 300);
     const title = cleanText(entry.title, 300);
     const id = cleanText(entry.id, 100);
-    if (!name || !title) return NextResponse.json({ error: `Staff member ${index + 1} needs a name and title.` }, { status: 400 });
+    const officialId = cleanText(entry.official_id, 100);
+    if (!title || (direction === "Outbound" && !officialId) || (direction === "Inbound" && !officialId && !name)) return NextResponse.json({ error: direction === "Outbound" ? `Staff member ${index + 1} must be linked to a Kenyan Official and have a role or title.` : `Staff member ${index + 1} needs a name and title.` }, { status: 400 });
     if (id && seenLeaderIds.has(id)) return NextResponse.json({ error: "A staff record was included more than once." }, { status: 400 });
     if (id) seenLeaderIds.add(id);
+    if (officialId && seenOfficialIds.has(officialId)) return NextResponse.json({ error: "A Kenyan Official was assigned to this mission more than once." }, { status: 400 });
+    if (officialId) seenOfficialIds.add(officialId);
     const startDate = cleanText(entry.start_date, 10);
     const endDate = cleanText(entry.end_date, 10);
     const profileUrl = cleanText(entry.profile_url, 2000);
     const imageUrl = cleanText(entry.image_url, 2000);
     for (const date of [startDate, endDate]) if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return NextResponse.json({ error: `Staff member ${index + 1} dates must use YYYY-MM-DD.` }, { status: 400 });
     for (const url of [profileUrl, imageUrl]) if (url && !/^https?:\/\//i.test(url)) return NextResponse.json({ error: `Staff member ${index + 1} profile and image links must be HTTP(S) URLs.` }, { status: 400 });
-    leaders.push({ ...(id ? { id } : {}), institution_id: institutionId, name, title, start_date: startDate || null, end_date: endDate || null, is_current: entry.is_current === true, profile_url: profileUrl || null, image_url: imageUrl || null });
+    leaders.push({ ...(id ? { id } : {}), institution_id: institutionId, official_id: officialId || null, name, title, start_date: startDate || null, end_date: endDate || null, is_current: entry.is_current === true, profile_url: profileUrl || null, image_url: imageUrl || null });
+  }
+
+  const officialIds = [...seenOfficialIds];
+  if (officialIds.length) {
+    const { data: officials, error: officialsError } = await auth.supabase.from("officials").select("id, full_name").in("id", officialIds);
+    if (officialsError) return NextResponse.json({ error: "Kenyan Official records could not be checked." }, { status: 500 });
+    const officialsById = new Map((officials || []).map((official) => [official.id, official.full_name]));
+    if (officialIds.some((id) => !officialsById.has(id))) return NextResponse.json({ error: "Choose an existing Kenyan Official for each linked staff member." }, { status: 400 });
+    for (const leader of leaders) if (typeof leader.official_id === "string") leader.name = officialsById.get(leader.official_id) || leader.name;
   }
 
   const { data: institution, error: institutionError } = await auth.supabase.from("institutions").select("id").eq("id", institutionId).maybeSingle();
