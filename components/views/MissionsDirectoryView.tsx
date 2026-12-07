@@ -88,48 +88,40 @@ export default function MissionsDirectoryView({ items, organizations, parentName
   const [activeTab, setActiveTab] = useState<"Outbound" | "Inbound" | "Organizations">("Outbound");
   const [query, setQuery] = useState("");
   const breadcrumbItems = generateBreadcrumbs(segments, "Diplomatic missions");
-  const filteredItems = useMemo(() => {
+  const directoryEntries = useMemo(() => {
     const term = query.trim().toLocaleLowerCase();
     return items
       .filter((item) => getExtension(item).mission_direction === activeTab)
-      .filter((item) => {
-        if (!term) return true;
-        const extension = getExtension(item);
-        const code = activeTab === "Outbound" ? extension.host_country_iso_code : extension.origin_country_iso_code;
-        const mainCountryMatch = `${item.name} ${countryName(code)} ${code}`.toLocaleLowerCase().includes(term);
-        const regionalCountryMatch = accreditedCountries(item).some(({ accredited_country_iso_code }) => {
-          const accreditedCode = accredited_country_iso_code.toLocaleUpperCase();
-          const accreditedName = countryName(accreditedCode).toLocaleLowerCase();
-          return term.includes(accreditedName) || accreditedName.includes(term) || accreditedCode.toLocaleLowerCase() === term;
-        });
-        return mainCountryMatch || regionalCountryMatch;
+      .flatMap((mission) => {
+        const extension = getExtension(mission);
+        const baseCode = activeTab === "Outbound" ? extension.host_country_iso_code : extension.origin_country_iso_code;
+        const entries = [{ countryCode: baseCode, mission, isAccredited: false }];
+        if (activeTab === "Outbound") {
+          for (const { accredited_country_iso_code } of accreditedCountries(mission)) {
+            const code = accredited_country_iso_code.toUpperCase();
+            if (code !== baseCode.toUpperCase()) entries.push({ countryCode: code, mission, isAccredited: true });
+          }
+        }
+        return entries;
       })
-      .sort((a, b) => {
-        const aExtension = getExtension(a);
-        const bExtension = getExtension(b);
-        const aCountry = activeTab === "Outbound" ? aExtension.host_country_iso_code : aExtension.origin_country_iso_code;
-        const bCountry = activeTab === "Outbound" ? bExtension.host_country_iso_code : bExtension.origin_country_iso_code;
-        return countryName(aCountry).localeCompare(countryName(bCountry)) || a.name.localeCompare(b.name);
-      });
+      .filter(({ countryCode, mission }) => {
+        if (!term) return true;
+        const extension = getExtension(mission);
+        return `${mission.name} ${countryName(countryCode)} ${countryCode} ${countryName(extension.host_country_iso_code)}`.toLocaleLowerCase().includes(term);
+      })
+      .sort((a, b) => countryName(a.countryCode).localeCompare(countryName(b.countryCode)) || a.mission.name.localeCompare(b.mission.name));
   }, [activeTab, items, query]);
 
-  const hasRegionalAccreditationResults = activeTab !== "Organizations" && Boolean(query.trim()) && filteredItems.some((item) => accreditedCountries(item).some(({ accredited_country_iso_code }) => {
-    const code = accredited_country_iso_code.toUpperCase();
-    const name = countryName(code).toLocaleLowerCase();
-    const term = query.trim().toLocaleLowerCase();
-    return term.includes(name) || code.toLocaleLowerCase() === term;
-  }));
+  const hasRegionalAccreditationResults = activeTab === "Outbound" && Boolean(query.trim()) && directoryEntries.some((entry) => entry.isAccredited);
 
   const groups = useMemo(() => {
-    const result = new Map<string, MissionItem[]>();
-    for (const item of filteredItems) {
-      const extension = getExtension(item);
-      const code = activeTab === "Outbound" ? extension.host_country_iso_code : extension.origin_country_iso_code;
-      const country = countryName(code);
-      result.set(country, [...(result.get(country) || []), item]);
+    const result = new Map<string, Array<{ mission: MissionItem; isAccredited: boolean }>>();
+    for (const entry of directoryEntries) {
+      const country = countryName(entry.countryCode);
+      result.set(country, [...(result.get(country) || []), { mission: entry.mission, isAccredited: entry.isAccredited }]);
     }
     return [...result.entries()];
-  }, [activeTab, filteredItems]);
+  }, [directoryEntries]);
   const availableLetters = useMemo(
     () => new Set(groups.map(([country]) => country.charAt(0).toLocaleUpperCase())),
     [groups],
@@ -171,7 +163,7 @@ export default function MissionsDirectoryView({ items, organizations, parentName
             </div>
 
               <section id="mission-directory-panel" aria-label={activeTab === "Outbound" ? "Kenyan missions abroad" : activeTab === "Inbound" ? "Foreign missions in Kenya" : "International organizations"}>
-                <p className="govuk-visually-hidden" aria-live="polite">{activeTab === "Organizations" ? organizations.length : filteredItems.length} records shown.</p>
+                <p className="govuk-visually-hidden" aria-live="polite">{activeTab === "Organizations" ? organizations.length : directoryEntries.length} records shown.</p>
                 <div className="govuk-form-group">
                   <label htmlFor="mission-search" className="govuk-label govuk-label--s">{activeTab === "Organizations" ? "Search by organization" : "Search by country or mission"}</label>
                   <input
@@ -185,7 +177,17 @@ export default function MissionsDirectoryView({ items, organizations, parentName
                   <p className="govuk-hint">{activeTab === "Organizations" ? "Search organization names and mandates." : "Results are grouped alphabetically by country."}</p>
                 </div>
 
-                {activeTab !== "Organizations" && groups.length > 0 && <nav className={styles.alphabet} aria-label="Jump to country"><span className="govuk-label govuk-label--s">Browse by country initial</span><ul>{"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((letter) => <li key={letter}>{availableLetters.has(letter) ? <a href={`#${countryAnchor(groups.find(([country]) => country.charAt(0).toLocaleUpperCase() === letter)?.[0] || "")}`} className="govuk-link">{letter}</a> : <span aria-disabled="true">{letter}</span>}</li>)}</ul></nav>}
+                {activeTab !== "Organizations" && groups.length > 0 && <>
+                  <nav className={styles.alphabet} aria-label="Jump to country initial"><span className="govuk-label govuk-label--s">Browse by letter</span><ul>{"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((letter) => <li key={letter}>{availableLetters.has(letter) ? <a href={`#${countryAnchor(groups.find(([country]) => country.charAt(0).toLocaleUpperCase() === letter)?.[0] || "")}`} className="govuk-link">{letter}</a> : <span aria-disabled="true">{letter}</span>}</li>)}</ul></nav>
+                  {activeTab === "Outbound" && <nav className={styles.countryIndex} aria-label="Country index">
+                    <span className="govuk-label govuk-label--s">Countries served by each letter</span>
+                    <div className={styles.countryIndexGrid}>{"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((letter) => {
+                      const countries = groups.filter(([country]) => country.charAt(0).toLocaleUpperCase() === letter);
+                      if (!countries.length) return null;
+                      return <section key={letter} aria-labelledby={`country-index-${letter}`}><h3 id={`country-index-${letter}`} className="govuk-heading-s govuk-!-margin-bottom-1">{letter}</h3><ul className="govuk-list govuk-!-margin-bottom-3">{countries.map(([country]) => <li key={country}><a className="govuk-link" href={`#${countryAnchor(country)}`}>{country}</a></li>)}</ul></section>;
+                    })}</div>
+                  </nav>}
+                </>}
 
                 {hasRegionalAccreditationResults && <div className="govuk-inset-text" role="status"><strong>Regional accreditation:</strong> these missions serve the country you searched for from another location. Contact the mission before travelling to confirm where services are provided.</div>}
 
@@ -218,21 +220,26 @@ export default function MissionsDirectoryView({ items, organizations, parentName
                       <section key={country} className="govuk-!-margin-bottom-6" aria-labelledby={countryAnchor(country)}>
                         <h2 className={`govuk-heading-m govuk-!-margin-bottom-2 ${styles.countryHeading}`} id={countryAnchor(country)}>{country}</h2>
                         <ul className="govuk-list govuk-list--spaced">
-                          {countryMissions.map((mission) => (
-                            <li key={mission.id} className={styles.entry}>
-                              <Link href={`/government/institutions/${mission.slug}`} className="govuk-link govuk-link--no-visited-state govuk-!-font-weight-bold">
-                                {mission.name}
-                              </Link>
-                              {accreditedCountries(mission).length > 0 && <p className="govuk-body-s govuk-!-margin-top-1 govuk-!-margin-bottom-1"><strong>Concurrently accredited to:</strong> {accreditedCountries(mission).map((entry) => countryName(entry.accredited_country_iso_code)).join(", ")}</p>}
-                              {mission.physical_address && <p className="govuk-body-s govuk-!-margin-top-1 govuk-!-margin-bottom-1">{mission.physical_address}</p>}
-                              <div className={`govuk-body-s ${styles.contact}`}>
-                                {mission.email && <a className="govuk-link" href={`mailto:${mission.email}`}>{mission.email}</a>}
-                                {mission.email && mission.phone && <span aria-hidden="true"> · </span>}
-                                {mission.phone && <a className="govuk-link" href={`tel:${mission.phone.replace(/[^+\d]/g, "")}`}>{mission.phone}</a>}
-                                {!mission.email && !mission.phone && <span>Contact details not listed</span>}
-                                {mapLink(mission.map_url, mission.physical_address, mission.name) && <a className="govuk-link" href={mapLink(mission.map_url, mission.physical_address, mission.name) || undefined} target="_blank" rel="noopener noreferrer">Open map pin<ExternalLinkIcon /><span className="govuk-visually-hidden"> (opens in a new tab)</span></a>}
-                                {safeExternalUrl(mission.website_url) && <a className="govuk-link" href={safeExternalUrl(mission.website_url) || undefined} target="_blank" rel="noopener noreferrer">Official website<ExternalLinkIcon /><span className="govuk-visually-hidden"> (opens in a new tab)</span></a>}
-                              </div>
+                          {countryMissions.map(({ mission, isAccredited }) => (
+                            <li key={`${mission.id}-${isAccredited ? "accredited" : "resident"}`} className={styles.entry}>
+                              {isAccredited ? <>
+                                <span className="govuk-body">{country} — see </span>
+                                <Link href={`/government/institutions/${mission.slug}`} className="govuk-link govuk-link--no-visited-state govuk-!-font-weight-bold">
+                                  {countryName(getExtension(mission).host_country_iso_code)} ({mission.name})
+                                </Link>
+                              </> : <>
+                                <Link href={`/government/institutions/${mission.slug}`} className="govuk-link govuk-link--no-visited-state govuk-!-font-weight-bold">{mission.name}</Link>
+                                {accreditedCountries(mission).length > 0 && <p className="govuk-body-s govuk-!-margin-top-1 govuk-!-margin-bottom-1"><strong>Also serves:</strong> {accreditedCountries(mission).map((entry) => countryName(entry.accredited_country_iso_code)).join(", ")}</p>}
+                                {mission.physical_address && <p className="govuk-body-s govuk-!-margin-top-1 govuk-!-margin-bottom-1">{mission.physical_address}</p>}
+                                <div className={`govuk-body-s ${styles.contact}`}>
+                                  {mission.email && <a className="govuk-link" href={`mailto:${mission.email}`}>{mission.email}</a>}
+                                  {mission.email && mission.phone && <span aria-hidden="true"> · </span>}
+                                  {mission.phone && <a className="govuk-link" href={`tel:${mission.phone.replace(/[^+\\d]/g, "")}`}>{mission.phone}</a>}
+                                  {!mission.email && !mission.phone && <span>Contact details not listed</span>}
+                                  {mapLink(mission.map_url, mission.physical_address, mission.name) && <a className="govuk-link" href={mapLink(mission.map_url, mission.physical_address, mission.name) || undefined} target="_blank" rel="noopener noreferrer">Open map pin<ExternalLinkIcon /><span className="govuk-visually-hidden"> (opens in a new tab)</span></a>}
+                                  {safeExternalUrl(mission.website_url) && <a className="govuk-link" href={safeExternalUrl(mission.website_url) || undefined} target="_blank" rel="noopener noreferrer">Official website<ExternalLinkIcon /><span className="govuk-visually-hidden"> (opens in a new tab)</span></a>}
+                                </div>
+                              </>}
                             </li>
                           ))}
                         </ul>
