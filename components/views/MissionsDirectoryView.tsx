@@ -44,7 +44,6 @@ export interface InternationalOrganizationItem {
 interface DirectoryProps {
   items: MissionItem[];
   organizations: InternationalOrganizationItem[];
-  parentName: string;
   segments: string[];
   unavailable?: boolean;
 }
@@ -84,7 +83,7 @@ function mapLink(mapUrl?: string | null, address?: string | null, name?: string)
   return search ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(search)}` : null;
 }
 
-export default function MissionsDirectoryView({ items, organizations, parentName, segments, unavailable = false }: DirectoryProps) {
+export default function MissionsDirectoryView({ items, organizations, segments, unavailable = false }: DirectoryProps) {
   const [activeTab, setActiveTab] = useState<"Outbound" | "Inbound" | "Organizations">("Outbound");
   const [query, setQuery] = useState("");
   const breadcrumbItems = generateBreadcrumbs(segments, "Diplomatic missions");
@@ -142,13 +141,9 @@ export default function MissionsDirectoryView({ items, organizations, parentName
       <div className="govuk-main-wrapper govuk-!-padding-top-2">
         <div className="govuk-grid-row">
           <div className="govuk-grid-column-two-thirds">
-            <span className="govuk-caption-l">{parentName}</span>
             <h1 className="govuk-heading-xl govuk-!-margin-bottom-3">Diplomatic missions</h1>
             <p className="govuk-body-l govuk-!-margin-bottom-4">
               Search Kenya&apos;s missions abroad, foreign missions in Kenya and international organizations based in Kenya.
-            </p>
-            <p className="govuk-body-s govuk-!-margin-bottom-6">
-              Directory source: <a className="govuk-link" href="https://mfa.go.ke/sites/default/files/2025-06/DIPLOMATIC%20DIRECTORY%20MAY%202025%20FINAL.pdf" target="_blank" rel="noopener noreferrer">Directory of Diplomatic Corps and International Organizations 2025/2026<ExternalLinkIcon /><span className="govuk-visually-hidden"> (PDF, opens in a new tab)</span></a>. Confirm details with the organization before visiting.
             </p>
 
             <div className={styles.tabs} role="group" aria-label="Directory category">
@@ -249,6 +244,9 @@ export default function MissionsDirectoryView({ items, organizations, parentName
                   </div>
                 )}
               </section>
+              <p className="govuk-body-s govuk-!-margin-top-6">
+                Directory source: <a className="govuk-link" href="https://mfa.go.ke/sites/default/files/2025-06/DIPLOMATIC%20DIRECTORY%20MAY%202025%20FINAL.pdf" target="_blank" rel="noopener noreferrer">Directory of Diplomatic Corps and International Organizations 2025/2026<ExternalLinkIcon /><span className="govuk-visually-hidden"> (PDF, opens in a new tab)</span></a>. Confirm details with the organization before visiting.
+              </p>
             </div>
           </div>
       </div>

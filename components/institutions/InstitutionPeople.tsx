@@ -416,6 +416,9 @@ export default async function InstitutionPeople({
     </section>
   );
 
+  const hasPeopleRecords = groups.current.length > 0 || groups.former.length > 0 || groups.other.length > 0;
+  if (!hasPeopleRecords && !afterCurrent) return null;
+
   return (
     <section
       aria-labelledby="institution-people-heading"
