@@ -122,11 +122,19 @@ export default function MissionsDirectoryView({ items, organizations, parentName
     }
     return [...result.entries()];
   }, [directoryEntries]);
-  const availableLetters = useMemo(
-    () => new Set(groups.map(([country]) => country.charAt(0).toLocaleUpperCase())),
-    [groups],
-  );
+  const groupsByLetter = useMemo(() => {
+    const result = new Map<string, typeof groups>();
+    for (const group of groups) {
+      const letter = group[0].charAt(0).toLocaleUpperCase();
+      result.set(letter, [...(result.get(letter) || []), group]);
+    }
+    return [...result.entries()];
+  }, [groups]);
+  const availableLetters = useMemo(() => new Set(groupsByLetter.map(([letter]) => letter)), [groupsByLetter]);
   const countryAnchor = (country: string) => `country-${country.toLocaleLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+  const letterAnchor = (letter: string) => `letter-${letter}`;
+  const phoneNumbers = (value?: string | null) => (value || "").split(/[;,|\n]+|\s+\/\s+/).map((number) => number.trim()).filter(Boolean);
+  const phoneHref = (value: string) => `tel:${value.replace(/[^+\d]/g, "")}`;
 
   return (
     <div className="govuk-width-container">
@@ -178,15 +186,7 @@ export default function MissionsDirectoryView({ items, organizations, parentName
                 </div>
 
                 {activeTab !== "Organizations" && groups.length > 0 && <>
-                  <nav className={styles.alphabet} aria-label="Jump to country initial"><span className="govuk-label govuk-label--s">Browse by letter</span><ul>{"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((letter) => <li key={letter}>{availableLetters.has(letter) ? <a href={`#${countryAnchor(groups.find(([country]) => country.charAt(0).toLocaleUpperCase() === letter)?.[0] || "")}`} className="govuk-link">{letter}</a> : <span aria-disabled="true">{letter}</span>}</li>)}</ul></nav>
-                  {activeTab === "Outbound" && <nav className={styles.countryIndex} aria-label="Country index">
-                    <span className="govuk-label govuk-label--s">Countries served by each letter</span>
-                    <div className={styles.countryIndexGrid}>{"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((letter) => {
-                      const countries = groups.filter(([country]) => country.charAt(0).toLocaleUpperCase() === letter);
-                      if (!countries.length) return null;
-                      return <section key={letter} aria-labelledby={`country-index-${letter}`}><h3 id={`country-index-${letter}`} className="govuk-heading-s govuk-!-margin-bottom-1">{letter}</h3><ul className="govuk-list govuk-!-margin-bottom-3">{countries.map(([country]) => <li key={country}><a className="govuk-link" href={`#${countryAnchor(country)}`}>{country}</a></li>)}</ul></section>;
-                    })}</div>
-                  </nav>}
+                  <nav className={styles.alphabet} aria-label="Jump to country initial"><span className="govuk-label govuk-label--s">Browse by letter</span><ul>{"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((letter) => <li key={letter}>{availableLetters.has(letter) ? <a href={`#${letterAnchor(letter)}`} className="govuk-link">{letter}</a> : <span aria-disabled="true">{letter}</span>}</li>)}</ul></nav>
                 </>}
 
                 {hasRegionalAccreditationResults && <div className="govuk-inset-text" role="status"><strong>Regional accreditation:</strong> these missions serve the country you searched for from another location. Contact the mission before travelling to confirm where services are provided.</div>}
@@ -203,8 +203,7 @@ export default function MissionsDirectoryView({ items, organizations, parentName
                         {organization.physical_address && <p className="govuk-body-s govuk-!-margin-top-1 govuk-!-margin-bottom-1">{organization.physical_address}</p>}
                         <div className={`govuk-body-s ${styles.contact}`}>
                           {organization.email && <a className="govuk-link" href={`mailto:${organization.email}`}>{organization.email}</a>}
-                          {organization.email && organization.phone && <span aria-hidden="true"> · </span>}
-                          {organization.phone && <a className="govuk-link" href={`tel:${organization.phone.replace(/[^+\\d]/g, "")}`}>{organization.phone}</a>}
+                          {phoneNumbers(organization.phone).map((number, index) => <span key={`${number}-${index}`}>{organization.email && index === 0 ? <span aria-hidden="true"> · </span> : index > 0 ? <span aria-hidden="true"> · </span> : null}<a className="govuk-link" href={phoneHref(number)}>{number}</a></span>)}
                           {location && <a className="govuk-link" href={location} target="_blank" rel="noopener noreferrer">Open map pin<ExternalLinkIcon /><span className="govuk-visually-hidden"> (opens in a new tab)</span></a>}
                           {safeExternalUrl(organization.website_url) && <a className="govuk-link" href={safeExternalUrl(organization.website_url) || undefined} target="_blank" rel="noopener noreferrer">Official website<ExternalLinkIcon /><span className="govuk-visually-hidden"> (opens in a new tab)</span></a>}
                         </div>
@@ -216,14 +215,16 @@ export default function MissionsDirectoryView({ items, organizations, parentName
                   <p className="govuk-body">No missions match your search.</p>
                 ) : (
                   <div className="mission-directory-groups">
-                    {groups.map(([country, countryMissions]) => (
-                      <section key={country} className="govuk-!-margin-bottom-6" aria-labelledby={countryAnchor(country)}>
-                        <h2 className={`govuk-heading-m govuk-!-margin-bottom-2 ${styles.countryHeading}`} id={countryAnchor(country)}>{country}</h2>
+                    {groupsByLetter.map(([letter, letterCountries]) => (
+                      <section key={letter} className={styles.letterGroup} aria-labelledby={letterAnchor(letter)}>
+                        <h2 className={`govuk-heading-m govuk-!-margin-bottom-2 ${styles.countryHeading}`} id={letterAnchor(letter)}>{letter}</h2>
+                        {letterCountries.map(([country, countryMissions]) => <section key={country} className="govuk-!-margin-bottom-4" aria-labelledby={countryAnchor(country)}>
+                        <h3 className={`govuk-heading-s govuk-!-margin-bottom-2 ${styles.countryHeading}`} id={countryAnchor(country)}>{country}</h3>
                         <ul className="govuk-list govuk-list--spaced">
                           {countryMissions.map(({ mission, isAccredited }) => (
                             <li key={`${mission.id}-${isAccredited ? "accredited" : "resident"}`} className={styles.entry}>
                               {isAccredited ? <>
-                                <span className="govuk-body">{country} — see </span>
+                                <span className="govuk-body">See </span>
                                 <Link href={`/government/institutions/${mission.slug}`} className="govuk-link govuk-link--no-visited-state govuk-!-font-weight-bold">
                                   {countryName(getExtension(mission).host_country_iso_code)} ({mission.name})
                                 </Link>
@@ -233,8 +234,7 @@ export default function MissionsDirectoryView({ items, organizations, parentName
                                 {mission.physical_address && <p className="govuk-body-s govuk-!-margin-top-1 govuk-!-margin-bottom-1">{mission.physical_address}</p>}
                                 <div className={`govuk-body-s ${styles.contact}`}>
                                   {mission.email && <a className="govuk-link" href={`mailto:${mission.email}`}>{mission.email}</a>}
-                                  {mission.email && mission.phone && <span aria-hidden="true"> · </span>}
-                                  {mission.phone && <a className="govuk-link" href={`tel:${mission.phone.replace(/[^+\\d]/g, "")}`}>{mission.phone}</a>}
+                                  {phoneNumbers(mission.phone).map((number, index) => <span key={`${number}-${index}`}>{mission.email && index === 0 ? <span aria-hidden="true"> · </span> : index > 0 ? <span aria-hidden="true"> · </span> : null}<a className="govuk-link" href={phoneHref(number)}>{number}</a></span>)}
                                   {!mission.email && !mission.phone && <span>Contact details not listed</span>}
                                   {mapLink(mission.map_url, mission.physical_address, mission.name) && <a className="govuk-link" href={mapLink(mission.map_url, mission.physical_address, mission.name) || undefined} target="_blank" rel="noopener noreferrer">Open map pin<ExternalLinkIcon /><span className="govuk-visually-hidden"> (opens in a new tab)</span></a>}
                                   {safeExternalUrl(mission.website_url) && <a className="govuk-link" href={safeExternalUrl(mission.website_url) || undefined} target="_blank" rel="noopener noreferrer">Official website<ExternalLinkIcon /><span className="govuk-visually-hidden"> (opens in a new tab)</span></a>}
@@ -243,6 +243,7 @@ export default function MissionsDirectoryView({ items, organizations, parentName
                             </li>
                           ))}
                         </ul>
+                      </section>)}
                       </section>
                     ))}
                   </div>

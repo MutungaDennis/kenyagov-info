@@ -21,6 +21,10 @@ function safeExternalUrl(value?: string | null) {
   }
 }
 
+function phoneNumbers(value?: string | null) {
+  return (value || "").split(/[;,|\n]+|\s+\/\s+/).map((number) => number.trim()).filter(Boolean);
+}
+
 export default function MissionContactInfo({
   name,
   email,
@@ -43,7 +47,7 @@ export default function MissionContactInfo({
       <h2 id="mission-contact-heading" className="govuk-heading-m">Contact this mission</h2>
       {hasContact ? <dl className="govuk-summary-list">
         {email && <div className="govuk-summary-list__row"><dt className="govuk-summary-list__key">Email</dt><dd className="govuk-summary-list__value"><a className="govuk-link" href={`mailto:${email}`}>{email}</a></dd></div>}
-        {phone && <div className="govuk-summary-list__row"><dt className="govuk-summary-list__key">Telephone</dt><dd className="govuk-summary-list__value"><a className="govuk-link" href={`tel:${phone.replace(/[^+\d]/g, "")}`}>{phone}</a></dd></div>}
+        {phone && <div className="govuk-summary-list__row"><dt className="govuk-summary-list__key">Telephone</dt><dd className="govuk-summary-list__value">{phoneNumbers(phone).map((number, index) => <span key={`${number}-${index}`}>{index > 0 && <><br /><span className="govuk-visually-hidden">Additional telephone number: </span></>}<a className="govuk-link" href={`tel:${number.replace(/[^+\d]/g, "")}`}>{number}</a></span>)}</dd></div>}
         {fax && <div className="govuk-summary-list__row"><dt className="govuk-summary-list__key">Fax</dt><dd className="govuk-summary-list__value">{fax}</dd></div>}
         {physicalAddress && <div className="govuk-summary-list__row"><dt className="govuk-summary-list__key">Street address</dt><dd className="govuk-summary-list__value">{physicalAddress}</dd></div>}
         {postalAddress && <div className="govuk-summary-list__row"><dt className="govuk-summary-list__key">Postal address</dt><dd className="govuk-summary-list__value">{postalAddress}</dd></div>}
