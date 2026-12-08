@@ -4,6 +4,7 @@ import { getAdminServices } from "@/lib/services/queries";
 import { deleteContent, getContent } from "@/lib/content/store";
 import { refreshServices } from "@/lib/content/revalidate";
 import { textToPortableText as paragraphsToPortableText } from "@/lib/portable-text";
+import { normalizeSmartAnswerFlow, validateSmartAnswerFlow } from "@/lib/services/smart-answer";
 
 function randomKey(): string {
   return Math.random().toString(36).slice(2, 10);
@@ -79,6 +80,17 @@ export async function POST(request: NextRequest) {
     const executionMode = String(payload.executionMode || "").trim();
     const processingTime = String(payload.processingTime || "").trim();
     const baseCostLabel = String(payload.baseCostLabel || "").trim();
+    const templateType = payload.template_type === "smart_answer" ? "smart_answer" : payload.template_type === "default" || payload.template_type == null ? "default" : "invalid";
+    let smartAnswerFlow: ReturnType<typeof normalizeSmartAnswerFlow> | null = null;
+
+    if (templateType === "invalid") {
+      return NextResponse.json({ success: false, error: "template_type must be default or smart_answer" }, { status: 400 });
+    }
+    if (templateType === "smart_answer") {
+      const flowError = validateSmartAnswerFlow(payload.smart_answer_flow);
+      if (flowError) return NextResponse.json({ success: false, error: flowError }, { status: 400 });
+      smartAnswerFlow = normalizeSmartAnswerFlow(payload.smart_answer_flow);
+    }
 
     if (!title || !slugRaw || !summary) {
       return NextResponse.json(
@@ -189,6 +201,8 @@ export async function POST(request: NextRequest) {
       _type: "governmentService" as const,
       title,
       slug: { _type: "slug" as const, current: slugRaw },
+      template_type: templateType,
+      smart_answer_flow: smartAnswerFlow,
       summary,
       body: toBodyBlocks(payload.body, payload.bodyParagraphs),
       status: payload.status === "draft" ? "draft" : "published",

@@ -16,6 +16,8 @@ export type ServiceView = {
   slug: string;
   _createdAt?: string; // ✅ ADDED to fix TypeScript build error
   _updatedAt?: string; // ✅ ADDED to fix TypeScript build error
+  template_type: "default" | "smart_answer";
+  smart_answer_flow?: import("@/components/admin/services/types").SmartAnswerFlow | null;
   bodyText?: string;
   body?: unknown;
   providingInstitutions?: Array<{

@@ -9,6 +9,8 @@ import GovUKBreadcrumbs from "@/components/govuk/Breadcrumbs";
 import GovUKSummaryList from "@/components/govuk/SummaryList";
 import FromAttribution from "@/components/site/FromAttribution";
 import ServicePortableText from "@/components/sanity/ServicePortableText";
+import SmartAnswerEntry from "./SmartAnswerEntry";
+import type { SmartAnswerFlow } from "@/components/admin/services/types";
 
 interface MinistryReference {
   name: string;
@@ -22,6 +24,9 @@ interface MinistryReference {
 export interface ServiceClientViewProps {
   service: {
     title: string;
+    slug?: string;
+    template_type?: "default" | "smart_answer";
+    smart_answer_flow?: SmartAnswerFlow | null;
     summary: string;
     body?: unknown;
     reviewedAt?: string;
@@ -168,6 +173,10 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
         </div>
       </>
     );
+  }
+
+  if (service.template_type === "smart_answer") {
+    return <SmartAnswerEntry service={{ title: service.title, summary: service.summary, slug: service.slug || "", beforeYouStart: service.beforeYouStart, requiredDocuments: service.requiredDocuments }} />;
   }
 
   const breadcrumbItems = [

@@ -1,0 +1,141 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import type { SmartAnswerNode, SmartAnswerResult } from "@/components/admin/services/types";
+import type { SmartAnswerHistoryEntry, SmartAnswerResolution } from "@/lib/services/smart-answer";
+
+type Props = {
+  serviceSlug: string;
+  serviceTitle: string;
+  answerValues: string[];
+  resolution: SmartAnswerResolution | (Extract<SmartAnswerResolution, { kind: "result" }> & { resultHtml: string });
+};
+
+function answerUrl(serviceSlug: string, values: string[]) {
+  const root = `/${encodeURIComponent(serviceSlug)}/smart-answer`;
+  return values.length ? `${root}/${values.map(encodeURIComponent).join("/")}` : root;
+}
+
+function AnswerSummary({ serviceSlug, answers }: { serviceSlug: string; answers: SmartAnswerHistoryEntry[] }) {
+  if (!answers.length) return null;
+  return (
+    <section className="govuk-!-margin-top-7" aria-labelledby="answers-heading">
+      <h2 id="answers-heading" className="govuk-heading-m">Your answers</h2>
+      <Link className="govuk-link govuk-!-display-inline-block govuk-!-margin-bottom-3" href={answerUrl(serviceSlug, [])}>Start again</Link>
+      <dl className="govuk-summary-list">
+        {answers.map(({ question, option }, index) => (
+          <div className="govuk-summary-list__row" key={`${question.id}-${index}`}>
+            <dt className="govuk-summary-list__key">{question.question_text}</dt>
+            <dd className="govuk-summary-list__value">{option.label}</dd>
+            <dd className="govuk-summary-list__actions"><Link className="govuk-link" href={answerUrl(serviceSlug, answers.slice(0, index).map((answer) => answer.option.value))}>Change<span className="govuk-visually-hidden"> {question.question_text}</span></Link></dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function QuestionPage({ serviceSlug, serviceTitle, answerValues, question, history }: {
+  serviceSlug: string;
+  serviceTitle: string;
+  answerValues: string[];
+  question: SmartAnswerNode;
+  history: SmartAnswerHistoryEntry[];
+}) {
+  const router = useRouter();
+  const [selected, setSelected] = useState("");
+  const selectedOption = question.options.find((option) => option.value === selected);
+
+  const continueFlow = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!selectedOption) return;
+    router.push(answerUrl(serviceSlug, [...answerValues, selectedOption.value]));
+  };
+
+  const backUrl = history.length
+    ? answerUrl(serviceSlug, answerValues.slice(0, -1))
+    : `/${encodeURIComponent(serviceSlug)}`;
+
+  return (
+    <div className="govuk-grid-row">
+      <div className="govuk-grid-column-two-thirds">
+        <Link href={backUrl} className="govuk-back-link">Back</Link>
+        <p className="govuk-caption-l">{serviceTitle}</p>
+        <form onSubmit={continueFlow}>
+          <fieldset className="govuk-fieldset" aria-describedby="smart-answer-hint">
+            <legend className="govuk-fieldset__legend govuk-fieldset__legend--l">
+              <h1 className="govuk-fieldset__heading">{question.question_text}</h1>
+            </legend>
+            <div id="smart-answer-hint" className="govuk-hint">Select one option.</div>
+            <div className="govuk-radios" data-module="govuk-radios">
+              {question.options.map((option, index) => {
+                const id = `smart-answer-${question.id}-${index}`;
+                return (
+                  <div className="govuk-radios__item" key={id}>
+                    <input className="govuk-radios__input" id={id} name={`answer-${question.id}`} type="radio" value={option.value} checked={selected === option.value} onChange={() => setSelected(option.value)} />
+                    <label className="govuk-label govuk-radios__label" htmlFor={id}>{option.label}</label>
+                  </div>
+                );
+              })}
+            </div>
+          </fieldset>
+          <button className="govuk-button govuk-!-margin-top-5" type="submit" disabled={!selectedOption} data-module="govuk-button">Continue</button>
+        </form>
+        <AnswerSummary serviceSlug={serviceSlug} answers={history} />
+      </div>
+    </div>
+  );
+}
+
+function ResultPage({ serviceSlug, serviceTitle, result, resultHtml, history }: {
+  serviceSlug: string;
+  serviceTitle: string;
+  result: SmartAnswerResult;
+  resultHtml: string;
+  history: SmartAnswerHistoryEntry[];
+}) {
+  return (
+    <div className="govuk-grid-row">
+      <div className="govuk-grid-column-two-thirds">
+        <Link href={answerUrl(serviceSlug, history.slice(0, -1).map((answer) => answer.option.value))} className="govuk-back-link">Back</Link>
+        <p className="govuk-caption-l">{serviceTitle}</p>
+        <h1 className="govuk-heading-xl">Information based on your answers</h1>
+        <AnswerSummary serviceSlug={serviceSlug} answers={history} />
+        <section className="govuk-!-margin-top-7" aria-labelledby="result-heading">
+          <h2 id="result-heading" className="govuk-heading-m">{result.title}</h2>
+          <div className="govuk-body" dangerouslySetInnerHTML={{ __html: resultHtml }} />
+          {result.warning_text?.trim() ? (
+            <div className="govuk-inset-text govuk-!-margin-top-3" role="note">
+              <p className="govuk-body govuk-!-margin-bottom-1"><strong>Warning</strong></p>
+              <p className="govuk-body govuk-!-margin-bottom-0">{result.warning_text}</p>
+            </div>
+          ) : null}
+          {result.fee_summary?.trim() ? <p className="govuk-body"><strong>Fee:</strong> {result.fee_summary}</p> : null}
+          {result.documents_required.length ? <><h3 className="govuk-heading-s">Documents you may need</h3><ul className="govuk-list govuk-list--bullet">{result.documents_required.map((document, index) => <li key={`result-doc-${index}`}>{document}</li>)}</ul></> : null}
+          <a className="govuk-button" href={result.official_url} target="_blank" rel="noopener noreferrer" data-module="govuk-button">Continue to the official service<span className="govuk-visually-hidden"> (opens in a new tab)</span></a>
+        </section>
+        <p className="govuk-body"><Link href={`/${encodeURIComponent(serviceSlug)}`} className="govuk-link">Return to the service guide</Link></p>
+      </div>
+    </div>
+  );
+}
+
+export default function SmartAnswerClientView({ serviceSlug, serviceTitle, answerValues, resolution }: Props) {
+  if (resolution.kind === "invalid") {
+    return (
+      <div className="govuk-grid-row"><div className="govuk-grid-column-two-thirds">
+        <div className="govuk-error-summary" role="alert"><h1 className="govuk-error-summary__title">We could not find that answer path</h1><div className="govuk-error-summary__body"><p className="govuk-body">The service guide may have changed since this address was created.</p></div></div>
+        <Link href={`/${encodeURIComponent(serviceSlug)}/smart-answer`} className="govuk-button">Start again</Link>
+      </div></div>
+    );
+  }
+
+  if (resolution.kind === "result") {
+    const resultHtml = "resultHtml" in resolution ? resolution.resultHtml : "";
+    return <ResultPage serviceSlug={serviceSlug} serviceTitle={serviceTitle} result={resolution.result} resultHtml={resultHtml} history={resolution.history} />;
+  }
+
+  return <QuestionPage key={`${resolution.question.id}:${answerValues.join("/")}`} serviceSlug={serviceSlug} serviceTitle={serviceTitle} answerValues={answerValues} question={resolution.question} history={resolution.history} />;
+}
