@@ -114,7 +114,7 @@ function ResultPage({ serviceSlug, serviceTitle, result, resultHtml, history }: 
           ) : null}
           {result.fee_summary?.trim() ? <p className="govuk-body"><strong>Fee:</strong> {result.fee_summary}</p> : null}
           {result.documents_required.length ? <><h3 className="govuk-heading-s">Documents you may need</h3><ul className="govuk-list govuk-list--bullet">{result.documents_required.map((document, index) => <li key={`result-doc-${index}`}>{document}</li>)}</ul></> : null}
-          <a className="govuk-button" href={result.official_url} target="_blank" rel="noopener noreferrer" data-module="govuk-button">Continue to the official service<span className="govuk-visually-hidden"> (opens in a new tab)</span></a>
+          {result.official_url ? <a className="govuk-button" href={result.official_url} target="_blank" rel="noopener noreferrer" data-module="govuk-button">Continue to the official service<span className="govuk-visually-hidden"> (opens in a new tab)</span></a> : null}
         </section>
         <p className="govuk-body"><Link href={`/${encodeURIComponent(serviceSlug)}`} className="govuk-link">Return to the service guide</Link></p>
       </div>
