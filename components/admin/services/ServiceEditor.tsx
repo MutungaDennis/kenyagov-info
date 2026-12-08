@@ -11,6 +11,8 @@ import {
 } from "./types";
 import { CheckboxMultiSelect, ExpandableTextarea } from "./form-controls";
 import InstitutionMultiPicker from "./InstitutionMultiPicker";
+import SmartAnswerBuilder from "./SmartAnswerBuilder";
+import { validateSmartAnswerFlow } from "@/lib/services/smart-answer";
 
 function slugify(input: string): string {
   return input
@@ -75,11 +77,18 @@ export default function ServiceEditor({
       setError("Add a clear title and a short summary before saving.");
       return;
     }
-    if (form.steps.length > 7) {
+    if (form.template_type === "smart_answer") {
+      const flowError = validateSmartAnswerFlow(form.smart_answer_flow);
+      if (flowError) {
+        setError(flowError);
+        return;
+      }
+    }
+    if (form.template_type === "default" && form.steps.length > 7) {
       setError("Keep the main journey to 7 steps or fewer. Put alternatives in Service pathways.");
       return;
     }
-    if (form.executionMode === "online" && form.physicalVisits.length > 0) {
+    if (form.template_type === "default" && form.executionMode === "online" && form.physicalVisits.length > 0) {
       setError("This service is marked online only. Remove physical visits or change the application channel.");
       return;
     }
@@ -145,6 +154,15 @@ export default function ServiceEditor({
           </div>
         </div>
       )}
+
+      <div className="govuk-form-group">
+        <label className="govuk-label" htmlFor="svc-template-type">Template type</label>
+        <select className="govuk-select" id="svc-template-type" value={form.template_type} onChange={(event) => set("template_type", event.target.value as ServiceFormState["template_type"])}>
+          <option value="default">Default</option>
+          <option value="smart_answer">Smart Answer</option>
+        </select>
+        <div className="govuk-hint">Smart Answer guides ask branching questions and show a tailored result. Existing guides stay on Default unless changed here.</div>
+      </div>
 
       <fieldset className="govuk-fieldset govuk-!-margin-bottom-6">
         <legend className="govuk-fieldset__legend govuk-fieldset__legend--m">
@@ -271,6 +289,8 @@ export default function ServiceEditor({
         </div>
       </fieldset>
 
+      {form.template_type === "default" ? (
+        <>
       <fieldset className="govuk-fieldset govuk-!-margin-bottom-6">
         <legend className="govuk-fieldset__legend govuk-fieldset__legend--m">
           How people use this service
@@ -806,6 +826,14 @@ export default function ServiceEditor({
           onChange={(ids) => set("relatedServiceIds", ids)}
         />
       </div>
+
+        </>
+      ) : (
+        <SmartAnswerBuilder
+          flow={form.smart_answer_flow}
+          onChange={(smart_answer_flow) => set("smart_answer_flow", smart_answer_flow)}
+        />
+      )}
 
       <div className="govuk-button-group">
         <button

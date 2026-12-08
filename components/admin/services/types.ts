@@ -4,7 +4,39 @@ export type WarningCallout = { title: string; message: string };
 export type EdgeCaseScenario = { scenario: string; guidance: string; sourceUrl?: string };
 export type FeeItem = { itemName: string; amount: string; condition?: string };
 
+export interface SmartAnswerOption {
+  label: string;
+  value: string;
+  next_question_id?: string;
+  result_id?: string;
+}
+
+export interface SmartAnswerNode {
+  id: string;
+  question_text: string;
+  slug: string;
+  type: "radio";
+  options: SmartAnswerOption[];
+}
+
+export interface SmartAnswerResult {
+  id: string;
+  title: string;
+  content: string;
+  fee_summary: string;
+  documents_required: string[];
+  warning_text?: string;
+  official_url: string;
+}
+
+export interface SmartAnswerFlow {
+  questions: SmartAnswerNode[];
+  results: SmartAnswerResult[];
+}
+
 export type ServiceFormState = {
+  template_type: "default" | "smart_answer";
+  smart_answer_flow: SmartAnswerFlow;
   _id?: string;
   title: string;
   slug: string;
@@ -90,6 +122,8 @@ export type ServiceListRow = {
 
 export function emptyServiceForm(): ServiceFormState {
   return {
+    template_type: "default",
+    smart_answer_flow: { questions: [], results: [] },
     title: "",
     slug: "",
     summary: "",
@@ -170,6 +204,10 @@ export function detailToForm(data: Record<string, unknown>): ServiceFormState {
   return {
     ...base,
     _id: d._id ? String(d._id) : undefined,
+    template_type: d.template_type === "smart_answer" ? "smart_answer" : "default",
+    smart_answer_flow: d.smart_answer_flow && typeof d.smart_answer_flow === "object"
+      ? d.smart_answer_flow as SmartAnswerFlow
+      : { questions: [], results: [] },
     title: String(d.title || ""),
     slug: String(d.slug?.current || d.slug || ""),
     summary: String(d.summary || ""),
@@ -262,6 +300,8 @@ export function detailToForm(data: Record<string, unknown>): ServiceFormState {
 export function formToPayload(form: ServiceFormState) {
   return {
     _id: form._id,
+    template_type: form.template_type,
+    smart_answer_flow: form.template_type === "smart_answer" ? form.smart_answer_flow : null,
     title: form.title,
     slug: form.slug,
     summary: form.summary,

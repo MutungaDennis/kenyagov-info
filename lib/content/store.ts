@@ -11,6 +11,8 @@ const SERVICE_EXTENSION_FIELDS = [
   "edge_cases",
   "international_use_guidance",
   "gazette_reference",
+  "template_type",
+  "smart_answer_flow",
 ] as const;
 
 function rowToDocument(row: Record<string, unknown>): ContentDocument {
