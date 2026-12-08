@@ -9,10 +9,12 @@ export interface SmartAnswerOption {
   value: string;
   next_question_id?: string;
   result_id?: string;
+  end_flow?: boolean;
 }
 
 export interface SmartAnswerNode {
   id: string;
+  name?: string;
   question_text: string;
   slug: string;
   type: "radio";
@@ -21,6 +23,7 @@ export interface SmartAnswerNode {
 
 export interface SmartAnswerResult {
   id: string;
+  name?: string;
   title: string;
   content: string;
   fee_summary: string;

@@ -137,5 +137,18 @@ export default function SmartAnswerClientView({ serviceSlug, serviceTitle, answe
     return <ResultPage serviceSlug={serviceSlug} serviceTitle={serviceTitle} result={resolution.result} resultHtml={resultHtml} history={resolution.history} />;
   }
 
+  if (resolution.kind === "end") {
+    return (
+      <div className="govuk-grid-row"><div className="govuk-grid-column-two-thirds">
+        <Link href={answerUrl(serviceSlug, answerValues.slice(0, -1))} className="govuk-back-link">Back</Link>
+        <p className="govuk-caption-l">{serviceTitle}</p>
+        <h1 className="govuk-heading-xl">This flow has ended</h1>
+        <p className="govuk-body">No further steps are available for this answer.</p>
+        <AnswerSummary serviceSlug={serviceSlug} answers={resolution.history} />
+        <p className="govuk-body"><Link href={`/${encodeURIComponent(serviceSlug)}/smart-answer`} className="govuk-button">Start again</Link></p>
+      </div></div>
+    );
+  }
+
   return <QuestionPage key={`${resolution.question.id}:${answerValues.join("/")}`} serviceSlug={serviceSlug} serviceTitle={serviceTitle} answerValues={answerValues} question={resolution.question} history={resolution.history} />;
 }
