@@ -41,8 +41,9 @@ describe("Smart Answer routes", () => {
     expect(resolveSmartAnswerRoute(flow, ["outside-nairobi", "yes"]).kind).toBe("invalid");
   });
 
-  it("validates flow destinations and URLs", () => {
+  it("validates flow destinations and URLs while allowing a blank optional official link", () => {
     expect(validateSmartAnswerFlow(flow)).toBeNull();
+    expect(validateSmartAnswerFlow({ ...flow, results: flow.results.map((result) => ({ ...result, official_url: "" })) })).toBeNull();
     expect(validateSmartAnswerFlow({ ...flow, questions: [{ ...flow.questions[0], options: [{ label: "Broken", value: "broken", next_question_id: "missing" }, flow.questions[0].options[1]] }] })).toContain("no longer exists");
   });
 

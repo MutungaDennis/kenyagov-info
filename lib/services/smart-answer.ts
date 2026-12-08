@@ -42,7 +42,6 @@ export function validateSmartAnswerFlow(value: unknown): string | null {
     if (typeof slug !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || questionSlugs.has(slug)) return "Each question needs a unique URL slug using lowercase letters, numbers and hyphens.";
     questionSlugs.add(slug);
     if (typeof questionText !== "string" || !questionText.trim() || questionText.length > 500) return "Each question needs text (up to 500 characters).";
-    if (questionValue.name !== undefined && (typeof questionValue.name !== "string" || questionValue.name.length > 200)) return "Question names must be 200 characters or fewer.";
     if (questionValue.type !== "radio" || !Array.isArray(options) || options.length < 1 || options.length > 15) return "Each question needs at least one and no more than 15 radio options.";
     const optionValues = new Set<string>();
     for (const optionValue of options as unknown[]) {
@@ -73,7 +72,6 @@ export function validateSmartAnswerFlow(value: unknown): string | null {
   for (const resultValue of results as unknown[]) {
     if (!isRecord(resultValue)) return "Each result must be an object.";
     const id = resultValue.id;
-    const name = resultValue.name;
     const title = resultValue.title;
     const content = resultValue.content;
     const feeSummary = resultValue.fee_summary;
@@ -82,18 +80,19 @@ export function validateSmartAnswerFlow(value: unknown): string | null {
     const officialUrl = resultValue.official_url;
     if (typeof id !== "string" || !id.trim() || id.length > 120 || resultIds.has(id) || questionIds.has(id)) return "Each result needs a unique ID.";
     resultIds.add(id);
-    if (name !== undefined && (typeof name !== "string" || name.length > 200)) return "Result names must be 200 characters or fewer.";
     if (typeof title !== "string" || !title.trim() || title.length > 200) return "Each result needs a title (up to 200 characters).";
     if (typeof content !== "string" || !content.trim() || content.length > 20000) return "Each result needs content (up to 20,000 characters).";
     if (typeof feeSummary !== "string" || feeSummary.length > 1000) return "Fee summaries must be 1,000 characters or fewer.";
     if (!Array.isArray(documents) || documents.length > 50 || documents.some((item) => typeof item !== "string" || item.length > 500)) return "Check the result document list.";
     if (warning !== undefined && (typeof warning !== "string" || warning.length > 3000)) return "Warnings must be 3,000 characters or fewer.";
     if (typeof officialUrl !== "string" || officialUrl.length > 2048) return "Each result needs a valid official URL.";
-    try {
-      const url = new URL(officialUrl);
-      if (!["http:", "https:"].includes(url.protocol)) return "Each result needs an official HTTP or HTTPS URL.";
-    } catch {
-      return "Each result needs a valid official URL.";
+    if (officialUrl !== "") {
+      try {
+        const url = new URL(officialUrl);
+        if (!["http:", "https:"].includes(url.protocol)) return "Each result needs an official HTTP or HTTPS URL.";
+      } catch {
+        return "Each result needs a valid official URL.";
+      }
     }
   }
 
@@ -126,7 +125,6 @@ export function normalizeSmartAnswerFlow(value: unknown): SmartAnswerFlow {
   return {
     questions: flow.questions.map((question) => ({
       id: question.id,
-      ...(question.name?.trim() ? { name: question.name.trim() } : {}),
       question_text: question.question_text.trim(),
       slug: question.slug,
       type: "radio",
@@ -140,7 +138,6 @@ export function normalizeSmartAnswerFlow(value: unknown): SmartAnswerFlow {
     })),
     results: flow.results.map((result) => ({
       id: result.id,
-      ...(result.name?.trim() ? { name: result.name.trim() } : {}),
       title: result.title.trim(),
       content: result.content.trim(),
       fee_summary: result.fee_summary.trim(),
