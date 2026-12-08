@@ -48,7 +48,21 @@ describe("Smart Answer routes", () => {
 
   it("rejects malformed nested options without throwing", () => {
     expect(validateSmartAnswerFlow({ ...flow, questions: [null, ...flow.questions] })).toContain("question");
-    expect(validateSmartAnswerFlow({ ...flow, questions: [{ ...flow.questions[0], options: [null] }] })).toContain("2 to 15");
+    expect(validateSmartAnswerFlow({ ...flow, questions: [{ ...flow.questions[0], options: [null] }] })).toContain("option must be an object");
+  });
+
+  it("accepts an explicit end-flow destination", () => {
+    const terminalFlow = {
+      ...flow,
+      questions: [{ ...flow.questions[0], options: [{ label: "Stop here", value: "stop-here", end_flow: true }] }],
+    };
+    expect(validateSmartAnswerFlow(terminalFlow)).toBeNull();
+    expect(resolveSmartAnswerRoute(terminalFlow, ["stop-here"]).kind).toBe("end");
+  });
+
+  it("rejects orphan questions and empty option lists", () => {
+    expect(validateSmartAnswerFlow({ ...flow, questions: [...flow.questions, { ...flow.questions[1], id: "orphan", slug: "orphan", options: [{ label: "End", value: "end", end_flow: true }] }] })).toContain("reachable");
+    expect(validateSmartAnswerFlow({ ...flow, questions: [{ ...flow.questions[0], options: [] }] })).toContain("at least one");
   });
 
   it("persists only allowlisted Smart Answer fields", () => {

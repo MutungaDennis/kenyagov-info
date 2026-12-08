@@ -13,6 +13,7 @@ export type SmartAnswerHistoryEntry = {
 export type SmartAnswerResolution =
   | { kind: "question"; question: SmartAnswerNode; history: SmartAnswerHistoryEntry[] }
   | { kind: "result"; result: SmartAnswerResult; history: SmartAnswerHistoryEntry[] }
+  | { kind: "end"; history: SmartAnswerHistoryEntry[] }
   | { kind: "invalid" };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -29,7 +30,7 @@ export function validateSmartAnswerFlow(value: unknown): string | null {
 
   const questionIds = new Set<string>();
   const questionSlugs = new Set<string>();
-  const destinations: Array<{ nextQuestionId?: string; resultId?: string }> = [];
+  const destinations: Array<{ nextQuestionId?: string; resultId?: string; endFlow?: boolean }> = [];
   for (const questionValue of questions as unknown[]) {
     if (!isRecord(questionValue)) return "Each question must be an object.";
     const id = questionValue.id;
@@ -41,7 +42,8 @@ export function validateSmartAnswerFlow(value: unknown): string | null {
     if (typeof slug !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || questionSlugs.has(slug)) return "Each question needs a unique URL slug using lowercase letters, numbers and hyphens.";
     questionSlugs.add(slug);
     if (typeof questionText !== "string" || !questionText.trim() || questionText.length > 500) return "Each question needs text (up to 500 characters).";
-    if (questionValue.type !== "radio" || !Array.isArray(options) || options.length < 2 || options.length > 15) return "Each question needs 2 to 15 radio options.";
+    if (questionValue.name !== undefined && (typeof questionValue.name !== "string" || questionValue.name.length > 200)) return "Question names must be 200 characters or fewer.";
+    if (questionValue.type !== "radio" || !Array.isArray(options) || options.length < 1 || options.length > 15) return "Each question needs at least one and no more than 15 radio options.";
     const optionValues = new Set<string>();
     for (const optionValue of options as unknown[]) {
       if (!isRecord(optionValue)) return "Each option must be an object.";
@@ -49,17 +51,20 @@ export function validateSmartAnswerFlow(value: unknown): string | null {
       const optionSlug = optionValue.value;
       const nextQuestionId = optionValue.next_question_id;
       const resultId = optionValue.result_id;
+      const endFlow = optionValue.end_flow;
       if (typeof label !== "string" || !label.trim() || label.length > 200) return "Each option needs a label (up to 200 characters).";
       if (typeof optionSlug !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(optionSlug) || optionValues.has(optionSlug)) return "Each option needs a unique URL value using lowercase letters, numbers and hyphens.";
       optionValues.add(optionSlug);
       const hasQuestion = typeof nextQuestionId === "string" && Boolean(nextQuestionId.trim());
       const hasResult = typeof resultId === "string" && Boolean(resultId.trim());
-      if (hasQuestion === hasResult) return "Each option must link to exactly one next question or result.";
+      const isEnd = endFlow === true;
+      if (Number(hasQuestion) + Number(hasResult) + Number(isEnd) !== 1) return "Each option must link to a question, a result, or explicitly end the flow.";
       if (hasQuestion && (nextQuestionId as string).length > 120) return "Question destination IDs must be 120 characters or fewer.";
       if (hasResult && (resultId as string).length > 120) return "Result destination IDs must be 120 characters or fewer.";
       destinations.push({
         ...(hasQuestion ? { nextQuestionId: nextQuestionId as string } : {}),
         ...(hasResult ? { resultId: resultId as string } : {}),
+        ...(isEnd ? { endFlow: true } : {}),
       });
     }
   }
@@ -68,6 +73,7 @@ export function validateSmartAnswerFlow(value: unknown): string | null {
   for (const resultValue of results as unknown[]) {
     if (!isRecord(resultValue)) return "Each result must be an object.";
     const id = resultValue.id;
+    const name = resultValue.name;
     const title = resultValue.title;
     const content = resultValue.content;
     const feeSummary = resultValue.fee_summary;
@@ -76,6 +82,7 @@ export function validateSmartAnswerFlow(value: unknown): string | null {
     const officialUrl = resultValue.official_url;
     if (typeof id !== "string" || !id.trim() || id.length > 120 || resultIds.has(id) || questionIds.has(id)) return "Each result needs a unique ID.";
     resultIds.add(id);
+    if (name !== undefined && (typeof name !== "string" || name.length > 200)) return "Result names must be 200 characters or fewer.";
     if (typeof title !== "string" || !title.trim() || title.length > 200) return "Each result needs a title (up to 200 characters).";
     if (typeof content !== "string" || !content.trim() || content.length > 20000) return "Each result needs content (up to 20,000 characters).";
     if (typeof feeSummary !== "string" || feeSummary.length > 1000) return "Fee summaries must be 1,000 characters or fewer.";
@@ -94,6 +101,23 @@ export function validateSmartAnswerFlow(value: unknown): string | null {
     if (destination.nextQuestionId && !questionIds.has(destination.nextQuestionId)) return "An option points to a question that no longer exists.";
     if (destination.resultId && !resultIds.has(destination.resultId)) return "An option points to a result that no longer exists.";
   }
+
+  const reachable = new Set<string>();
+  const pending = [questions[0] as Record<string, unknown>];
+  while (pending.length) {
+    const question = pending.pop();
+    if (!question || typeof question.id !== "string" || reachable.has(question.id)) continue;
+    reachable.add(question.id);
+    if (Array.isArray(question.options)) {
+      for (const option of question.options) {
+        if (isRecord(option) && typeof option.next_question_id === "string") {
+          const next = (questions as Array<Record<string, unknown>>).find((item) => isRecord(item) && item.id === option.next_question_id);
+          if (next) pending.push(next);
+        }
+      }
+    }
+  }
+  if (reachable.size !== questions.length) return "Every question must be reachable from Question 1 through an option.";
   return null;
 }
 
@@ -102,6 +126,7 @@ export function normalizeSmartAnswerFlow(value: unknown): SmartAnswerFlow {
   return {
     questions: flow.questions.map((question) => ({
       id: question.id,
+      ...(question.name?.trim() ? { name: question.name.trim() } : {}),
       question_text: question.question_text.trim(),
       slug: question.slug,
       type: "radio",
@@ -110,10 +135,12 @@ export function normalizeSmartAnswerFlow(value: unknown): SmartAnswerFlow {
         value: option.value,
         ...(option.next_question_id ? { next_question_id: option.next_question_id } : {}),
         ...(option.result_id ? { result_id: option.result_id } : {}),
+        ...(option.end_flow ? { end_flow: true } : {}),
       })),
     })),
     results: flow.results.map((result) => ({
       id: result.id,
+      ...(result.name?.trim() ? { name: result.name.trim() } : {}),
       title: result.title.trim(),
       content: result.content.trim(),
       fee_summary: result.fee_summary.trim(),
@@ -139,6 +166,10 @@ export function resolveSmartAnswerRoute(
     const option = question.options.find((item) => item.value === values[index]);
     if (!option) return { kind: "invalid" };
     history.push({ question, option });
+
+    if (option.end_flow) {
+      return index === values.length - 1 ? { kind: "end", history } : { kind: "invalid" };
+    }
 
     if (option.result_id) {
       const result = results.get(option.result_id);
