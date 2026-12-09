@@ -1,6 +1,7 @@
 import "server-only";
 import { createPublicClient } from "@/lib/supabase/public";
 import { collectExportRows, rowsToCsv, rowsToXml } from "./export-format";
+import { recordOpenDataDownload } from "./download-analytics";
 
 // Only the five previously published exports. Never accept a table/column from the URL.
 const EXPORTS = {
@@ -66,6 +67,13 @@ export async function datasetExport(request: Request, dataset: ExportDataset) {
       "Link": `</open-data/${dataset}>; rel="describedby", </open-data/standards>; rel="license"`,
     };
     const body = format === "csv" ? rowsToCsv(rows, config.fields) : format === "xml" ? rowsToXml(rows, config.fields, dataset) : JSON.stringify(rows);
+    const appliedFilters: Record<string, string | boolean> = {};
+    for (const key of ["county", "constituency", "ward"] as const) {
+      const value = params.get(key)?.trim();
+      if (value) appliedFilters[key] = value;
+    }
+    if (term) appliedFilters.search = true;
+    await recordOpenDataDownload({ dataset, format, rowCount: rows.length, filters: appliedFilters });
     return new Response(body, { headers });
   } catch {
     return Response.json({ error: "The complete export could not be generated. Please try again or use a county/constituency filter for polling stations." }, { status: 503, headers: { "Cache-Control": "no-store" } });

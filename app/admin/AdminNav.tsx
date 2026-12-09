@@ -79,6 +79,7 @@ const NAV_SECTIONS: NavSection[] = [
     heading: "System",
     items: [
       { segment: "analytics", label: "Analytics" },
+      { segment: "open-data-downloads", label: "Open-data downloads" },
       { segment: "site-status", label: "Site status" },
       {
         segment: "",
