@@ -11,6 +11,7 @@ import {
   getDatasetMetadata,
 } from "@/lib/open-data/catalogue";
 import { getDatasetSummary } from "@/lib/open-data/aggregates";
+import { getDatasetDownloadCount } from "@/lib/open-data/download-analytics";
 
 export const revalidate = 3600;
 
@@ -39,7 +40,15 @@ export default async function OpenDataDatasetPage({ params }: PageProps) {
   const ds = getDataset(slug);
   if (!ds) notFound();
 
-  const summary = await getDatasetSummary(slug);
+  const [summary, downloadCount] = await Promise.all([
+    getDatasetSummary(slug),
+    ds.exportEndpoint
+      ? getDatasetDownloadCount(slug).catch((error) => {
+          console.error("[open-data] Could not load public download count:", error);
+          return 0;
+        })
+      : Promise.resolve(0),
+  ]);
   const meta = getDatasetMetadata(ds);
 
   const updatedLabel = summary
@@ -162,6 +171,7 @@ export default async function OpenDataDatasetPage({ params }: PageProps) {
           <DatasetDownloads
             exportEndpoint={ds.exportEndpoint}
             title={ds.title}
+            downloadCount={downloadCount}
           />
 
           {ds.exportEndpoint?.includes("wards") && (

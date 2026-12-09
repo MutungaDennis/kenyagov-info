@@ -1,5 +1,6 @@
 import "server-only";
 
+import { OPEN_DATASETS } from "@/lib/open-data/catalogue";
 import { requireAdmin } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 
@@ -35,6 +36,16 @@ export async function recordOpenDataDownload(event: {
   }
 }
 
+export async function getDatasetDownloadCount(dataset: string) {
+  const { count, error } = await createServiceClient()
+    .from("open_data_downloads")
+    .select("id", { count: "exact", head: true })
+    .eq("dataset", dataset);
+
+  if (error) throw new Error("Could not load dataset download count.");
+  return count ?? 0;
+}
+
 export async function getOpenDataDownloadAnalytics() {
   await requireAdmin();
   const supabase = createServiceClient();
@@ -56,10 +67,21 @@ export async function getOpenDataDownloadAnalytics() {
   const failed = [allTime, lastSevenDays, lastThirtyDays, recent].find((result) => result.error);
   if (failed?.error) throw new Error("Could not load open-data download analytics.");
 
+  const downloadsByDataset = await Promise.all(
+    OPEN_DATASETS.map(async (dataset) => ({
+      dataset: dataset.slug,
+      title: dataset.title,
+      downloadCount: await getDatasetDownloadCount(dataset.slug),
+    })),
+  );
+
   return {
     totalDownloads: allTime.count ?? 0,
     downloadsLastSevenDays: lastSevenDays.count ?? 0,
     downloadsLastThirtyDays: lastThirtyDays.count ?? 0,
+    downloadsByDataset: downloadsByDataset.sort(
+      (a, b) => b.downloadCount - a.downloadCount || a.title.localeCompare(b.title),
+    ),
     recentDownloads: (recent.data ?? []) as OpenDataDownload[],
   };
 }

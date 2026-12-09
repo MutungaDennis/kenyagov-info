@@ -3,10 +3,11 @@ import Link from "next/link";
 type Props = {
   exportEndpoint?: string;
   title: string;
+  downloadCount: number;
 };
 
 /** CSV / JSON / XML download buttons for a dataset export route */
-export default function DatasetDownloads({ exportEndpoint, title }: Props) {
+export default function DatasetDownloads({ exportEndpoint, title, downloadCount }: Props) {
   if (!exportEndpoint) {
     return (
       <p className="govuk-inset-text">
@@ -27,6 +28,9 @@ export default function DatasetDownloads({ exportEndpoint, title }: Props) {
   return (
     <div className="govuk-!-margin-bottom-6">
       <h2 className="govuk-heading-m">Download full dataset</h2>
+      <p className="govuk-body-s">
+        {downloadCount.toLocaleString("en-KE")} successful download{downloadCount === 1 ? "" : "s"} to date.
+      </p>
       <p className="govuk-body">
         CSV, JSON and XML are open, machine-readable formats for spreadsheets, applications and systems integration. No account is
         needed. Downloads contain all matching published records; large files may
