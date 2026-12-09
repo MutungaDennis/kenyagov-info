@@ -1,4 +1,5 @@
 import { requireAdminApi, slugify } from "@/lib/admin-api";
+import { revalidateTag } from "next/cache";
 import { schoolCreateSchema } from "@/lib/schools/admin-schema";
 import { schoolWriteFailure } from "@/lib/schools/write-error";
 
@@ -47,5 +48,6 @@ export async function POST(request: Request) {
     return reply({ error: failure.message }, failure.status);
   }
 
+  revalidateTag("public-schools", { expire: 0 });
   return reply(data, 201);
 }
