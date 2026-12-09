@@ -283,8 +283,8 @@ export function detailToForm(data: Record<string, unknown>): ServiceFormState {
     categoryId: Array.isArray(d.categoryIds) && d.categoryIds[0]
       ? String(d.categoryIds[0])
       : "",
-    subTopicHeading: "General",
-    subSubTopicHeading: "",
+    subTopicHeading: String(d.subTopicHeading || "General"),
+    subSubTopicHeading: String(d.subSubTopicHeading || ""),
     
     // ✅ FOOLPROOF MAPPING: Checks for BOTH snake_case (DB) and camelCase (API)
     criticalBlockers: Array.isArray(d.criticalBlockers || d.critical_blockers) 

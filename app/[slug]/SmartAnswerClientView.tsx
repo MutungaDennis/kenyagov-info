@@ -103,7 +103,6 @@ function ResultPage({ serviceSlug, serviceTitle, result, resultHtml, history }: 
         <Link href={answerUrl(serviceSlug, history.slice(0, -1).map((answer) => answer.option.value))} className="govuk-back-link">Back</Link>
         <p className="govuk-caption-l">{serviceTitle}</p>
         <h1 className="govuk-heading-xl">Information based on your answers</h1>
-        <AnswerSummary serviceSlug={serviceSlug} answers={history} />
         <section className="govuk-!-margin-top-7" aria-labelledby="result-heading">
           <h2 id="result-heading" className="govuk-heading-m">{result.title}</h2>
           <div className="govuk-body" dangerouslySetInnerHTML={{ __html: resultHtml }} />
@@ -117,6 +116,7 @@ function ResultPage({ serviceSlug, serviceTitle, result, resultHtml, history }: 
           {result.documents_required.length ? <><h3 className="govuk-heading-s">Documents you may need</h3><ul className="govuk-list govuk-list--bullet">{result.documents_required.map((document, index) => <li key={`result-doc-${index}`}>{document}</li>)}</ul></> : null}
           {result.official_url ? <a className="govuk-button" href={result.official_url} target="_blank" rel="noopener noreferrer" data-module="govuk-button">Continue to the Official Service<ExternalLinkIcon /><span className="govuk-visually-hidden"> (opens in a new tab)</span></a> : null}
         </section>
+        <AnswerSummary serviceSlug={serviceSlug} answers={history} />
         <p className="govuk-body"><Link href={`/${encodeURIComponent(serviceSlug)}`} className="govuk-link">Return to the service guide</Link></p>
       </div>
     </div>

@@ -104,7 +104,7 @@ export default function ServicesClientView({
               <h2 id={`group-${heading}`} className="govuk-heading-l">{heading}</h2>
               <ChevronLinkList
                 ariaLabel={heading}
-                items={items.map((service) => ({ href: `/${service.slug}`, title: service.title, description: service.summary, meta: service.providingBody || undefined }))}
+                items={items.map((service) => ({ href: `/${service.slug}`, title: service.title, meta: service.providingBody || undefined }))}
               />
             </section>
           ))}

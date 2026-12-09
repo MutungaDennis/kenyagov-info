@@ -191,15 +191,23 @@ export async function getServiceBySlug(slug: string): Promise<ServiceView | null
 export async function getAdminServices(db: SupabaseClient, id?: string) {
   const { services, categories, providers, links } = await serviceCatalogue(db);
   
-  const rows = services.map(s => ({
+  const rows = services.map(s => {
+    const serviceLinks = links.filter((link) => link.service_id === s._id);
+    const selectedLink = serviceLinks.find((link) => link.heading !== "General") || serviceLinks[0];
+    const selectedCategory = categories.find((category) => category._id === selectedLink?.category_id);
+    const linkedTopic = selectedCategory?.subTopics?.find((topic) => topic.heading === selectedLink?.heading);
+
+    return {
     ...s, 
     slug: getSlug(s), 
     portalCount: (s as any).transactionPortals?.length || 0,
     providingBodyIds: ((s as any).providingBodies || []).map((r: any) => r._ref),
     relatedServiceIds: ((s as any).relatedServices || []).map((r: any) => r._ref),
     relatedServiceSlugs: services.filter(r => (s as any).relatedServices?.some((ref: any) => ref._ref === r._id)).map(r => getSlug(r)),
-    categoryIds: [...new Set(links.filter(l => l.service_id === s._id).map(l => l.category_id))],
-    categoryTitles: categories.filter(c => links.some(l => l.service_id === s._id && l.category_id === c._id)).map(c => c.title),
+    categoryIds: selectedLink ? [selectedLink.category_id, ...new Set(serviceLinks.map((link) => link.category_id).filter((categoryId) => categoryId !== selectedLink.category_id))] : [],
+    subTopicHeading: linkedTopic?.parentHeading || selectedLink?.heading || "General",
+    subSubTopicHeading: linkedTopic?.parentHeading ? selectedLink?.heading || "" : "",
+    categoryTitles: categories.filter(c => serviceLinks.some(link => link.category_id === c._id)).map(c => c.title),
     
     // EXPLICITLY PASS THE SNAKE_CASE FIELDS TO THE ADMIN FRONTEND (and camelCase fallback)
     criticalBlockers: (s as any).criticalBlockers || (s as any).critical_blockers || [],
@@ -207,7 +215,8 @@ export async function getAdminServices(db: SupabaseClient, id?: string) {
     edgeCases: (s as any).edgeCases || (s as any).edge_cases || [],
     internationalUseGuidance: (s as any).internationalUseGuidance || (s as any).international_use_guidance || "",
     gazetteReference: (s as any).gazetteReference || (s as any).gazette_reference || "",
-  }));
+    };
+  });
 
   return { 
     data: id ? rows.find(s => s._id === id) || null : rows,
