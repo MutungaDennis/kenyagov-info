@@ -6,6 +6,7 @@ import { getContent, listContent } from "@/lib/content/store";
 // --- NEW GOV.UK TYPES ---
 export type CriticalBlocker = { title: string; message: string };
 export type WarningCallout = { title: string; message: string };
+export type PublicWarning = { title: string; text: string };
 export type EdgeCaseScenario = { scenario: string; guidance: string };
 export type FeeItem = { itemName: string; amount: string; condition?: string };
 
@@ -47,6 +48,7 @@ export type ServiceView = {
   // NEW GOV.UK FIELDS (CamelCase for frontend)
   criticalBlockers?: CriticalBlocker[];
   warnings?: WarningCallout[];
+  publicWarnings?: PublicWarning[];
   edgeCases?: EdgeCaseScenario[];
   internationalUseGuidance?: string;
   gazetteReference?: string;
@@ -69,6 +71,7 @@ export type ServiceDocument = Omit<ServiceView, "providingBodies" | "relatedServ
   // Supabase snake_case columns
   critical_blockers?: CriticalBlocker[];
   warnings?: WarningCallout[];
+  public_warnings?: PublicWarning[] | null;
   edge_cases?: EdgeCaseScenario[];
   international_use_guidance?: string;
   gazette_reference?: string;
@@ -178,6 +181,7 @@ export async function getServiceBySlug(slug: string): Promise<ServiceView | null
     // Map snake_case to camelCase for the public frontend
     criticalBlockers: service.critical_blockers || [],
     warnings: service.warnings || [],
+    publicWarnings: service.public_warnings || [],
     edgeCases: service.edge_cases || [],
     internationalUseGuidance: service.international_use_guidance || "",
     gazetteReference: service.gazette_reference || "",

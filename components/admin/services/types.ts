@@ -1,6 +1,7 @@
 // --- NEW TYPES FOR GOV.UK ENHANCEMENTS ---
 export type CriticalBlocker = { title: string; message: string };
 export type WarningCallout = { title: string; message: string };
+export type PublicWarning = { title: string; text: string };
 export type EdgeCaseScenario = { scenario: string; guidance: string; sourceUrl?: string };
 export type FeeItem = { itemName: string; amount: string; condition?: string };
 
@@ -94,6 +95,7 @@ export type ServiceFormState = {
   // --- NEW GOV.UK FIELDS ---
   criticalBlockers: CriticalBlocker[];
   warnings: WarningCallout[];
+  publicWarnings: PublicWarning[];
   edgeCases: EdgeCaseScenario[];
   internationalUseGuidance: string;
   gazetteReference: string;
@@ -163,6 +165,7 @@ export function emptyServiceForm(): ServiceFormState {
     // New fields defaults
     criticalBlockers: [],
     warnings: [],
+    publicWarnings: [],
     edgeCases: [],
     internationalUseGuidance: "",
     gazetteReference: "",
@@ -290,6 +293,9 @@ export function detailToForm(data: Record<string, unknown>): ServiceFormState {
     warnings: Array.isArray(d.warnings) 
       ? d.warnings 
       : [],
+    publicWarnings: Array.isArray(d.publicWarnings || d.public_warnings)
+      ? (d.publicWarnings || d.public_warnings)
+      : [],
     edgeCases: Array.isArray(d.edgeCases || d.edge_cases) 
       ? (d.edgeCases || d.edge_cases) 
       : [],
@@ -345,6 +351,7 @@ export function formToPayload(form: ServiceFormState) {
     // Send new GOV.UK fields to Supabase in snake_case
     critical_blockers: form.criticalBlockers,
     warnings: form.warnings,
+    public_warnings: form.publicWarnings,
     edge_cases: form.edgeCases,
     international_use_guidance: form.internationalUseGuidance || undefined,
     gazette_reference: form.gazetteReference || undefined,

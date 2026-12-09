@@ -2,6 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, it, expect } from "vitest";
 import ServiceClientView from "@/app/[slug]/ServiceClientView";
+import SmartAnswerEntry from "@/app/[slug]/SmartAnswerEntry";
 import { detailToForm, formToPayload } from "@/components/admin/services/types";
 
 describe("public service pathway chooser", () => {
@@ -40,6 +41,56 @@ describe("public service pathway chooser", () => {
     expect(markup).toContain("At home");
     expect(markup).not.toContain('href="https://official.example"');
     expect(markup).not.toContain("Generic start");
+  });
+});
+
+describe("public service notices", () => {
+  const publicWarnings = [{ title: "Fee Policy Notice", text: "The current fee remains legally in force." }];
+
+  it("round-trips public warnings through the admin form payload", () => {
+    const form = detailToForm({ public_warnings: publicWarnings });
+    expect(form.publicWarnings).toEqual(publicWarnings);
+    expect(formToPayload(form).public_warnings).toEqual(publicWarnings);
+  });
+
+  it("shows public warnings before the default service guidance", () => {
+    const markup = renderToStaticMarkup(
+      React.createElement(ServiceClientView, {
+        service: {
+          title: "Register a birth",
+          summary: "Guidance for registering a birth.",
+          executionMode: "online",
+          publicWarnings,
+          transactionPortals: [{ portalLabel: "Apply", portalUrl: "https://official.example" }],
+        },
+      }),
+    );
+
+    expect(markup.indexOf("Guidance for registering a birth.")).toBeLessThan(markup.indexOf("Fee Policy Notice"));
+    expect(markup.indexOf("Fee Policy Notice")).toBeLessThan(markup.indexOf("Use this guide to understand the process"));
+    expect(markup).toContain("The current fee remains legally in force.");
+    expect(markup).toContain("Continue to the Official Service");
+    expect(markup).toContain("<svg");
+  });
+
+  it("clarifies Smart Answer notices and general information without implying a prerequisite", () => {
+    const markup = renderToStaticMarkup(
+      React.createElement(SmartAnswerEntry, {
+        service: {
+          title: "Register a birth",
+          summary: "Guidance for registering a birth.",
+          slug: "register-birth-locally",
+          publicWarnings,
+          beforeYouStart: ["You may need a birth notification."],
+        },
+      }),
+    );
+
+    expect(markup).toContain("Fee Policy Notice");
+    expect(markup).toContain("General overview");
+    expect(markup).toContain("not a requirement to continue");
+    expect(markup).toContain("Check your situation");
+    expect(markup).not.toContain("Before you start");
   });
 });
 

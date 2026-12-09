@@ -124,7 +124,7 @@ export default function ServiceEditor({
         {form._id ? "Edit service guide" : "New service guide"}
       </h2>
       <p className="govuk-body">
-        Write for citizens. Keep the main journey short and linear; put genuine alternatives in pathways or county requirements. The Start now button must open an official portal (eCitizen or agency site) — this site does not take applications.
+        Write for citizens. Keep the main journey short and linear; put genuine alternatives in pathways or county requirements. The primary button takes people to an official portal (eCitizen or an agency site) — this site provides information, not applications.
       </p>
       <div className="govuk-inset-text">
         <p className="govuk-body govuk-!-margin-bottom-2"><strong>Keep the guide focused</strong></p>
@@ -145,10 +145,7 @@ export default function ServiceEditor({
         </div>
       )}
       {message && (
-        <div
-          className="govuk-notification-banner govuk-notification-banner--success"
-          role="status"
-        >
+        <div className="govuk-notification-banner govuk-notification-banner--success" role="status">
           <div className="govuk-notification-banner__content">
             <p className="govuk-notification-banner__heading">{message}</p>
           </div>
@@ -219,7 +216,24 @@ export default function ServiceEditor({
             onChange={(e) => set("bodyText", e.target.value)}
           />
         </div>
+        <fieldset className="govuk-fieldset govuk-!-margin-bottom-6">
+          <legend className="govuk-fieldset__legend govuk-fieldset__legend--m">Public warnings</legend>
+          <div className="govuk-hint govuk-!-margin-bottom-4">
+            Optional notices shown prominently on the public service page, before people continue. Add a title and clear, factual text for each notice.
+          </div>
+          <ArrayObjectEditor
+            title=""
+            items={form.publicWarnings}
+            empty={{ title: "", text: "" }}
+            fields={[
+              { key: "title", label: "Warning title (for example, Fee Policy Notice)" },
+              { key: "text", label: "Warning text", textarea: true },
+            ]}
+            onChange={(items) => set("publicWarnings", items)}
+          />
+        </fieldset>
         <div className="govuk-grid-row">
+
           <div className="govuk-grid-column-one-third">
             <div className="govuk-form-group">
               <label className="govuk-label" htmlFor="svc-status">
@@ -456,12 +470,13 @@ export default function ServiceEditor({
 
       <fieldset className="govuk-fieldset govuk-!-margin-bottom-6">
         <legend className="govuk-fieldset__legend govuk-fieldset__legend--m">
-          Before you start & documents
+          General overview & documents
         </legend>
         <div className="govuk-form-group">
           <label className="govuk-label" htmlFor="svc-bys">
-            Before you start (one item per line)
+            General overview (one item per line)
           </label>
+          <div className="govuk-hint">Optional context, not a requirement to continue to the service.</div>
           <ExpandableTextarea
             id="svc-bys"
             minRows={4}
@@ -519,10 +534,10 @@ export default function ServiceEditor({
       {/* --- NEW: WARNINGS --- */}
       <fieldset className="govuk-fieldset govuk-!-margin-bottom-6">
         <legend className="govuk-fieldset__legend govuk-fieldset__legend--m">
-          Public warnings
+          Additional warnings
         </legend>
         <div className="govuk-hint govuk-!-margin-bottom-4">
-          Add a clear warning users should see before continuing. For example: “Do not pay a bribe. Only pay the official fee through the listed channel.” Keep each warning short and factual.
+          Add other relevant warnings that appear in the service guide. Keep each warning short and factual.
         </div>
         <ArrayObjectEditor
           title=""
