@@ -1,4 +1,5 @@
 import { requireAdminApi } from "@/lib/admin-api";
+import { revalidateTag } from "next/cache";
 import { schoolPatchSchema, schoolDeleteSchema } from "@/lib/schools/admin-schema";
 import { schoolWriteFailure } from "@/lib/schools/write-error";
 import { z } from "zod";
@@ -140,7 +141,9 @@ export async function PATCH(request: Request, context: Context) {
     console.error("Could not save school:", { code: error.code });
     return reply({ error: failure.message }, failure.status);
   }
-  return data ? reply(normalizeSchoolResponse(data as unknown as Record<string, unknown>)) : reply({ error: "School not found" }, 404);
+  if (!data) return reply({ error: "School not found" }, 404);
+  revalidateTag("public-schools", { expire: 0 });
+  return reply(normalizeSchoolResponse(data as unknown as Record<string, unknown>));
 }
 
 export async function DELETE(request: Request, context: Context) {
@@ -155,5 +158,7 @@ export async function DELETE(request: Request, context: Context) {
   const { data, error } = await auth.supabase.from("education_schools").delete()
     .eq("id", id).eq("official_name", parsed.data.confirmation).select("id").maybeSingle();
   if (error) return reply({ error: "Could not delete school. It may still have linked records; unpublish it instead." }, 409);
-  return data ? reply({ deleted: true }) : reply({ error: "The name did not match, or the school has already been deleted. Reload and try again." }, 409);
+  if (!data) return reply({ error: "The name did not match, or the school has already been deleted. Reload and try again." }, 409);
+  revalidateTag("public-schools", { expire: 0 });
+  return reply({ deleted: true });
 }

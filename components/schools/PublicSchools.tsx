@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { createBrowserClientAsync } from "@/lib/supabase/client";
 import { SCHOOL_LEVELS, schoolLevelLabel, schoolSearchTerm, schoolValue, type SchoolSummary } from "@/lib/schools/types";
 import styles from "./schools.module.css";
 
@@ -36,16 +35,21 @@ export default function PublicSchools({ searchTerm = "", viewMode = "accordion",
     let cancelled=false;
     (async () => {
       try {
-        const db=await createBrowserClientAsync();
-        let countRequest = db.from("education_schools").select("id",{count:"exact",head:true}).eq("ownership", "public").eq("is_published", true);
-        if (fixedDirectorate === "directorate-primary-education") countRequest = countRequest.in("main_tier",["primary","junior"]);
-        if (fixedDirectorate === "directorate-secondary-education") countRequest = countRequest.eq("main_tier","senior_secondary");
-        const [countResult,countyResult] = await Promise.all([
-          countRequest,
-          db.from("education_counties").select("code,name").order("name"),
+        const countParams = new URLSearchParams({ mode: "count" });
+        if (fixedDirectorate) countParams.set("directorate", fixedDirectorate);
+        const [countResponse, countiesResponse] = await Promise.all([
+          fetch(`/api/public/schools?${countParams}`),
+          fetch("/api/public/schools?mode=counties"),
         ]);
-        if (countResult.error || countyResult.error) throw new Error("School directory unavailable");
-        if (!cancelled) { setTotal(countResult.count ?? 0); setCounties(countyResult.data ?? []); }
+        if (!countResponse.ok || !countiesResponse.ok) throw new Error("School directory unavailable");
+        const [countPayload, countiesPayload] = await Promise.all([
+          countResponse.json() as Promise<{ total: number }>,
+          countiesResponse.json() as Promise<{ counties: { code: number; name: string }[] }>,
+        ]);
+        if (!cancelled) {
+          setTotal(countPayload.total);
+          setCounties(countiesPayload.counties);
+        }
       } catch { if (!cancelled) setError("Public schools could not be loaded. Please try again."); }
     })();
     return () => {cancelled=true;};
@@ -57,17 +61,16 @@ export default function PublicSchools({ searchTerm = "", viewMode = "accordion",
     let cancelled=false;
     (async () => {
       try {
-        const db=await createBrowserClientAsync();
-        if (cancelled) return;
         setLoading(true); setError("");
-        const result = await db.rpc("search_public_schools", {
-          q: query, directorate: directorate || null, county_filter: county ? Number(county) : null,
-          level_filter: level || null, category_filter: category || null, page_number: page, page_size: PAGE_SIZE,
-        });
-        if (result.error) throw result.error;
-        const payload = result.data as { schools: SchoolSummary[]; total: number };
+        const params = new URLSearchParams({ mode: "search", q: query, page: String(page) });
+        if (directorate) params.set("directorate", directorate);
+        if (county) params.set("county", county);
+        if (level) params.set("level", level);
+        if (category) params.set("category", category);
+        const response = await fetch(`/api/public/schools?${params}`);
+        if (!response.ok) throw new Error("School directory unavailable");
+        const payload = await response.json() as { schools: SchoolSummary[]; total: number };
         if (!cancelled) { setSchools(payload.schools || []); setMatches(payload.total || 0); }
-
       } catch { if (!cancelled) { setSchools([]); setError("Public schools could not be loaded. Please try again."); } }
       finally { if (!cancelled) setLoading(false); }
     })();
