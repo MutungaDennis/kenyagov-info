@@ -1,0 +1,65 @@
+import "server-only";
+
+import { requireAdmin } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
+
+export type OpenDataDownload = {
+  id: string;
+  dataset: string;
+  format: string;
+  row_count: number;
+  filters: Record<string, string | boolean>;
+  created_at: string;
+};
+
+export async function recordOpenDataDownload(event: {
+  dataset: string;
+  format: string;
+  rowCount: number;
+  filters: Record<string, string | boolean>;
+}) {
+  try {
+    const { error } = await createServiceClient()
+      .from("open_data_downloads")
+      .insert({
+        dataset: event.dataset,
+        format: event.format,
+        row_count: event.rowCount,
+        filters: event.filters,
+      });
+
+    if (error) throw error;
+  } catch (error) {
+    // Analytics must never prevent a successfully generated public export.
+    console.error("[open-data] Could not record download event:", error);
+  }
+}
+
+export async function getOpenDataDownloadAnalytics() {
+  await requireAdmin();
+  const supabase = createServiceClient();
+  const now = Date.now();
+  const sevenDaysAgo = new Date(now - 7 * 24 * 60 * 60 * 1000).toISOString();
+  const thirtyDaysAgo = new Date(now - 30 * 24 * 60 * 60 * 1000).toISOString();
+
+  const [allTime, lastSevenDays, lastThirtyDays, recent] = await Promise.all([
+    supabase.from("open_data_downloads").select("id", { count: "exact", head: true }),
+    supabase.from("open_data_downloads").select("id", { count: "exact", head: true }).gte("created_at", sevenDaysAgo),
+    supabase.from("open_data_downloads").select("id", { count: "exact", head: true }).gte("created_at", thirtyDaysAgo),
+    supabase
+      .from("open_data_downloads")
+      .select("id, dataset, format, row_count, filters, created_at")
+      .order("created_at", { ascending: false })
+      .limit(100),
+  ]);
+
+  const failed = [allTime, lastSevenDays, lastThirtyDays, recent].find((result) => result.error);
+  if (failed?.error) throw new Error("Could not load open-data download analytics.");
+
+  return {
+    totalDownloads: allTime.count ?? 0,
+    downloadsLastSevenDays: lastSevenDays.count ?? 0,
+    downloadsLastThirtyDays: lastThirtyDays.count ?? 0,
+    recentDownloads: (recent.data ?? []) as OpenDataDownload[],
+  };
+}

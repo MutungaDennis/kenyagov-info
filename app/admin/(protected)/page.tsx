@@ -85,6 +85,12 @@ const TASKS = [
     group: "System",
   },
   {
+    segment: "open-data-downloads",
+    title: "Open-data downloads",
+    body: "See which datasets were downloaded, in what format, and when exports were generated.",
+    group: "System",
+  },
+  {
     segment: "site-status",
     title: "Site status",
     body: "Check maintenance mode and operational status settings.",
