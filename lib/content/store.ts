@@ -13,6 +13,7 @@ const SERVICE_EXTENSION_FIELDS = [
   "gazette_reference",
   "template_type",
   "smart_answer_flow",
+  "public_warnings",
 ] as const;
 
 function rowToDocument(row: Record<string, unknown>): ContentDocument {

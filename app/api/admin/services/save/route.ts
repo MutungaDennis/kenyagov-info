@@ -106,6 +106,26 @@ export async function POST(request: NextRequest) {
     }
     const beforeYouStart = toStringArray(payload.beforeYouStart);
     const requiredDocuments = toStringArray(payload.requiredDocuments);
+    let publicWarnings: Array<{ title: string; text: string }> | null = null;
+    if (Object.hasOwn(payload, "public_warnings")) {
+      if (!Array.isArray(payload.public_warnings) || payload.public_warnings.length > 10) {
+        return NextResponse.json({ success: false, error: "Public warnings must be a list of up to 10 items." }, { status: 400 });
+      }
+      const submittedWarnings = payload.public_warnings as Array<Record<string, unknown>>;
+      const populatedWarnings = submittedWarnings.filter((item) =>
+        [item?.title, item?.text].some((value) => String(value || "").trim()),
+      );
+      publicWarnings = [];
+      for (const item of populatedWarnings) {
+        const title = String(item?.title || "").trim();
+        const text = String(item?.text || "").trim();
+        if (!title || !text || title.length > 120 || text.length > 3000) {
+          return NextResponse.json({ success: false, error: "Each public warning needs a title (up to 120 characters) and text (up to 3,000 characters)." }, { status: 400 });
+        }
+        publicWarnings.push({ title, text });
+      }
+      if (!publicWarnings.length) publicWarnings = null;
+    }
 
     const portalsIn = Array.isArray(payload.transactionPortals)
       ? payload.transactionPortals
@@ -226,6 +246,7 @@ export async function POST(request: NextRequest) {
         : 0,
       critical_blockers: Array.isArray(payload.critical_blockers) ? payload.critical_blockers : [],
       warnings: Array.isArray(payload.warnings) ? payload.warnings : [],
+      ...(Object.hasOwn(payload, "public_warnings") ? { public_warnings: publicWarnings } : {}),
       edge_cases: edgeCases,
       international_use_guidance: payload.international_use_guidance
         ? String(payload.international_use_guidance).trim()

@@ -62,6 +62,7 @@ export interface ServiceClientViewProps {
     feesTable?: Array<{ itemName: string; amount: string; condition?: string }>;
     criticalBlockers?: Array<{ title: string; message: string }>;
     warnings?: Array<{ title: string; message: string }>;
+    publicWarnings?: Array<{ title: string; text: string }>;
     edgeCases?: Array<{ scenario: string; guidance: string; sourceUrl?: string }>;
     internationalUseGuidance?: string;
     gazetteReference?: string;
@@ -176,7 +177,7 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
   }
 
   if (service.template_type === "smart_answer") {
-    return <SmartAnswerEntry service={{ title: service.title, summary: service.summary, slug: service.slug || "", beforeYouStart: service.beforeYouStart, requiredDocuments: service.requiredDocuments }} />;
+    return <SmartAnswerEntry service={{ title: service.title, summary: service.summary, slug: service.slug || "", publicWarnings: service.publicWarnings, beforeYouStart: service.beforeYouStart, requiredDocuments: service.requiredDocuments }} />;
   }
 
   const breadcrumbItems = [
@@ -234,7 +235,8 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
     ...(service.criticalBlockers?.length || service.warnings?.length
       ? [{ href: "#important-information", text: "Important information" }]
       : []),
-    ...(beforeYouStart.length ? [{ href: "#before-you-start", text: "Before you start" }] : []),
+    ...(service.publicWarnings?.length ? [{ href: "#public-warnings", text: "Public notices" }] : []),
+    ...(beforeYouStart.length ? [{ href: "#before-you-start", text: "General overview" }] : []),
     ...(service.edgeCases?.length
       ? [{ href: "#edge-cases", text: "Special situations" }]
       : []),
@@ -353,6 +355,20 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
             <p className="govuk-body-l govuk-!-margin-bottom-4">
               {service.summary}
             </p>
+
+            {service.publicWarnings?.length ? (
+              <section id="public-warnings" className="govuk-!-margin-bottom-6" aria-label="Important service information">
+                {service.publicWarnings.map((warning, index) => (
+                  <div className="govuk-warning-text" role="note" key={`public-warning-${index}`}>
+                    <span className="govuk-warning-text__icon" aria-hidden="true">!</span>
+                    <strong className="govuk-warning-text__text">
+                      <span className="govuk-visually-hidden">Warning: </span>
+                      <span>{warning.title}</span><br />{warning.text}
+                    </strong>
+                  </div>
+                ))}
+              </section>
+            ) : null}
 
             <p className="govuk-body-s govuk-!-margin-bottom-6">
               Use this guide to understand the process, then start on the official
@@ -477,7 +493,7 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
                   dataModule="govuk-button"
                   clarityEvent="service_official_application_clicked"
                 >
-                  {primaryPortal.portalLabel || "Start on official website"}
+                  Continue to the Official Service
                 </ServiceLink>
               </>
             ) : (
@@ -580,14 +596,17 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
           ) : null}
 
           {beforeYouStart.length > 0 && (
-            <section id="before-you-start" className="govuk-!-margin-bottom-6">
+            <section id="before-you-start" className="govuk-!-margin-bottom-6" aria-label="General overview">
               <details className="govuk-details">
                 <summary className="govuk-details__summary">
-                  <span className="govuk-details__summary-text">Before you start</span>
+                    <span className="govuk-details__summary-text">General overview</span>
+
                 </summary>
-                <div className="govuk-details__text">
-                  <ul className="govuk-list govuk-list--bullet govuk-!-margin-bottom-0">
-                    {beforeYouStart.map((item, idx) => <li key={idx}>{item}</li>)}
+                  <div className="govuk-details__text">
+                    <p className="govuk-hint">This is a general overview, not a requirement to continue to the official service.</p>
+                    <ul className="govuk-list govuk-list--bullet govuk-!-margin-bottom-0">
+                      {beforeYouStart.map((item, idx) => <li key={idx}>{item}</li>)}
+
                   </ul>
                 </div>
               </details>
@@ -966,7 +985,7 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
                   dataModule="govuk-button"
                   clarityEvent="service_official_application_clicked"
                 >
-                  {primaryPortal.portalLabel || "Start on official website"}
+                  Continue to the Official Service
                 </ServiceLink>
             </div>
           )}
