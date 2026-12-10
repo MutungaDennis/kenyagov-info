@@ -2,6 +2,7 @@ import "server-only";
 import { createPublicClient } from "@/lib/supabase/public";
 import { collectExportRows, rowsToCsv, rowsToXml } from "./export-format";
 import { recordOpenDataDownload } from "./download-analytics";
+import { isOpenDatasetPublished } from "./publication";
 
 // Only the five previously published exports. Never accept a table/column from the URL.
 const EXPORTS = {
@@ -14,6 +15,14 @@ const EXPORTS = {
 export type ExportDataset = keyof typeof EXPORTS;
 
 export async function datasetExport(request: Request, dataset: ExportDataset) {
+  try {
+    if (!(await isOpenDatasetPublished(dataset))) {
+      return Response.json({ error: "Dataset not found." }, { status: 404, headers: { "Cache-Control": "no-store" } });
+    }
+  } catch {
+    return Response.json({ error: "Dataset availability could not be checked." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
+
   const params = new URL(request.url).searchParams;
   const format = (params.get("format") || "csv").toLowerCase();
   if (format !== "csv" && format !== "json" && format !== "xml") return Response.json({ error: "Choose format=csv, format=json or format=xml." }, { status: 400 });

@@ -49,6 +49,27 @@ export default async function OpenDataDownloadsAdminPage() {
         </section>
       </div>
 
+      <h2 className="govuk-heading-l">Downloads by dataset</h2>
+      <div className="govuk-table-responsive govuk-!-margin-bottom-6">
+        <table className="govuk-table">
+          <caption className="govuk-visually-hidden">All-time successful downloads for each dataset</caption>
+          <thead>
+            <tr>
+              <th scope="col" className="govuk-table__header">Dataset</th>
+              <th scope="col" className="govuk-table__header">Successful downloads</th>
+            </tr>
+          </thead>
+          <tbody>
+            {analytics.downloadsByDataset.map((item) => (
+              <tr key={item.dataset}>
+                <td className="govuk-table__cell">{item.title}</td>
+                <td className="govuk-table__cell">{item.downloadCount.toLocaleString("en-KE")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
       <h2 className="govuk-heading-l">Recent downloads</h2>
       <p className="govuk-body-s">Times are shown in East Africa Time. Visitor IP addresses are not collected.</p>
       {analytics.recentDownloads.length === 0 ? (

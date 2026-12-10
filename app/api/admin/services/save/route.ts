@@ -166,7 +166,7 @@ export async function POST(request: NextRequest) {
       ? payload.providingBodyIds.map(String).filter(Boolean)
       : [];
 
-    if (providingInstitutions.length === 0 && providingBodyIds.length === 0) {
+    if (templateType === "default" && providingInstitutions.length === 0 && providingBodyIds.length === 0) {
       return NextResponse.json(
         {
           success: false,

@@ -303,6 +303,58 @@ export default function ServiceEditor({
         </div>
       </fieldset>
 
+      <fieldset className="govuk-fieldset govuk-!-margin-bottom-6">
+        <legend className="govuk-fieldset__legend govuk-fieldset__legend--m">Service category</legend>
+        <div className="govuk-form-group">
+          <label className="govuk-label" htmlFor="svc-cat">Category</label>
+          <select
+            className="govuk-select"
+            id="svc-cat"
+            value={form.categoryId}
+            onChange={(event) => {
+              set("categoryId", event.target.value);
+              set("subTopicHeading", "");
+              set("subSubTopicHeading", "");
+            }}
+          >
+            <option value="">— Not assigned —</option>
+            {categories.map((category) => <option key={category._id} value={category._id}>{category.title}</option>)}
+          </select>
+        </div>
+        <div className="govuk-form-group">
+          <label className="govuk-label" htmlFor="svc-sub">Subcategory</label>
+          <select
+            className="govuk-select"
+            id="svc-sub"
+            value={form.subTopicHeading}
+            disabled={!form.categoryId}
+            onChange={(event) => {
+              set("subTopicHeading", event.target.value);
+              set("subSubTopicHeading", "");
+            }}
+          >
+            <option value="">— No subcategory —</option>
+            {categories.find((category) => category._id === form.categoryId)?.subTopics?.filter((topic) => !topic.parentHeading).map((topic) => (
+              <option key={topic.heading} value={topic.heading}>{topic.heading}</option>
+            ))}
+          </select>
+          {form.categoryId && !categories.find((category) => category._id === form.categoryId)?.subTopics?.length && (
+            <p className="govuk-hint">No subcategories have been added to this category yet.</p>
+          )}
+        </div>
+        {form.categoryId && form.subTopicHeading && (
+          <div className="govuk-form-group">
+            <label className="govuk-label" htmlFor="svc-subsub">Sub-subcategory (optional)</label>
+            <select className="govuk-select" id="svc-subsub" value={form.subSubTopicHeading} onChange={(event) => set("subSubTopicHeading", event.target.value)}>
+              <option value="">— No sub-subcategory —</option>
+              {categories.find((category) => category._id === form.categoryId)?.subTopics?.filter((topic) => topic.parentHeading === form.subTopicHeading).map((topic) => (
+                <option key={topic.heading} value={topic.heading}>{topic.heading}</option>
+              ))}
+            </select>
+          </div>
+        )}
+      </fieldset>
+
       {form.template_type === "default" ? (
         <>
       <fieldset className="govuk-fieldset govuk-!-margin-bottom-6">
@@ -391,15 +443,13 @@ export default function ServiceEditor({
 
       <fieldset className="govuk-fieldset govuk-!-margin-bottom-6">
         <legend className="govuk-fieldset__legend govuk-fieldset__legend--m">
-          Providing institutions & category
+          Providing institution
         </legend>
-
         <InstitutionMultiPicker
           selected={form.providingInstitutions}
           onChange={(next) => set("providingInstitutions", next)}
         />
-        {form.providingInstitutions.length === 0 &&
-        form.providingBodyIds.length > 0 ? (
+        {form.providingInstitutions.length === 0 && form.providingBodyIds.length > 0 ? (
           <div className="govuk-inset-text">
             <p className="govuk-body govuk-!-margin-0">
               This guide still has legacy Sanity ministry links. Search and add
@@ -408,64 +458,6 @@ export default function ServiceEditor({
             </p>
           </div>
         ) : null}
-
-        <div className="govuk-form-group govuk-!-margin-top-6">
-          <label className="govuk-label" htmlFor="svc-cat">
-            Category hub (optional)
-          </label>
-          <div className="govuk-hint">
-            Groups this guide on /services (e.g. Driving and transport).
-          </div>
-          <select
-            className="govuk-select"
-            id="svc-cat"
-            value={form.categoryId}
-            onChange={(e) => {
-              set("categoryId", e.target.value);
-              set("subTopicHeading", "");
-              set("subSubTopicHeading", "");
-            }}
-          >
-            <option value="">— Not assigned —</option>
-            {categories.map((c) => (
-              <option key={c._id} value={c._id}>
-                {c.title}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="govuk-form-group">
-          <label className="govuk-label" htmlFor="svc-sub">
-            Sub-topic heading within the category
-          </label>
-          <div className="govuk-hint">
-            Choose a subcategory maintained in the Category hub. Select a main category first.
-          </div>
-          <select
-            className="govuk-select"
-            id="svc-sub"
-            value={form.subTopicHeading}
-            disabled={!form.categoryId}
-            onChange={(e) => { set("subTopicHeading", e.target.value); set("subSubTopicHeading", ""); }}
-          >
-            <option value="">— No subcategory —</option>
-            {categories.find((category) => category._id === form.categoryId)?.subTopics?.filter((topic) => !topic.parentHeading).map((topic) => (
-              <option key={topic.heading} value={topic.heading}>{topic.heading}</option>
-            ))}
-          </select>
-          {form.categoryId && !categories.find((category) => category._id === form.categoryId)?.subTopics?.length ? <p className="govuk-hint">No subcategories are available for this category yet. Add one in the Category hub.</p> : null}
-        </div>
-        {form.categoryId && form.subTopicHeading && (
-          <div className="govuk-form-group">
-            <label className="govuk-label" htmlFor="svc-subsub">Sub-subcategory (optional)</label>
-            <div className="govuk-hint">Use this only when the service belongs to a more specific pathway.</div>
-            <select className="govuk-select" id="svc-subsub" value={form.subSubTopicHeading} onChange={(e) => set("subSubTopicHeading", e.target.value)}>
-              <option value="">— No sub-subcategory —</option>
-              {categories.find((category) => category._id === form.categoryId)?.subTopics?.filter((topic) => topic.parentHeading === form.subTopicHeading).map((topic) => <option key={topic.heading} value={topic.heading}>{topic.heading}</option>)}
-            </select>
-          </div>
-        )}
       </fieldset>
 
       <fieldset className="govuk-fieldset govuk-!-margin-bottom-6">
