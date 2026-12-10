@@ -4,7 +4,7 @@ import { requireAdminApi, slugify } from "@/lib/admin-api";
 import { deleteContent, getContent, saveContent } from "@/lib/content/store";
 import { refreshServices } from "@/lib/content/revalidate";
 
-type Category = { _id: string; title: string; slug?: { current?: string } | string; description?: string; priority?: number; subTopics?: Array<{ heading?: string; description?: string; parentHeading?: string; slug?: string; priority?: number; services?: Array<{ _ref: string }>; serviceIds?: string[] }> };
+type Category = { _id: string; title: string; slug?: { current?: string } | string; previousSlugs?: string[]; description?: string; priority?: number; subTopics?: Array<{ heading?: string; description?: string; parentHeading?: string; slug?: string; priority?: number; services?: Array<{ _ref: string }>; serviceIds?: string[] }> };
 
 function normaliseTopics(category: Category) {
   return (category.subTopics || []).map((topic) => ({
@@ -104,7 +104,12 @@ export async function PUT(request: NextRequest) {
       if (!title || !nextSlug) return NextResponse.json({ error: "Category name and URL are required" }, { status: 400 });
       const duplicate = await getContent<Category>("service_categories", "slug", nextSlug, auth.supabase);
       if (duplicate && duplicate._id !== category._id) return NextResponse.json({ error: "This URL is already in use" }, { status: 409 });
-      await saveContent("service_categories", { ...category, title, description: String(body.description || ""), priority: Math.max(1, Number(body.priority) || 100), slug: { current: nextSlug }, subTopics: normaliseTopics(category) }, auth.supabase);
+      const currentSlug = String(typeof category.slug === "string" ? category.slug : category.slug?.current || "");
+      const existingAliases = Array.isArray(category.previousSlugs) ? category.previousSlugs.map(String) : [];
+      const previousSlugs = nextSlug === currentSlug
+        ? existingAliases
+        : [...new Set([...existingAliases.filter((alias) => alias !== nextSlug), ...(currentSlug ? [currentSlug] : [])])];
+      await saveContent("service_categories", { ...category, title, description: String(body.description || ""), priority: Math.max(1, Number(body.priority) || 100), slug: { current: nextSlug }, previousSlugs, subTopics: normaliseTopics(category) }, auth.supabase);
     } else {
       const heading = String(body.heading || "").trim();
       const title = String(body.name || "").trim();

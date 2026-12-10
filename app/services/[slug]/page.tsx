@@ -1,6 +1,6 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { getServiceDirectory } from "@/lib/services/queries";
 import ServicesClientView from "../ServicesClientView";
 
@@ -28,7 +28,11 @@ export default async function ServiceCategoryPage({ params }: Props) {
   const { services, categories } = await getServiceDirectory();
   const category = categories.find((item) => item.slug === slug);
 
-  if (!category) notFound();
+  if (!category) {
+    const replacement = categories.find((item) => item.previousSlugs?.includes(slug));
+    if (replacement) permanentRedirect(`/services/${encodeURIComponent(replacement.slug)}`);
+    notFound();
+  }
 
   return (
     <Suspense

@@ -81,6 +81,7 @@ export type ServiceCategory = {
   _id: string; 
   title: string; 
   slug: { current: string } | string; 
+  previousSlugs?: string[];
   description?: string; 
   priority?: number; 
   subTopics?: { heading?: string; slug?: string; description?: string; parentHeading?: string; priority?: number; services?: Ref[] }[] 
@@ -143,6 +144,7 @@ export async function getServiceDirectory() {
     categories: visibleCategories.map(c => ({
       title: c.title,
       slug: getSlug(c),
+      previousSlugs: c.previousSlugs || [],
       description: c.description,
       subcategories: [...new Set(activeLinks.filter(l => l.category_id === c._id).map(l => l.heading || "General"))]
         .sort((a, b) => (c.subTopics?.find(t => t.heading === a)?.priority ?? 100) - (c.subTopics?.find(t => t.heading === b)?.priority ?? 100) || a.localeCompare(b))
