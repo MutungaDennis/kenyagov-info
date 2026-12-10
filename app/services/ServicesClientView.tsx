@@ -21,7 +21,7 @@ export interface GovernmentCategoryFilter {
   title: string;
   slug: string;
   description?: string;
-  subcategories?: Array<{ title: string; slug: string }>;
+  subcategories?: Array<{ title: string; slug: string; priority?: number }>;
 }
 
 interface ServicesClientViewProps {
@@ -98,7 +98,13 @@ export default function ServicesClientView({
         <p className="govuk-body">There are no published services in this topic yet.</p>
       ) : (
         <div className="govuk-!-margin-top-6">
-          {Array.from(grouped.entries()).map(([heading, items]) => (
+          {Array.from(grouped.entries())
+            .sort(([a], [b]) => {
+              const aIndex = category?.subcategories?.findIndex((item) => item.title === a) ?? -1;
+              const bIndex = category?.subcategories?.findIndex((item) => item.title === b) ?? -1;
+              return (aIndex < 0 ? Number.MAX_SAFE_INTEGER : aIndex) - (bIndex < 0 ? Number.MAX_SAFE_INTEGER : bIndex) || a.localeCompare(b);
+            })
+            .map(([heading, items]) => (
             <section key={heading} aria-labelledby={`group-${heading}`} className={`service-topic-group govuk-!-margin-bottom-7 ${groupParent(heading) ? "service-topic-group--nested" : ""}`}>
               {groupParent(heading) && <p className="govuk-hint govuk-!-margin-bottom-1">{groupParent(heading)}</p>}
               <h2 id={`group-${heading}`} className="govuk-heading-l">{heading}</h2>
