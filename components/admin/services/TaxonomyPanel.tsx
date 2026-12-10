@@ -29,8 +29,10 @@ export default function TaxonomyPanel({ categories, onChange }: Props) {
 
   const selected = categories.find((category) => category._id === selectedId);
   const items = useMemo(() => selected?.subTopics || [], [selected]);
-  const roots = items.filter((item) => !item.parentHeading);
-  const childrenOf = (parent: string) => items.filter((item) => item.parentHeading === parent);
+  const byPriority = (a: TaxonomyItem, b: TaxonomyItem) => (a.priority ?? 100) - (b.priority ?? 100) || (a.heading || "").localeCompare(b.heading || "");
+  const roots = items.filter((item) => !item.parentHeading).sort(byPriority);
+  const childrenOf = (parent: string) => items.filter((item) => item.parentHeading === parent).sort(byPriority);
+  const orderedCategories = [...categories].sort((a, b) => (a.priority ?? 100) - (b.priority ?? 100) || a.title.localeCompare(b.title));
   const serviceCount = (category: CategoryOption) => new Set((category.subTopics || []).flatMap((topic) => topic.serviceIds || [])).size;
   const descendantCount = (category: CategoryOption) => (category.subTopics || []).filter((topic) => topic.parentHeading).length;
 
@@ -90,14 +92,14 @@ export default function TaxonomyPanel({ categories, onChange }: Props) {
     setEditingId(null);
     setEditingCategory(true);
     setFormLevel("category");
-    setDraft({ title: category.title, slug: category.slug || makeSlug(category.title), description: category.description || "", parentId: "", priority: category.priority || 100 });
+    setDraft({ title: category.title, slug: category.slug || makeSlug(category.title), description: category.description || "", parentId: "", priority: category.priority ?? 100 });
   };
 
   const editItem = (item: TaxonomyItem) => {
     setEditingId(item.heading || null);
     setEditingCategory(false);
     setFormLevel(item.parentHeading ? "subsubcategory" : "subcategory");
-    setDraft({ title: item.heading || "", slug: item.slug || makeSlug(item.heading || ""), description: item.description || "", parentId: item.parentHeading || "", priority: item.priority || 100 });
+    setDraft({ title: item.heading || "", slug: item.slug || makeSlug(item.heading || ""), description: item.description || "", parentId: item.parentHeading || "", priority: item.priority ?? 100 });
   };
 
   const remove = async (payload: { kind: "category" | "subcategory"; categoryId: string; heading?: string }) => {
@@ -151,7 +153,7 @@ export default function TaxonomyPanel({ categories, onChange }: Props) {
             <h3 className="govuk-heading-m govuk-!-margin-bottom-2">Main categories</h3>
             <p className="govuk-hint">The first level people see at /services.</p>
             {categories.length === 0 ? <p className="govuk-body-s">No categories yet.</p> : <ul className="govuk-list govuk-list--spaced">
-              {categories.map((category) => <li key={category._id}>
+              {orderedCategories.map((category) => <li key={category._id}>
                 <button type="button" className="govuk-link govuk-!-font-size-19" aria-current={selectedId === category._id ? "page" : undefined} onClick={() => { setSelectedId(category._id); resetForm(); }}>{category.title}</button>
                 <span className="govuk-hint govuk-!-display-block govuk-body-s govuk-!-margin-bottom-1">{roots.length && selectedId === category._id ? roots.length : (category.subTopics || []).filter((topic) => !topic.parentHeading).length} main subcategor{((category.subTopics || []).filter((topic) => !topic.parentHeading).length === 1) ? "y" : "ies"} · {descendantCount(category)} nested · {serviceCount(category)} services</span>
                 <button type="button" className="govuk-link govuk-body-s" onClick={() => editCategory(category)}>Edit</button>

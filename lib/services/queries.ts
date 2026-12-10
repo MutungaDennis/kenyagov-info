@@ -230,8 +230,9 @@ export async function getAdminServices(db: SupabaseClient, id?: string) {
         slug: (c as any).subTopics?.find((t: any) => t.heading === heading)?.slug || heading.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""), 
         description: (c as any).subTopics?.find((t: any) => t.heading === heading)?.description, 
         parentHeading: (c as any).subTopics?.find((t: any) => t.heading === heading)?.parentHeading, 
+        priority: (c as any).subTopics?.find((t: any) => t.heading === heading)?.priority ?? 100,
         serviceIds: links.filter(l => l.category_id === c._id && l.heading === heading).map(l => l.service_id) 
-      })),
+      })).sort((a, b) => a.priority - b.priority || a.heading.localeCompare(b.heading)),
     })),
   };
 }
