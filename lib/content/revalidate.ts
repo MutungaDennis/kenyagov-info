@@ -8,6 +8,7 @@ export function refreshHansard() {
 }
 export function refreshServices(slug?: string) {
   revalidatePath("/services", "layout");
-  if (slug) revalidatePath(`/${slug}`);
+  revalidatePath("/services/[slug]", "page");
+  if (slug) revalidatePath(`/services/${encodeURIComponent(slug)}`);
   revalidatePath("/sitemap.xml");
 }
