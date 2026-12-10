@@ -2,206 +2,105 @@ import Link from "next/link";
 import PageIntro from "@/components/site/PageIntro";
 import {
   DATASET_THEMES,
-  OPEN_DATASETS,
-  getDatasetsByTheme,
   searchDatasets,
   type DatasetTheme,
 } from "@/lib/open-data/catalogue";
 import { getHubCounts } from "@/lib/open-data/aggregates";
+import { getPublishedOpenDatasets } from "@/lib/open-data/publication";
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Dataset catalogue — Open data",
-  description:
-    "Search and filter all open datasets published by CitizenGuide.KE.",
+  description: "Find and download published open datasets from CitizenGuide.KE.",
 };
 
 type PageProps = {
   searchParams: Promise<{ theme?: string; q?: string }>;
 };
 
+const RECORD_COUNT_KEYS: Record<string, string> = {
+  counties: "counties",
+  wards: "wards",
+  constituencies: "constituencies",
+  institutions: "institutions",
+  leaders: "leaders",
+  "polling-stations": "polling",
+  "political-parties": "parties",
+  coalitions: "coalitions",
+  mcas: "mcas",
+  "hansard-sittings": "hansard",
+};
+
 export default async function OpenDataDatasetsPage({ searchParams }: PageProps) {
   const { theme: themeRaw = "all", q = "" } = await searchParams;
-  const theme = (
-    DATASET_THEMES.some((t) => t.id === themeRaw) ? themeRaw : "all"
-  ) as DatasetTheme | "all";
-
-  const counts = await getHubCounts();
-
-  let datasets = q.trim() ? searchDatasets(q) : getDatasetsByTheme(theme);
-  if (q.trim() && theme !== "all") {
-    datasets = datasets.filter((d) => d.theme === theme);
-  }
-
-  const countBySlug: Record<string, number | undefined> = {
-    counties: counts.counties,
-    wards: counts.wards,
-    constituencies: counts.constituencies,
-    institutions: counts.institutions,
-    leaders: counts.leaders,
-    "polling-stations": counts.polling,
-    "political-parties": counts.parties,
-    coalitions: counts.coalitions,
-    mcas: counts.mcas,
-    "hansard-sittings": counts.hansard,
-  };
-
-  const themeLabel =
-    DATASET_THEMES.find((t) => t.id === theme)?.label || theme;
+  const theme = (DATASET_THEMES.some((item) => item.id === themeRaw) ? themeRaw : "all") as DatasetTheme | "all";
+  const [publishedDatasets, counts] = await Promise.all([
+    getPublishedOpenDatasets(),
+    getHubCounts(),
+  ]);
+  const publishedSlugs = new Set(publishedDatasets.map((dataset) => dataset.slug));
+  let datasets = q.trim()
+    ? searchDatasets(q).filter((dataset) => publishedSlugs.has(dataset.slug))
+    : publishedDatasets;
+  if (theme !== "all") datasets = datasets.filter((dataset) => dataset.theme === theme);
 
   return (
     <>
       <PageIntro
-        breadcrumbs={[
-          { text: "Home", href: "/" },
-          { text: "Open data", href: "/open-data" },
-          { text: "Datasets" },
-        ]}
+        breadcrumbs={[{ text: "Home", href: "/" }, { text: "Open data", href: "/open-data" }, { text: "Datasets" }]}
         title="Dataset catalogue"
-        lead="Search or filter every dataset we publish. Open a dataset for summaries, charts and downloads."
-        showPrint
+        lead="Search published datasets, then download a file or read its sources and coverage."
       />
 
-      <div className="govuk-grid-row">
-        <div className="govuk-grid-column-two-thirds">
-          <form method="GET" className="govuk-!-margin-bottom-6">
-            <div className="govuk-form-group">
-              <label className="govuk-label" htmlFor="q">
-                Search datasets
-              </label>
-              <div className="govuk-hint" id="q-hint">
-                Title, theme, publisher or table name
-              </div>
-              <input
-                className="govuk-input"
-                id="q"
-                name="q"
-                type="search"
-                defaultValue={q}
-                aria-describedby="q-hint"
-              />
-            </div>
-            <div className="govuk-form-group">
-              <label className="govuk-label" htmlFor="theme">
-                Theme
-              </label>
-              <select
-                className="govuk-select"
-                id="theme"
-                name="theme"
-                defaultValue={theme}
-              >
-                {DATASET_THEMES.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <button
-              type="submit"
-              className="govuk-button govuk-button--secondary"
-            >
-              Apply filters
-            </button>
-            {(q || theme !== "all") && (
-              <Link
-                href="/open-data/datasets"
-                className="govuk-link govuk-!-margin-left-3"
-              >
-                Clear filters
-              </Link>
-            )}
-          </form>
-
-          <p className="govuk-body-s">
-            Showing {datasets.length} of {OPEN_DATASETS.length} datasets
-            {theme !== "all" ? ` in ${themeLabel}` : ""}
-            {q.trim() ? ` matching “${q.trim()}”` : ""}.
-          </p>
-
-          {datasets.length === 0 ? (
-            <div className="govuk-inset-text">
-              <p className="govuk-body">
-                No datasets match.{" "}
-                <Link href="/open-data/datasets" className="govuk-link">
-                  Clear filters
-                </Link>{" "}
-                or{" "}
-                <Link href="/open-data/suggest" className="govuk-link">
-                  suggest a dataset
-                </Link>
-                .
-              </p>
-            </div>
-          ) : (
-            <ul className="govuk-list app-open-data-catalogue">
-              {datasets.map((ds) => {
-                const n = countBySlug[ds.slug];
-                return (
-                  <li key={ds.slug} className="app-open-data-catalogue__item">
-                    <h2 className="govuk-heading-s govuk-!-margin-bottom-1">
-                      <Link
-                        href={`/open-data/${ds.slug}`}
-                        className="govuk-link"
-                      >
-                        {ds.title}
-                      </Link>
-                    </h2>
-                    <p className="govuk-body-s govuk-!-margin-bottom-1">
-                      <span className="govuk-tag govuk-tag--grey govuk-!-font-size-14">
-                        {ds.themeLabel}
-                      </span>
-                      {n != null && n > 0 && (
-                        <span className="govuk-!-margin-left-2">
-                          {n.toLocaleString()} records
-                        </span>
-                      )}
-                      {!ds.exportEndpoint && <span className="govuk-tag govuk-tag--grey govuk-!-margin-left-2">Summary only</span>}
-                      {ds.formats.length > 0 && (
-                        <span className="govuk-!-margin-left-2">
-                          · {ds.formats.map((f) => f.toUpperCase()).join(", ")}
-                        </span>
-                      )}
-                    </p>
-                    <p className="govuk-body govuk-!-margin-bottom-1">
-                      {ds.shortDescription}
-                    </p>
-                    <p className="govuk-body-s govuk-!-margin-bottom-0">
-                      Publisher: {ds.publisher}
-                    </p>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-
-          <p className="govuk-body govuk-!-margin-top-6">
-            <Link href="/open-data" className="govuk-link">
-              Back to open data home
-            </Link>
-          </p>
+      <form method="GET" className="govuk-!-margin-bottom-6">
+        <div className="govuk-form-group">
+          <label className="govuk-label" htmlFor="q">Search datasets</label>
+          <div className="govuk-hint" id="q-hint">Search by title, description, theme or publisher.</div>
+          <input className="govuk-input govuk-!-width-two-thirds" id="q" name="q" type="search" defaultValue={q} aria-describedby="q-hint" />
         </div>
-
-        <div className="govuk-grid-column-one-third">
-          <aside className="govuk-!-display-none-print">
-            <h2 className="govuk-heading-m">Browse by theme</h2>
-            <ul className="govuk-list govuk-list--spaced">
-              {DATASET_THEMES.filter((t) => t.id !== "all").map((t) => (
-                <li key={t.id}>
-                  <Link
-                    href={`/open-data/themes/${t.id}`}
-                    className="govuk-link"
-                  >
-                    {t.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </aside>
+        <div className="govuk-form-group">
+          <label className="govuk-label" htmlFor="theme">Theme</label>
+          <select className="govuk-select" id="theme" name="theme" defaultValue={theme}>
+            {DATASET_THEMES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+          </select>
         </div>
-      </div>
+        <button type="submit" className="govuk-button govuk-button--secondary">Search</button>
+        {(q || theme !== "all") && <Link href="/open-data/datasets" className="govuk-link govuk-!-margin-left-3">Clear search</Link>}
+      </form>
+
+      <p className="govuk-body-s">{datasets.length} dataset{datasets.length === 1 ? "" : "s"} found.</p>
+      {datasets.length === 0 ? (
+        <p className="govuk-body">No datasets match. Try another search or clear the filters.</p>
+      ) : (
+        <ul className="govuk-list app-open-data-catalogue">
+          {datasets.map((dataset) => {
+            const countKey = RECORD_COUNT_KEYS[dataset.slug];
+            const recordCount = countKey ? counts[countKey] : undefined;
+            return (
+              <li key={dataset.slug} className="app-open-data-catalogue__item">
+                <h2 className="govuk-heading-s govuk-!-margin-bottom-1">
+                  <Link href={`/open-data/${dataset.slug}`} className="govuk-link">{dataset.title}</Link>
+                </h2>
+                <p className="govuk-body govuk-!-margin-bottom-2">{dataset.shortDescription}</p>
+                <p className="govuk-body-s govuk-!-margin-bottom-2">
+                  {dataset.exportEndpoint ? `Available to download as ${dataset.formats.map((format) => format.toUpperCase()).join(", ")}.` : "Summary information only; a bulk download is not available."}
+                  {recordCount != null && recordCount > 0 ? ` ${recordCount.toLocaleString("en-KE")} records.` : ""}
+                </p>
+                {dataset.exportEndpoint ? (
+                  <div className="govuk-button-group">
+                    <a href={`${dataset.exportEndpoint}?format=csv`} className="govuk-button govuk-!-margin-bottom-0">Download CSV</a>
+                    <Link href={`/open-data/${dataset.slug}`} className="govuk-link">About this dataset</Link>
+                  </div>
+                ) : (
+                  <Link href={`/open-data/${dataset.slug}`} className="govuk-link">Read dataset summary</Link>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="govuk-body govuk-!-margin-top-6"><Link href="/open-data" className="govuk-link">Back to open data</Link></p>
     </>
   );
 }

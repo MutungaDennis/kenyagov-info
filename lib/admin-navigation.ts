@@ -23,6 +23,10 @@ export const ADMIN_NAVIGATION = [
     { path: "contact", label: "Contact messages" }, { path: "feedback", label: "General feedback" },
     { path: "page-feedback", label: "Page feedback" }, { path: "bug-reports", label: "Bug reports" },
   ] },
+  { title: "Open data", items: [
+    { path: "open-data-downloads", label: "Open-data downloads" },
+    { path: "open-data-publication", label: "Open-data publishing" },
+  ] },
   { title: "Site management", items: [
     { path: "homepage-highlights", label: "Homepage highlights" },
     { path: "analytics", label: "Analytics" }, { path: "site-status", label: "Site status" },
