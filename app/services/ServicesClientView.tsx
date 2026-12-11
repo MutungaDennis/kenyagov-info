@@ -86,6 +86,9 @@ export default function ServicesClientView({
   const childTopics = (heading: string) => topics
     .filter((topic) => topic.parentHeading === heading)
     .sort((a, b) => (a.priority ?? 100) - (b.priority ?? 100) || a.title.localeCompare(b.title));
+  const visibleRootTopics = rootTopics.filter((root) =>
+    topicServices(root.title).length > 0 || childTopics(root.title).some((child) => topicServices(child.title).length > 0),
+  );
   const topicId = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
   const knownHeadings = new Set(topics.map((topic) => topic.title));
   const uncategorizedServices = services.filter((service) => {
@@ -108,7 +111,7 @@ export default function ServicesClientView({
         <p className="govuk-body">There are no published services in this topic yet.</p>
       ) : (
         <div className="govuk-!-margin-top-6">
-          {rootTopics.map((root) => {
+          {visibleRootTopics.map((root) => {
             const children = childTopics(root.title);
             const directServices = topicServices(root.title);
             const displayedServices = children.length === 1
