@@ -14,6 +14,7 @@ export interface GovernmentServiceSummary {
   categorySlug: string | string[];
   subcategorySlug?: string;
   subcategoryParent?: string;
+  categoryTopics?: Array<{ categorySlug: string; heading: string; parentHeading?: string }>;
   providingBody?: string;
 }
 
@@ -21,7 +22,7 @@ export interface GovernmentCategoryFilter {
   title: string;
   slug: string;
   description?: string;
-  subcategories?: Array<{ title: string; slug: string; priority?: number }>;
+  subcategories?: Array<{ title: string; slug: string; parentHeading?: string; priority?: number }>;
 }
 
 interface ServicesClientViewProps {
@@ -76,12 +77,21 @@ export default function ServicesClientView({
     .filter((service) => categoryHasService(service, pathCategorySlug))
     .sort((a, b) => (a.servicePriority || Number.MAX_SAFE_INTEGER) - (b.servicePriority || Number.MAX_SAFE_INTEGER) || a.title.localeCompare(b.title));
     
-  const grouped = new Map<string, GovernmentServiceSummary[]>();
-  for (const service of services) {
-    const heading = service.subcategorySlug || "Services in this topic";
-    grouped.set(heading, [...(grouped.get(heading) || []), service]);
-  }
-  const groupParent = (heading: string) => grouped.get(heading)?.[0]?.subcategoryParent;
+  const topics = category?.subcategories || [];
+  const topicServices = (heading: string) => services.filter((service) => {
+    const topic = service.categoryTopics?.find((item) => item.categorySlug === pathCategorySlug);
+    return (topic?.heading || service.subcategorySlug || "Services in this topic") === heading;
+  });
+  const rootTopics = topics.filter((topic) => !topic.parentHeading);
+  const childTopics = (heading: string) => topics
+    .filter((topic) => topic.parentHeading === heading)
+    .sort((a, b) => (a.priority ?? 100) - (b.priority ?? 100) || a.title.localeCompare(b.title));
+  const topicId = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+  const knownHeadings = new Set(topics.map((topic) => topic.title));
+  const uncategorizedServices = services.filter((service) => {
+    const topic = service.categoryTopics?.find((item) => item.categorySlug === pathCategorySlug);
+    return !knownHeadings.has(topic?.heading || service.subcategorySlug || "Services in this topic");
+  });
 
   return (
     <>
@@ -98,22 +108,50 @@ export default function ServicesClientView({
         <p className="govuk-body">There are no published services in this topic yet.</p>
       ) : (
         <div className="govuk-!-margin-top-6">
-          {Array.from(grouped.entries())
-            .sort(([a], [b]) => {
-              const aIndex = category?.subcategories?.findIndex((item) => item.title === a) ?? -1;
-              const bIndex = category?.subcategories?.findIndex((item) => item.title === b) ?? -1;
-              return (aIndex < 0 ? Number.MAX_SAFE_INTEGER : aIndex) - (bIndex < 0 ? Number.MAX_SAFE_INTEGER : bIndex) || a.localeCompare(b);
-            })
-            .map(([heading, items]) => (
-            <section key={heading} aria-labelledby={`group-${heading}`} className={`service-topic-group govuk-!-margin-bottom-7 ${groupParent(heading) ? "service-topic-group--nested" : ""}`}>
-              {groupParent(heading) && <p className="govuk-hint govuk-!-margin-bottom-1">{groupParent(heading)}</p>}
-              <h2 id={`group-${heading}`} className="govuk-heading-l">{heading}</h2>
+          {rootTopics.map((root) => {
+            const children = childTopics(root.title);
+            const directServices = topicServices(root.title);
+            const displayedServices = children.length === 1
+              ? [...directServices, ...topicServices(children[0].title)].sort((a, b) =>
+                  (a.servicePriority || Number.MAX_SAFE_INTEGER) - (b.servicePriority || Number.MAX_SAFE_INTEGER) || a.title.localeCompare(b.title),
+                )
+              : directServices;
+
+            return (
+              <section key={root.title} aria-labelledby={`topic-${topicId(root.slug || root.title)}`} className="service-topic-group govuk-!-margin-bottom-7">
+                <h2 id={`topic-${topicId(root.slug || root.title)}`} className="govuk-heading-l">{root.title}</h2>
+                {displayedServices.length > 0 && (
+                  <ChevronLinkList
+                    ariaLabel={`${root.title} services`}
+                    items={displayedServices.map((service) => ({ href: `/${service.slug}`, title: service.title, meta: service.providingBody || undefined }))}
+                  />
+                )}
+                {children.length > 1 && children.map((child) => {
+                  const childServices = topicServices(child.title);
+                  if (childServices.length === 0) return null;
+                  const childId = `topic-${topicId(child.slug || child.title)}`;
+                  return (
+                    <section key={child.title} aria-labelledby={childId} className="govuk-!-margin-top-5">
+                      <h3 id={childId} className="govuk-heading-m">{child.title}</h3>
+                      <ChevronLinkList
+                        ariaLabel={`${child.title} services`}
+                        items={childServices.map((service) => ({ href: `/${service.slug}`, title: service.title, meta: service.providingBody || undefined }))}
+                      />
+                    </section>
+                  );
+                })}
+              </section>
+            );
+          })}
+          {uncategorizedServices.length > 0 && (
+            <section aria-labelledby="topic-other-services" className="service-topic-group govuk-!-margin-bottom-7">
+              <h2 id="topic-other-services" className="govuk-heading-l">Services in this topic</h2>
               <ChevronLinkList
-                ariaLabel={heading}
-                items={items.map((service) => ({ href: `/${service.slug}`, title: service.title, meta: service.providingBody || undefined }))}
+                ariaLabel="Services in this topic"
+                items={uncategorizedServices.map((service) => ({ href: `/${service.slug}`, title: service.title, meta: service.providingBody || undefined }))}
               />
             </section>
-          ))}
+          )}
         </div>
       )}
       <p className="govuk-body govuk-!-margin-top-6"><Link href="/services" className="govuk-link">Browse all service topics</Link></p>

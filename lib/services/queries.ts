@@ -138,6 +138,16 @@ export async function getServiceDirectory() {
       executionMode: s.executionMode,
       providingBody: providers.find(p => p._id === s.providingBodies?.[0]?._ref)?.name,
       categorySlug: visibleCategories.filter(c => activeLinks.some(l => l.category_id === c._id && l.service_id === s._id)).map(c => getSlug(c)),
+      categoryTopics: visibleCategories.flatMap((category) => {
+        const link = activeLinks.find((item) => item.category_id === category._id && item.service_id === s._id);
+        if (!link) return [];
+        const heading = link.heading || "General";
+        return [{
+          categorySlug: getSlug(category),
+          heading,
+          parentHeading: category.subTopics?.find((topic) => topic.heading === heading)?.parentHeading,
+        }];
+      }),
       subcategorySlug: activeLinks.find(l => l.service_id === s._id)?.heading || undefined,
       subcategoryParent: (() => { const heading = activeLinks.find(l => l.service_id === s._id)?.heading; return visibleCategories.flatMap(c => c.subTopics || []).find(t => t.heading === heading)?.parentHeading; })(),
     })).sort((a, b) => (a.servicePriority || Number.MAX_SAFE_INTEGER) - (b.servicePriority || Number.MAX_SAFE_INTEGER) || a.title.localeCompare(b.title)),
@@ -146,9 +156,24 @@ export async function getServiceDirectory() {
       slug: getSlug(c),
       previousSlugs: c.previousSlugs || [],
       description: c.description,
-      subcategories: [...new Set(activeLinks.filter(l => l.category_id === c._id).map(l => l.heading || "General"))]
+      subcategories: (() => {
+        const linkedHeadings = [...new Set(activeLinks.filter((link) => link.category_id === c._id).map((link) => link.heading || "General"))];
+        const parentHeadings = linkedHeadings.flatMap((heading) => {
+          const parentHeading = c.subTopics?.find((topic) => topic.heading === heading)?.parentHeading;
+          return parentHeading ? [parentHeading] : [];
+        });
+        return [...new Set([...linkedHeadings, ...parentHeadings])]
         .sort((a, b) => (c.subTopics?.find(t => t.heading === a)?.priority ?? 100) - (c.subTopics?.find(t => t.heading === b)?.priority ?? 100) || a.localeCompare(b))
-        .map(h => ({ title: h, slug: h.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "-") })),
+        .map((heading) => {
+          const topic = c.subTopics?.find((item) => item.heading === heading);
+          return {
+            title: heading,
+            slug: topic?.slug || heading.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""),
+            parentHeading: topic?.parentHeading,
+            priority: topic?.priority ?? 100,
+          };
+        });
+      })(),
     })),
   };
 }
