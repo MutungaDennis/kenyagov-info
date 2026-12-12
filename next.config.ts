@@ -305,6 +305,15 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
 
+      // Retired marriage services now handled by the unified registration flow.
+      { source: "/register-christian-marriage", destination: "/register-marriage", statusCode: 301 },
+      { source: "/register-civil-marriage", destination: "/register-marriage", statusCode: 301 },
+      { source: "/register-customary-marriage", destination: "/register-marriage", statusCode: 301 },
+      { source: "/register-hindu-marriage", destination: "/register-marriage", statusCode: 301 },
+      { source: "/register-islamic-marriage", destination: "/register-marriage", statusCode: 301 },
+      { source: "/apply-civil-marriage-certificate", destination: "/register-marriage", statusCode: 301 },
+      { source: "/register-customary-religious-marriage", destination: "/register-marriage", statusCode: 301 },
+
       // Moved or never-existing paths that were linked from the site
       { source: "/acts/parliament", destination: "/legislation/acts", permanent: true },
       { source: "/acts/parliament/:slug", destination: "/legislation/acts/:slug", permanent: true },
