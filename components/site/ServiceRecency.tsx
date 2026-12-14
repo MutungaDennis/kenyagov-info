@@ -33,9 +33,10 @@ export default function ServiceRecency({ createdAt, updatedAt, reviewedAt }: Pro
   return (
     <p className="govuk-body-s govuk-!-color-grey govuk-!-margin-bottom-4">
       {created ? <>Page created: <time dateTime={created.dateTime}>{created.label}</time></> : null}
-      {created ? " · " : null}
-      Last reviewed: {reviewed ? <time dateTime={reviewed.dateTime}>{reviewed.label}</time> : "Not recorded"}
-      {updated ? <> · Last updated: <time dateTime={updated.dateTime}>{updated.label}</time></> : null}
+      {created && (reviewed || updated) ? " · " : null}
+      {reviewed ? <>Last reviewed: <time dateTime={reviewed.dateTime}>{reviewed.label}</time></> : null}
+      {reviewed && updated ? " · " : null}
+      {updated ? <>Last updated: <time dateTime={updated.dateTime}>{updated.label}</time></> : null}
     </p>
   );
 }
