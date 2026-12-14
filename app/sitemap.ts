@@ -361,7 +361,20 @@ async function getSupabaseUrls(): Promise<SitemapEntry[]> {
       maxRows: 10000,
       pageSize: 500,
     });
-    for (const service of services) urls.push({ url: `${BASE_URL}/${service.slug}`, changeFrequency: 'weekly', priority: 0.7 });
+    for (const service of services) urls.push({ url: `${BASE_URL}/${service.slug}`, lastModified: service.updated_at ? new Date(service.updated_at) : undefined, changeFrequency: 'weekly', priority: 0.7 });
+
+    const smartAnswerServices = await fetchAllSlugs('government_services', {
+      apply: (q) => q.eq('is_published', true).eq('template_type', 'smart_answer'),
+      maxRows: 10000,
+      pageSize: 500,
+    });
+    for (const service of smartAnswerServices) urls.push({
+      url: `${BASE_URL}/${service.slug}/smart-answer`,
+      lastModified: service.updated_at ? new Date(service.updated_at) : undefined,
+      changeFrequency: 'weekly',
+      priority: 0.65,
+    });
+
     for (let offset = 0; ; offset += 500) {
       const { data, error } = await createPublicClient().from('hansard_sittings').select('slug,updated_at').order('id').range(offset,offset+499);
       if (error) throw error;

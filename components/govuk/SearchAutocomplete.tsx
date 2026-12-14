@@ -35,7 +35,7 @@ export default function SearchAutocomplete({ initialQuery = "", onSelect, placeh
   const [active, setActive] = useState(-1);
   const [loading, setLoading] = useState(false);
   const request = useRef(0);
-  const cache = useRef(new Map<string, SearchHit[]>());
+  const cache = useRef(new Map<string, { results: SearchHit[]; expiresAt: number }>());
 
   useEffect(() => {
     let cancelled = false;
@@ -44,7 +44,9 @@ export default function SearchAutocomplete({ initialQuery = "", onSelect, placeh
       const term = query.trim();
       if (term.length < 2) { setSuggestions([]); setLoading(false); return; }
       const key = `${filterType}:${term.toLowerCase()}`;
-      if (cache.current.has(key)) { setSuggestions(cache.current.get(key)!); setLoading(false); return; }
+      const cached = cache.current.get(key);
+      if (cached && cached.expiresAt > Date.now()) { setSuggestions(cached.results); setLoading(false); return; }
+      if (cached) cache.current.delete(key);
       setLoading(true);
       try {
         const db = await createBrowserClientAsync();
@@ -53,7 +55,7 @@ export default function SearchAutocomplete({ initialQuery = "", onSelect, placeh
         });
         if (cancelled || generation !== request.current) return;
         if (cache.current.size >= 30) cache.current.delete(cache.current.keys().next().value!);
-        cache.current.set(key, results); setSuggestions(results);
+        cache.current.set(key, { results, expiresAt: Date.now() + 30_000 }); setSuggestions(results);
       } catch { if (!cancelled && generation === request.current) setSuggestions([]); }
       finally { if (!cancelled && generation === request.current) setLoading(false); }
     }, 250);

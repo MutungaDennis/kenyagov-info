@@ -1,5 +1,6 @@
 import Link from "next/link";
 import GovUKBreadcrumbs from "@/components/govuk/Breadcrumbs";
+import ServiceRecency from "@/components/site/ServiceRecency";
 
 export default function SmartAnswerEntry({ service }: {
   service: {
@@ -9,6 +10,9 @@ export default function SmartAnswerEntry({ service }: {
     publicWarnings?: Array<{ title: string; text: string }>;
     beforeYouStart?: string[];
     requiredDocuments?: string[];
+    createdAt?: string;
+    updatedAt?: string;
+    reviewedAt?: string;
   };
 }) {
   return (
@@ -19,6 +23,7 @@ export default function SmartAnswerEntry({ service }: {
           <p className="govuk-caption-l">Service guide</p>
           <h1 className="govuk-heading-xl">{service.title}</h1>
           <p className="govuk-body-l">{service.summary}</p>
+          <ServiceRecency createdAt={service.createdAt} updatedAt={service.updatedAt} reviewedAt={service.reviewedAt} />
           {service.publicWarnings?.length ? (
             <section id="public-warnings" className="govuk-!-margin-bottom-6" aria-label="Important service information">
               {service.publicWarnings.map((warning, index) => (

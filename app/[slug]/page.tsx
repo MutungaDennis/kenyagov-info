@@ -1,51 +1,53 @@
 // app/[slug]/page.tsx
-import React from "react";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Metadata } from "next";
+import { buildPageMetadata } from "@/lib/seo";
+import { createServiceStructuredData, serializeJsonLd } from "@/lib/services/seo";
 import { getServiceBySlug } from "@/lib/services/queries";
 import ServiceClientView from "./ServiceClientView";
-
-const SITE_URL = "https://www.citizenguide.ke";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const resolvedParams = await params;
-  const slug = resolvedParams?.slug || "";
-
-  if (!slug) return { title: "Service Not Found - citizenguide.Ke" };
+  const { slug = "" } = await params;
+  if (!slug) return { title: "Service Not Found - CitizenGuide.KE" };
 
   const service = await getServiceBySlug(slug);
+  if (!service) return { title: "Service Not Found - CitizenGuide.KE" };
 
-  if (!service) return { title: "Service Not Found - citizenguide.Ke" };
+  const keywords = [...new Set([
+    service.title,
+    "Kenya government services",
+    ...(service.providingBodies || []).map((body) => body.name),
+    ...(service.requiredDocuments || []),
+    ...(service.faqs || []).map((faq) => faq.question),
+  ].filter(Boolean))];
 
-  return {
-    title: `${service.title} - citizenguide.Ke`,
+  return buildPageMetadata({
+    title: service.title,
     description: service.summary,
-    alternates: {
-      canonical: `${SITE_URL}/${encodeURIComponent(slug)}`,
-    },
-  };
+    path: `/${encodeURIComponent(slug)}`,
+    keywords,
+    type: "article",
+  });
 }
 
 export default async function ServicePage({ params }: PageProps) {
-  const resolvedParams = await params;
-  const slug = resolvedParams?.slug || "";
-
+  const { slug = "" } = await params;
   if (!slug) notFound();
 
   const service = await getServiceBySlug(slug);
+  if (!service) notFound();
 
-  if (!service) {
-    notFound();
-  }
-
-
-
-  return <ServiceClientView service={service} />;
+  const structuredData = serializeJsonLd(createServiceStructuredData(service, slug));
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData }} />
+      <ServiceClientView service={service} />
+    </>
+  );
 }
 
 // Keep SQL-driven service edits visible promptly, including edits made outside the admin form.

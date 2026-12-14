@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import ExternalLinkIcon from "@/components/govuk/ExternalLinkIcon";
+import ServiceRecency from "@/components/site/ServiceRecency";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { SmartAnswerNode, SmartAnswerResult } from "@/components/admin/services/types";
@@ -10,6 +11,9 @@ import type { SmartAnswerHistoryEntry, SmartAnswerResolution } from "@/lib/servi
 type Props = {
   serviceSlug: string;
   serviceTitle: string;
+  serviceCreatedAt?: string;
+  serviceUpdatedAt?: string;
+  serviceReviewedAt?: string;
   answerValues: string[];
   resolution: SmartAnswerResolution | (Extract<SmartAnswerResolution, { kind: "result" }> & { resultHtml: string });
 };
@@ -90,9 +94,12 @@ function QuestionPage({ serviceSlug, serviceTitle, answerValues, question, histo
   );
 }
 
-function ResultPage({ serviceSlug, serviceTitle, result, resultHtml, history }: {
+function ResultPage({ serviceSlug, serviceTitle, serviceCreatedAt, serviceUpdatedAt, serviceReviewedAt, result, resultHtml, history }: {
   serviceSlug: string;
   serviceTitle: string;
+  serviceCreatedAt?: string;
+  serviceUpdatedAt?: string;
+  serviceReviewedAt?: string;
   result: SmartAnswerResult;
   resultHtml: string;
   history: SmartAnswerHistoryEntry[];
@@ -118,12 +125,13 @@ function ResultPage({ serviceSlug, serviceTitle, result, resultHtml, history }: 
         </section>
         <AnswerSummary serviceSlug={serviceSlug} answers={history} />
         <p className="govuk-body"><Link href={`/${encodeURIComponent(serviceSlug)}`} className="govuk-link">Return to the service guide</Link></p>
+        <ServiceRecency createdAt={serviceCreatedAt} updatedAt={serviceUpdatedAt} reviewedAt={serviceReviewedAt} />
       </div>
     </div>
   );
 }
 
-export default function SmartAnswerClientView({ serviceSlug, serviceTitle, answerValues, resolution }: Props) {
+export default function SmartAnswerClientView({ serviceSlug, serviceTitle, serviceCreatedAt, serviceUpdatedAt, serviceReviewedAt, answerValues, resolution }: Props) {
   if (resolution.kind === "invalid") {
     return (
       <div className="govuk-grid-row"><div className="govuk-grid-column-two-thirds">
@@ -135,7 +143,7 @@ export default function SmartAnswerClientView({ serviceSlug, serviceTitle, answe
 
   if (resolution.kind === "result") {
     const resultHtml = "resultHtml" in resolution ? resolution.resultHtml : "";
-    return <ResultPage serviceSlug={serviceSlug} serviceTitle={serviceTitle} result={resolution.result} resultHtml={resultHtml} history={resolution.history} />;
+    return <ResultPage serviceSlug={serviceSlug} serviceTitle={serviceTitle} serviceCreatedAt={serviceCreatedAt} serviceUpdatedAt={serviceUpdatedAt} serviceReviewedAt={serviceReviewedAt} result={resolution.result} resultHtml={resultHtml} history={resolution.history} />;
   }
 
   if (resolution.kind === "end") {
