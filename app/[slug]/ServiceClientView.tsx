@@ -8,6 +8,7 @@ import { getInternalHref } from "@/lib/services/internal-link";
 import GovUKBreadcrumbs from "@/components/govuk/Breadcrumbs";
 import GovUKSummaryList from "@/components/govuk/SummaryList";
 import FromAttribution from "@/components/site/FromAttribution";
+import ServiceRecency from "@/components/site/ServiceRecency";
 import ServicePortableText from "@/components/sanity/ServicePortableText";
 import SmartAnswerEntry from "./SmartAnswerEntry";
 import type { SmartAnswerFlow } from "@/components/admin/services/types";
@@ -134,14 +135,6 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
     return `${mib.toFixed(1)} MB`;
   };
 
-  const formatDate = (dateString: string): string => {
-    return new Date(dateString).toLocaleDateString("en-KE", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
-  };
-
   if (!service || !service.title) {
     const fallbackBreadcrumbs = [
       { text: "Home", href: "/" },
@@ -177,7 +170,7 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
   }
 
   if (service.template_type === "smart_answer") {
-    return <SmartAnswerEntry service={{ title: service.title, summary: service.summary, slug: service.slug || "", publicWarnings: service.publicWarnings, beforeYouStart: service.beforeYouStart, requiredDocuments: service.requiredDocuments }} />;
+    return <SmartAnswerEntry service={{ title: service.title, summary: service.summary, slug: service.slug || "", publicWarnings: service.publicWarnings, beforeYouStart: service.beforeYouStart, requiredDocuments: service.requiredDocuments, createdAt: service._createdAt, updatedAt: service._updatedAt, reviewedAt: service.reviewedAt }} />;
   }
 
   const breadcrumbItems = [
@@ -355,6 +348,7 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
             <p className="govuk-body-l govuk-!-margin-bottom-4">
               {service.summary}
             </p>
+            <ServiceRecency createdAt={service._createdAt} updatedAt={service._updatedAt} reviewedAt={service.reviewedAt} />
 
             {service.publicWarnings?.length ? (
               <section id="public-warnings" className="govuk-!-margin-bottom-6" aria-label="Important service information">
@@ -962,12 +956,6 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
                 fromBodies.length
                   ? fromBodies
                   : [{ name: "Government of Kenya (public information)" }]
-              }
-              published={
-                service._createdAt ? formatDate(service._createdAt) : undefined
-              }
-              updated={
-                service._updatedAt ? formatDate(service._updatedAt) : undefined
               }
             />
             {service.copyrightNotice ? <p className="govuk-body-s govuk-!-margin-top-2">{service.copyrightNotice}{service.licenseUrl ? <> <a className="govuk-link" href={service.licenseUrl} target="_blank" rel="noopener noreferrer">Read the licence</a></> : null}</p> : null}

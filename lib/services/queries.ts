@@ -15,6 +15,7 @@ export type ServiceView = {
   title: string;
   summary: string;
   slug: string;
+  reviewedAt?: string;
   _createdAt?: string; // ✅ ADDED to fix TypeScript build error
   _updatedAt?: string; // ✅ ADDED to fix TypeScript build error
   template_type: "default" | "smart_answer";
