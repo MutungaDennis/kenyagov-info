@@ -171,7 +171,19 @@ const nextConfig: NextConfig = {
           },
           {
             key: "Permissions-Policy",
-            value: "tools=(self)",
+            value: "tools=(self), camera=(), microphone=(), geolocation=()",
+          },
+          {
+            key: "X-Content-Type-Options",
+            value: "nosniff",
+          },
+          {
+            key: "Referrer-Policy",
+            value: "strict-origin-when-cross-origin",
+          },
+          {
+            key: "X-Frame-Options",
+            value: "SAMEORIGIN",
           },
         ],
       },
@@ -313,6 +325,12 @@ const nextConfig: NextConfig = {
       { source: "/register-islamic-marriage", destination: "/register-marriage", statusCode: 301 },
       { source: "/apply-civil-marriage-certificate", destination: "/register-marriage", statusCode: 301 },
       { source: "/register-customary-religious-marriage", destination: "/register-marriage", statusCode: 301 },
+
+      // Old passport URLs — redirected to the new GOV.UK-style passport services.
+      { source: "/apply-first-time-adult-passport", destination: "/apply-first-kenyan-passport", statusCode: 301 },
+      { source: "/apply-first-time-child-passport", destination: "/apply-first-kenyan-passport", statusCode: 301 },
+      { source: "/apply-eac-passport-emergency-document", destination: "/apply-emergency-travel-document", statusCode: 301 },
+      { source: "/renew-replace-passport", destination: "/renew-kenyan-passport", statusCode: 301 },
 
       // Moved or never-existing paths that were linked from the site
       { source: "/acts/parliament", destination: "/legislation/acts", permanent: true },
