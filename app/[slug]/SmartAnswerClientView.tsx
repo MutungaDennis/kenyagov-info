@@ -46,7 +46,70 @@ function AnswerSummary({ serviceSlug, answers }: { serviceSlug: string; answers:
   );
 }
 
-// ✅ NEW: GOV.UK Style Autocomplete Component for long lists (e.g., countries)
+// ✅ Smart Answer Content Renderer
+function SmartAnswerContent({ html }: { html: string }) {
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!contentRef.current) return;
+    const links = contentRef.current.querySelectorAll('a');
+    
+    links.forEach(link => {
+      const href = link.getAttribute('href');
+      if (!href) return;
+
+      // Add govuk-link class to ALL links for consistent GOV.UK styling
+      link.classList.add('govuk-link');
+
+      // 1. Internal links, Phone and Email links
+      if (href.startsWith('/') || href.startsWith('#') || href.startsWith('tel:') || href.startsWith('mailto:')) {
+        link.removeAttribute('target');
+        link.removeAttribute('rel');
+        // Remove any external icons if present
+        const icon = link.querySelector('.govuk-external-link-icon');
+        if (icon) icon.remove();
+        const hiddenText = link.querySelector('.govuk-visually-hidden');
+        if (hiddenText && hiddenText.textContent?.includes('opens in a new tab')) hiddenText.remove();
+      } 
+      // 2. External website links
+      else if (href.startsWith('http://') || href.startsWith('https://')) {
+        link.setAttribute('target', '_blank');
+        link.setAttribute('rel', 'noopener noreferrer');
+        
+        // Inject external icon if not already present
+        if (!link.querySelector('.govuk-external-link-icon')) {
+          const iconSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          iconSvg.setAttribute('class', 'govuk-external-link-icon');
+          iconSvg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+          iconSvg.setAttribute('viewBox', '0 0 24 24'); // ✅ Fixed viewBox to match the path
+          iconSvg.setAttribute('width', '17.5');
+          iconSvg.setAttribute('height', '19');
+          iconSvg.setAttribute('aria-hidden', 'true');
+          iconSvg.setAttribute('focusable', 'false');
+          
+          // ✅ Fixed CSS to keep it inline and aligned with text
+          iconSvg.style.cssText = 'display: inline-block; vertical-align: middle; margin-left: 2px; fill: currentColor;';
+          
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.setAttribute('fill', 'currentColor');
+          // Standard GOV.UK external link path
+          path.setAttribute('d', 'M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z');
+          iconSvg.appendChild(path);
+          
+          link.appendChild(iconSvg);
+          
+          const hiddenSpan = document.createElement('span');
+          hiddenSpan.className = 'govuk-visually-hidden';
+          hiddenSpan.textContent = ' (opens in a new tab)';
+          link.appendChild(hiddenSpan);
+        }
+      }
+    });
+  }, [html]);
+
+  return <div className="govuk-body" ref={contentRef} dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
 function AutocompleteInput({ 
   question, 
   selected, 
@@ -119,7 +182,7 @@ function AutocompleteInput({
         value={searchTerm}
         onChange={(e) => {
           setSearchTerm(e.target.value);
-          onSelect(""); // Clear selection if they type something new
+          onSelect("");
           setIsOpen(true);
           setHighlightedIndex(-1);
         }}
@@ -199,7 +262,6 @@ function QuestionPage({ serviceSlug, serviceTitle, answerValues, question, histo
               <h1 className="govuk-fieldset__heading">{question.question_text}</h1>
             </legend>
             
-            {/* ✅ UPDATED: Conditionally render Autocomplete or Radio based on question.type */}
             {question.type === "autocomplete" ? (
               <AutocompleteInput 
                 question={question} 
@@ -261,7 +323,10 @@ function ResultPage({ serviceSlug, serviceTitle, serviceCreatedAt, serviceUpdate
         <h1 className="govuk-heading-xl">Information based on your answers</h1>
         <section className="govuk-!-margin-top-7" aria-labelledby="result-heading">
           <h2 id="result-heading" className="govuk-heading-m">{result.title}</h2>
-          <div className="govuk-body" dangerouslySetInnerHTML={{ __html: resultHtml }} />
+          
+          {/* ✅ UPDATED: Use SmartAnswerContent to handle links intelligently */}
+          <SmartAnswerContent html={resultHtml} />
+          
           {result.warning_text?.trim() ? (
             <div className="govuk-inset-text govuk-!-margin-top-3" role="note">
               <p className="govuk-body govuk-!-margin-bottom-1"><strong>Warning</strong></p>

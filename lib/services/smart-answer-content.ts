@@ -7,7 +7,8 @@ function escapeHtml(value: string) {
 
 function markdownInline(value: string) {
   return escapeHtml(value)
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2">$1</a>')
+    // Generate plain <a> tags without class attribute
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2">$1</a>')
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/\*([^*]+)\*/g, "<em>$1</em>")
     .replace(/`([^`]+)`/g, "<code>$1</code>");
@@ -54,8 +55,8 @@ export function smartAnswerContentToSafeHtml(content: string) {
 
   return sanitizeHtml(formattedHtml, {
     allowedTags: ["a", "b", "blockquote", "br", "code", "em", "h2", "h3", "li", "ol", "p", "strong", "ul"],
-    allowedAttributes: { a: ["href", "name", "target", "rel"] },
-    allowedSchemes: ["http", "https", "mailto"],
-    transformTags: { a: sanitizeHtml.simpleTransform("a", { rel: "noopener noreferrer" }) },
+    // ✅ Add "class" to allowed attributes for <a> tags
+    allowedAttributes: { a: ["href", "name", "target", "rel", "class"] },
+    allowedSchemes: ["http", "https", "mailto", "tel"],
   });
 }
