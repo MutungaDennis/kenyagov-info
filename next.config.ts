@@ -332,6 +332,9 @@ const nextConfig: NextConfig = {
       { source: "/apply-eac-passport-emergency-document", destination: "/apply-emergency-travel-document", statusCode: 301 },
       { source: "/renew-replace-passport", destination: "/renew-kenyan-passport", statusCode: 301 },
 
+      // Old combined citizenship URL — redirected to the more popular Declare Dual Citizenship service.
+{ source: "/declare-dual-citizenship-regain-status", destination: "/declare-dual-citizenship", statusCode: 301 },
+
       // Moved or never-existing paths that were linked from the site
       { source: "/acts/parliament", destination: "/legislation/acts", permanent: true },
       { source: "/acts/parliament/:slug", destination: "/legislation/acts/:slug", permanent: true },
