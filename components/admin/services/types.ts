@@ -17,7 +17,7 @@ export interface SmartAnswerNode {
   id: string;
   question_text: string;
   slug: string;
-  type: "radio";
+  type: "radio" | "autocomplete"; // ✅ FIXED: Proper union type with correct quotes
   options: SmartAnswerOption[];
 }
 
