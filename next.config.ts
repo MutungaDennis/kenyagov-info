@@ -338,6 +338,14 @@ const nextConfig: NextConfig = {
       // Old combined diaspora/legalise URL — redirected to the diaspora registration service.
       { source: "/register-diaspora-legalise-documents", destination: "/register-kenyan-diaspora", statusCode: 301 },
 
+      // Old combined pass URL — redirected to the Dependant Pass service.
+      { source: "/apply-student-special-dependant-pass", destination: "/apply-dependant-pass", statusCode: 301 },
+
+
+      // Old combined foreign national / visitor stay URL — redirected to the Alien Card service.
+      { source: "/register-foreign-national-extend-stay", destination: "/apply-alien-card", statusCode: 301 },
+
+      
       // Moved or never-existing paths that were linked from the site
       { source: "/acts/parliament", destination: "/legislation/acts", permanent: true },
       { source: "/acts/parliament/:slug", destination: "/legislation/acts/:slug", permanent: true },
