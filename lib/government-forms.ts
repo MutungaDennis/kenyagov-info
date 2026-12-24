@@ -72,33 +72,65 @@ function renderAnswerLines(count: number): string {
   return `<span class="answer-lines" aria-hidden="true">${lines}</span>`;
 }
 
+function wrapGovernmentFormTables(html: string): string {
+  const tableTags = /<\/?table\b[^>]*>/gi;
+  let cursor = 0;
+  let openTables = 0;
+  let output = "";
+
+  for (const match of html.matchAll(tableTags)) {
+    const start = match.index ?? cursor;
+    const tag = match[0];
+    output += html.slice(cursor, start);
+
+    if (/^<\//.test(tag)) {
+      output += tag;
+      if (openTables > 0) {
+        output += "</div>";
+        openTables -= 1;
+      }
+    } else {
+      output += '<div class="government-form-table-scroll">';
+      output += tag;
+      openTables += 1;
+    }
+
+    cursor = start + tag.length;
+  }
+
+  output += html.slice(cursor);
+  return output;
+}
+
 export function renderGovernmentFormContent(sanitizedHtml: string, isFillable: boolean): string {
   const safeDocument = sanitizedHtml
     .replace(/<form\b[^>]*>/gi, "")
     .replace(/<\/form\s*>/gi, "")
     .replace(/<button\b[^>]*>[\s\S]*?<\/button\s*>/gi, "");
 
-  if (isFillable) return safeDocument;
+  const renderedDocument = isFillable
+    ? safeDocument
+    : safeDocument
+        .replace(/<textarea\b([^>]*)>[\s\S]*?<\/textarea\s*>/gi, (_match, attributes: string) => {
+          const rowMatch = attributes.match(/\brows\s*=\s*["']?(\d+)/i);
+          const rows = rowMatch ? Number(rowMatch[1]) : 3;
+          return renderAnswerLines(Math.max(1, Math.min(10, rows)));
+        })
+        .replace(/<select\b[^>]*>[\s\S]*?<\/select\s*>/gi, () => renderAnswerLines(1))
+        .replace(/<input\b([^>]*)\/?\s*>/gi, (_match, attributes: string) => {
+          const typeMatch = attributes.match(/\btype\s*=\s*["']?([^\s"'>]+)/i);
+          const type = typeMatch?.[1]?.toLowerCase();
+          const classMatch = attributes.match(/\bclass\s*=\s*["']([^"']*)["']/i);
+          const isInline = classMatch?.[1].split(/\s+/).includes("answer-inline");
+          if (type === "checkbox" || type === "radio") {
+            return '<span class="answer-checkbox" aria-hidden="true"></span>';
+          }
+          return `<span class="${isInline ? "answer-line answer-line--inline" : "answer-line"}" aria-hidden="true"></span>`;
+        })
+        .replace(/<label\b[^>]*>/gi, '<span class="govuk-label">')
+        .replace(/<\/label\s*>/gi, "</span>");
 
-  return safeDocument
-    .replace(/<textarea\b([^>]*)>[\s\S]*?<\/textarea\s*>/gi, (_match, attributes: string) => {
-      const rowMatch = attributes.match(/\brows\s*=\s*["']?(\d+)/i);
-      const rows = rowMatch ? Number(rowMatch[1]) : 3;
-      return renderAnswerLines(Math.max(1, Math.min(10, rows)));
-    })
-    .replace(/<select\b[^>]*>[\s\S]*?<\/select\s*>/gi, () => renderAnswerLines(1))
-    .replace(/<input\b([^>]*)\/?\s*>/gi, (_match, attributes: string) => {
-      const typeMatch = attributes.match(/\btype\s*=\s*["']?([^\s"'>]+)/i);
-      const type = typeMatch?.[1]?.toLowerCase();
-      const classMatch = attributes.match(/\bclass\s*=\s*["']([^"']*)["']/i);
-      const isInline = classMatch?.[1].split(/\s+/).includes("answer-inline");
-      if (type === "checkbox" || type === "radio") {
-        return '<span class="answer-checkbox" aria-hidden="true"></span>';
-      }
-      return `<span class="${isInline ? "answer-line answer-line--inline" : "answer-line"}" aria-hidden="true"></span>`;
-    })
-    .replace(/<label\b[^>]*>/gi, '<span class="govuk-label">')
-    .replace(/<\/label\s*>/gi, "</span>");
+  return wrapGovernmentFormTables(renderedDocument);
 }
 
 export function governmentFormPath(form: Pick<GovernmentForm, "department_slug" | "slug">): string {

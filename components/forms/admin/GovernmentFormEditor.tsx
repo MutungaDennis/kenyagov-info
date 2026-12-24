@@ -30,7 +30,10 @@ type FormState = {
 };
 
 type FormResponse = {
-  data: GovernmentForm & { preview_html?: string };
+  data: GovernmentForm & {
+    preview_html?: string;
+    sanitization_changed?: boolean;
+  };
   error?: string;
 };
 
@@ -218,6 +221,7 @@ export default function GovernmentFormEditor({ id }: { id?: string }) {
 
       const result = (await response.json()) as {
         preview_html?: string;
+        sanitization_changed?: boolean;
         error?: string;
       };
 
@@ -231,7 +235,9 @@ export default function GovernmentFormEditor({ id }: { id?: string }) {
       setPreviewSourceOverride(form.content_html);
 
       setMessage(
-        "Safe preview updated. Unsafe tags and attributes are removed.",
+        result.sanitization_changed
+          ? "Preview updated. Unsupported or unsafe markup, attributes, and CSS were removed or normalized. Review the preview before saving."
+          : "Preview updated. The submitted markup and formatting passed the safety rules unchanged.",
       );
     } catch (previewError) {
       setError(
@@ -316,7 +322,9 @@ export default function GovernmentFormEditor({ id }: { id?: string }) {
       }
 
       setMessage(
-        "Government form saved. HTML is sanitized before it is stored and displayed.",
+        result.data.sanitization_changed
+          ? "Government form saved. Unsupported or unsafe markup, attributes, and CSS were removed or normalized; review the sanitized preview."
+          : "Government form saved. The allowed HTML formatting was preserved.",
       );
 
       if (id && result.data) {
@@ -324,7 +332,10 @@ export default function GovernmentFormEditor({ id }: { id?: string }) {
         setPreviewHtmlOverride(result.data.preview_html || "");
         setPreviewSourceOverride(result.data.content_html);
       } else {
-        router.push(adminPath("forms"));
+        const saveNotice = result.data.sanitization_changed
+          ? "sanitized"
+          : "ok";
+        router.push(`${adminPath("forms")}?saved=${saveNotice}`);
         router.refresh();
       }
     } catch (saveError) {
@@ -443,6 +454,16 @@ export default function GovernmentFormEditor({ id }: { id?: string }) {
               <p className="govuk-body">{message}</p>
             </div>
           </div>
+        )}
+
+        {!message && !formOverride && record?.sanitization_changed && (
+          <p className="govuk-warning-text" role="status">
+            <span className="govuk-warning-text__icon" aria-hidden="true">!</span>
+            <span className="govuk-warning-text__text">
+              <strong className="govuk-warning-text__assistive">Notice</strong>
+              Unsupported or unsafe markup, attributes, or CSS in this stored form were removed or normalized for the preview.
+            </span>
+          </p>
         )}
 
         {id && isLoading && (
@@ -743,10 +764,11 @@ export default function GovernmentFormEditor({ id }: { id?: string }) {
                 className="govuk-hint"
                 id="government-form-content-hint"
               >
-                The server removes scripts and unsafe attributes
-                before storage and display. Use semantic headings,
-                paragraphs, lists and tables. The public page
-                applies responsive document styling.
+                Safe inline styles are preserved for alignment,
+                typography, borders, tables and spacing. For example:{" "}
+                <code>{'<h2 style="text-align: center;">REPUBLIC OF KENYA</h2>'}</code>.{" "}
+                Unsafe tags, attributes and CSS are removed; the preview
+                uses the same sanitizer and renderer as the public page.
               </div>
 
               <textarea
@@ -840,7 +862,7 @@ export default function GovernmentFormEditor({ id }: { id?: string }) {
               >
                 {previewing
                   ? "Preparing preview…"
-                  : "Preview safe HTML"}
+                  : "Preview formatted HTML"}
               </button>
 
               <button
@@ -880,8 +902,7 @@ export default function GovernmentFormEditor({ id }: { id?: string }) {
 
             <div className="govuk-details__text">
               <p className="govuk-hint">
-                This preview is sanitized on the server.
-                Update it after editing the HTML source.
+                This preview uses the same sanitizer and static form renderer as the public page. Update it after editing the HTML source.
               </p>
 
               <GovernmentFormContent

@@ -1,5 +1,5 @@
 
-import { safeHtml } from "@/lib/safe-html";
+import { sanitizeHtmlWithReport } from "@/lib/safe-html";
 import {
   GOVERNMENT_FORM_MAX_HTML_LENGTH,
   isGovernmentFormSlug,
@@ -23,7 +23,11 @@ const WRITABLE_FIELDS = new Set([
 ]);
 
 type ParseResult =
-  | { ok: true; value: Record<string, unknown> }
+  | {
+      ok: true;
+      value: Record<string, unknown>;
+      contentHtmlModified: boolean;
+    }
   | { ok: false; error: string };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -120,6 +124,7 @@ export function parseGovernmentFormInput(
   }
 
   const value: Record<string, unknown> = {};
+  let contentHtmlModified = false;
 
   const present = (key: string) =>
     Object.prototype.hasOwnProperty.call(input, key);
@@ -209,16 +214,20 @@ export function parseGovernmentFormInput(
       };
     }
 
-    const sanitized = safeHtml(input.content_html);
+    const sanitized = sanitizeHtmlWithReport(
+      input.content_html,
+      "government-form",
+    );
 
-    if (!sanitized.trim()) {
+    if (!sanitized.html.trim()) {
       return {
         ok: false,
         error: "The sanitized HTML content cannot be empty.",
       };
     }
 
-    value.content_html = sanitized;
+    value.content_html = sanitized.html;
+    contentHtmlModified = sanitized.modified;
   }
 
   for (const [key, label, maxLength] of [
@@ -355,5 +364,5 @@ export function parseGovernmentFormInput(
     };
   }
 
-  return { ok: true, value };
+  return { ok: true, value, contentHtmlModified };
 }

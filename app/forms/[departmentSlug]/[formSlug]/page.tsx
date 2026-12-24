@@ -164,7 +164,7 @@ export default async function GovernmentFormPage({
 
         <section aria-label="Static HTML transcription of the official form">
           <GovernmentFormContent
-            sanitizedHtml={safeHtml(form.content_html)}
+            sanitizedHtml={safeHtml(form.content_html, "government-form")}
           />
         </section>
 

@@ -159,6 +159,7 @@ export async function POST(request: NextRequest) {
       data: {
         ...data,
         preview_html: data.content_html,
+        sanitization_changed: parsed.contentHtmlModified,
       },
     },
     {

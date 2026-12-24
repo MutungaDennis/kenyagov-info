@@ -15,6 +15,7 @@ export default function GovernmentFormContent({
   // No visitor-fillable fields are enabled.
   const renderedHtml = renderGovernmentFormContent(
     sanitizedHtml,
+    false,
   );
 
   return (

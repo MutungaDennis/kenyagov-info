@@ -223,22 +223,28 @@
   font-size: 0.95rem;
 }
 
-.document :global(table) {
-  display: block;
-  width: 100%;
+.document :global(.government-form-table-scroll) {
   max-width: 100%;
-  margin-block: 1rem;
   overflow-x: auto;
-  border-collapse: collapse;
+  overscroll-behavior-inline: contain;
   -webkit-overflow-scrolling: touch;
+}
+
+.document :global(table) {
+  display: table;
+  width: max-content;
+  min-width: 0;
+  max-width: none;
+  margin-block: 1rem;
+  border-collapse: collapse;
+  table-layout: auto;
 }
 
 .document :global(th),
 .document :global(td) {
-  min-width: 8rem;
-  padding: 0.65rem;
+  min-width: 0;
+  padding: var(--gov-form-cell-padding, 0.65rem);
   border: 1px solid var(--govuk-border-colour, #b1b4b6);
-  text-align: left;
   vertical-align: top;
 }
 
@@ -308,5 +314,206 @@
 
   .document :global(.form-page:last-child) {
     break-after: auto;
+  }
+}
+
+/* Faithful P3 document transcription */
+.document :global(.p3-document) {
+  width: 100%;
+  color: #111;
+  font-family: "Times New Roman", Georgia, serif;
+  font-size: 10pt;
+  line-height: 1.22;
+}
+
+.document :global(.p3-page) {
+  box-sizing: border-box;
+  width: 210mm;
+  max-width: 100%;
+  min-height: 297mm;
+  margin: 0 auto 24px;
+  padding: 18mm 20mm 16mm;
+  position: relative;
+  background: #fff;
+  color: #111;
+  overflow: hidden;
+  page-break-after: always;
+  break-after: page;
+}
+
+.document :global(.p3-page:last-child) {
+  page-break-after: auto;
+  break-after: auto;
+}
+
+.document :global(.p3-heading) {
+  position: relative;
+  text-align: center;
+  margin: 12mm 0 9mm;
+  font-weight: bold;
+  line-height: 1.2;
+}
+
+.document :global(.p3-heading__title),
+.document :global(.p3-heading__subtitle) {
+  font-size: 11pt;
+}
+
+.document :global(.p3-heading__code) {
+  position: absolute;
+  right: 0;
+  top: 0;
+  font-size: 10pt;
+}
+
+.document :global(.p3-part-heading) {
+  font-size: 10pt;
+  font-weight: bold;
+  margin: 5mm 0 3mm;
+  line-height: 1.25;
+}
+
+.document :global(.p3-part-heading--medical) {
+  margin-top: 5mm;
+  text-align: center;
+}
+
+.document :global(.p3-section-heading) {
+  font-size: 10pt;
+  font-weight: bold;
+  line-height: 1.2;
+  margin: 0 0 5mm;
+}
+
+.document :global(.p3-section-heading--center) {
+  text-align: center;
+}
+
+.document :global(.p3-subheading) {
+  font-size: 10pt;
+  font-weight: bold;
+  margin: 4mm 0 2mm;
+}
+
+.document :global(.p3-instruction) {
+  font-style: italic;
+  margin: 2mm 0;
+}
+
+.document :global(.p3-line) {
+  margin: 1.2mm 0;
+  line-height: 1.25;
+}
+
+.document :global(.p3-question) {
+  margin: 2.5mm 0;
+  line-height: 1.3;
+}
+
+.document :global(.p3-question > div) {
+  margin-left: 3mm;
+  min-height: 4mm;
+}
+
+.document :global(.p3-question--indented) {
+  margin-left: 5mm;
+}
+
+.document :global(.p3-signature-row) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8mm;
+  margin-top: 5mm;
+  text-align: center;
+  font-size: 9pt;
+}
+
+.document :global(.p3-signature-row span) {
+  display: block;
+  margin-top: 1mm;
+}
+
+.document :global(.p3-definitions) {
+  font-size: 8pt;
+  line-height: 1.25;
+  margin-top: 4mm;
+}
+
+.document :global(.p3-definitions p) {
+  margin: 2mm 0;
+}
+
+.document :global(.p3-medical-signature) {
+  margin-top: 12mm;
+  margin-left: auto;
+  width: 58%;
+  text-align: center;
+  font-size: 9pt;
+}
+
+.document :global(.p3-medical-signature .p3-date) {
+  margin-top: 8mm;
+  text-align: left;
+}
+
+.document :global(.p3-medical-signature--final) {
+  margin-top: 25mm;
+}
+
+.document :global(.p3-free) {
+  position: absolute;
+  bottom: 9mm;
+  left: 20mm;
+  margin: 0;
+  font-size: 7pt;
+}
+
+@media (max-width: 700px) {
+  .document :global(.p3-page) {
+    width: 100%;
+    min-height: 0;
+    margin-bottom: 16px;
+    padding: 18px 14px 42px;
+    overflow: visible;
+  }
+
+  .document :global(.p3-line) {
+    overflow-wrap: anywhere;
+  }
+
+  .document :global(.p3-signature-row) {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .document :global(.p3-medical-signature) {
+    width: 100%;
+    margin-top: 30px;
+  }
+
+  .document :global(.p3-medical-signature--final) {
+    margin-top: 50px;
+  }
+
+  .document :global(.p3-free) {
+    bottom: 14px;
+    left: 14px;
+  }
+}
+
+@media print {
+  .document :global(.p3-document) {
+    font-size: 10pt;
+  }
+
+  .document :global(.p3-page) {
+    width: 210mm;
+    height: 297mm;
+    min-height: 297mm;
+    max-width: none;
+    margin: 0;
+    padding: 18mm 20mm 16mm;
+    overflow: hidden;
+    box-shadow: none;
   }
 }

@@ -39,7 +39,44 @@ describe("government form input validation", () => {
     expect(result.value.content_html).not.toContain("<script");
     expect(result.value.content_html).toContain("<table>");
     expect(result.value.content_html).toContain("Entry permit");
-    expect(result.value.is_fillable).toBe(false);
+    expect(result.value).not.toHaveProperty("is_fillable");
+    expect(result.contentHtmlModified).toBe(true);
+  });
+
+  it("round-trips safe formatting through storage and the shared public sanitizer", () => {
+    const input = {
+      department_name: "Immigration",
+      title: "Form 25",
+      content_html: '<h2 style="text-align: center; font-family: \'Times New Roman\', serif;">FORM 25</h2><p style="text-align: justify;">Entry permit</p>',
+    };
+    const adminPreview = safeHtml(input.content_html, "government-form");
+    const created = parseGovernmentFormInput(input, "create");
+
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+
+    const storedHtml = String(created.value.content_html);
+    const reopened = parseGovernmentFormInput(
+      { content_html: storedHtml },
+      "update",
+    );
+
+    expect(reopened.ok).toBe(true);
+    if (!reopened.ok) return;
+    expect(reopened.value.content_html).toBe(storedHtml);
+    expect(reopened.contentHtmlModified).toBe(false);
+    expect(storedHtml).toBe(adminPreview);
+    expect(safeHtml(storedHtml, "government-form")).toBe(adminPreview);
+    const publicRendering = renderGovernmentFormContent(
+      safeHtml(storedHtml, "government-form"),
+      false,
+    );
+    expect(publicRendering).toContain("text-align:center");
+    expect(publicRendering).toContain("Times New Roman");
+    expect(publicRendering).toContain("text-align:justify");
+    expect(storedHtml).toContain("text-align:center");
+    expect(storedHtml).toContain("Times New Roman");
+    expect(storedHtml).toContain("text-align:justify");
   });
 
   it("renders form fields as dotted lines unless fillable mode is enabled", () => {
@@ -57,6 +94,31 @@ describe("government form input validation", () => {
     expect(fillableHtml).toContain("<textarea");
   });
 
+  it("wraps tables for horizontal scrolling without changing their structure", () => {
+    const html = safeHtml(
+      '<table style="width: 720px"><thead><tr><th>Heading</th></tr></thead><tbody><tr><td>Cell</td></tr></tbody></table>',
+      "government-form",
+    );
+    const rendered = renderGovernmentFormContent(html, false);
+
+    expect(rendered).toContain('<div class="government-form-table-scroll"><table');
+    expect(rendered).toContain("<thead><tr><th>Heading</th></tr></thead>");
+    expect(rendered).toContain("<tbody><tr><td>Cell</td></tr></tbody></table></div>");
+  });
+
+  it("preserves existing P3 class hooks and multi-page structure", () => {
+    const html = safeHtml(
+      '<div class="p3-document"><section class="p3-page"><h1 class="p3-heading">Medical report</h1><p class="p3-line">Patient details</p></section><section class="p3-page"><p class="p3-section-heading--center">Examination</p></section></div>',
+      "government-form",
+    );
+    const rendered = renderGovernmentFormContent(html, false);
+
+    expect(rendered).toContain('class="p3-document"');
+    expect(rendered.match(/class="p3-page"/g)).toHaveLength(2);
+    expect(rendered).toContain('class="p3-heading"');
+    expect(rendered).toContain('class="p3-section-heading--center"');
+  });
+
   it("keeps the Form 25 reading copy static and preserves the photo location", () => {
     const migration = readFileSync(
       "lib/supabase/migrations/20261224_government_forms_readonly_mode.sql",
@@ -67,7 +129,7 @@ describe("government form input validation", () => {
     expect(formMatch).not.toBeNull();
     if (!formMatch) return;
 
-    const readOnlyHtml = renderGovernmentFormContent(safeHtml(formMatch[1]), false);
+    const readOnlyHtml = renderGovernmentFormContent(safeHtml(formMatch[1], "government-form"), false);
     expect(readOnlyHtml).toContain("Affix photo");
     expect(readOnlyHtml).toContain("5. Passport No.");
     expect(readOnlyHtml).not.toContain("<input");
@@ -76,7 +138,7 @@ describe("government form input validation", () => {
     expect(readOnlyHtml.match(/class=\"form-page\"/g)).toHaveLength(6);
   });
 
-  it("accepts an explicit admin fillable-mode setting", () => {
+  it("rejects client-controlled fillable mode for static government forms", () => {
     const result = parseGovernmentFormInput(
       {
         department_name: "Immigration",
@@ -87,9 +149,10 @@ describe("government form input validation", () => {
       "create",
     );
 
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.value.is_fillable).toBe(true);
+    expect(result).toEqual({
+      ok: false,
+      error: "Request contains unsupported fields.",
+    });
   });
 
   it("rejects unsupported writable fields", () => {
