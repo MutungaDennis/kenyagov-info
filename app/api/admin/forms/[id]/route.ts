@@ -7,7 +7,7 @@ import {
   isGovernmentFormsTableMissing,
 } from "@/lib/government-forms";
 import { parseGovernmentFormInput } from "@/lib/government-forms-validation";
-import { safeHtml } from "@/lib/safe-html";
+import { sanitizeHtmlWithReport } from "@/lib/safe-html";
 
 export const dynamic = "force-dynamic";
 
@@ -76,11 +76,14 @@ export async function GET(
     return jsonError("Government form not found.", 404);
   }
 
+  const preview = sanitizeHtmlWithReport(data.content_html, "government-form");
+
   return NextResponse.json(
     {
       data: {
         ...data,
-        preview_html: safeHtml(data.content_html),
+        preview_html: preview.html,
+        sanitization_changed: preview.modified,
       },
     },
     {
@@ -134,11 +137,14 @@ export async function PATCH(
     return jsonError("Government form not found.", 404);
   }
 
+  const preview = sanitizeHtmlWithReport(data.content_html, "government-form");
+
   return NextResponse.json(
     {
       data: {
         ...data,
-        preview_html: safeHtml(data.content_html),
+        preview_html: preview.html,
+        sanitization_changed: parsed.contentHtmlModified || preview.modified,
       },
     },
     {
