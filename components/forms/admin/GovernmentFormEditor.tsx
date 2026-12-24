@@ -10,24 +10,14 @@ import { adminPath } from "@/lib/admin-path";
 import {
   GOVERNMENT_FORM_MAX_HTML_LENGTH,
   getGovernmentFormOfficialLinks,
-  slugifyGovernmentForm,
   type GovernmentForm,
   type GovernmentFormOfficialLink,
 } from "@/lib/government-forms";
+import {
+  buildGovernmentFormSavePayload,
+  type GovernmentFormSaveState as FormState,
+} from "@/lib/government-forms-save-payload";
 import GovernmentFormContent from "@/components/forms/GovernmentFormContent";
-
-type FormState = {
-  department_name: string;
-  department_slug: string;
-  slug: string;
-  title: string;
-  summary: string;
-  form_code: string;
-  content_html: string;
-  official_links: GovernmentFormOfficialLink[];
-  is_published: boolean;
-  sort_order: string;
-};
 
 type FormResponse = {
   data: GovernmentForm & {
@@ -271,32 +261,9 @@ export default function GovernmentFormEditor({ id }: { id?: string }) {
       return;
     }
 
-    const body = {
-      ...form,
-
-      // CitizenGuide provides static HTML transcriptions,
-      // not interactive government form submissions.
-      is_fillable: false,
-
-      department_slug:
-        form.department_slug ||
-        slugifyGovernmentForm(form.department_name),
-
-      slug:
-        form.slug ||
-        slugifyGovernmentForm(form.title),
-
-      sort_order: sortOrder,
-      summary: form.summary || null,
-      form_code: form.form_code || null,
-
-      official_links: form.official_links.filter(
-        (link) => link.label.trim() || link.url.trim(),
-      ),
-
-      source_pdf_url: null,
-      source_url: null,
-    };
+    // The API routes force is_fillable to false themselves, so it is never
+    // part of the writable request payload.
+    const body = buildGovernmentFormSavePayload(form);
 
     try {
       const response = await fetch(
