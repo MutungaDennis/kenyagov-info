@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseGovernmentFormInput } from "@/lib/government-forms-validation";
-import { renderGovernmentFormContent } from "@/lib/government-forms";
+import { getGovernmentFormOfficialLinks, renderGovernmentFormContent } from "@/lib/government-forms";
 import { safeHtml } from "@/lib/safe-html";
 
 describe("government form input validation", () => {
@@ -249,5 +249,64 @@ describe("government form input validation", () => {
   it("requires at least one editable field on updates", () => {
     const result = parseGovernmentFormInput({}, "update");
     expect(result).toEqual({ ok: false, error: "No editable fields were provided." });
+  });
+});
+
+describe("government form official links", () => {
+  it("drops the legacy PDF default when an official source page link remains", () => {
+    const links = getGovernmentFormOfficialLinks({
+      official_links: [
+        { label: "Download official PDF", url: "https://immigration.go.ke/form-25.pdf" },
+        { label: "Official source page", url: "https://immigration.go.ke/form-25" },
+      ],
+      source_pdf_url: "https://immigration.go.ke/form-25.pdf",
+      source_url: "https://immigration.go.ke/form-25",
+    });
+
+    expect(links).toEqual([
+      { label: "Official source page", url: "https://immigration.go.ke/form-25" },
+    ]);
+  });
+
+  it("drops the legacy PDF default generated from source URLs", () => {
+    const links = getGovernmentFormOfficialLinks({
+      official_links: [],
+      source_pdf_url: "https://immigration.go.ke/form-25.pdf",
+      source_url: "https://immigration.go.ke/form-25",
+    });
+
+    expect(links).toEqual([
+      { label: "Official source page", url: "https://immigration.go.ke/form-25" },
+    ]);
+  });
+
+  it("keeps the legacy PDF link when it is the only link available", () => {
+    const links = getGovernmentFormOfficialLinks({
+      official_links: [],
+      source_pdf_url: "https://immigration.go.ke/form-25.pdf",
+      source_url: null,
+    });
+
+    expect(links).toEqual([
+      { label: "Download official PDF", url: "https://immigration.go.ke/form-25.pdf" },
+    ]);
+  });
+
+  it("returns every link added by an administrator", () => {
+    const links = getGovernmentFormOfficialLinks({
+      official_links: [
+        { label: "Download official Form 25 PDF", url: "https://immigration.go.ke/form-25.pdf" },
+        { label: "Official source page", url: "https://immigration.go.ke/form-25" },
+        { label: "Application guidance", url: "https://immigration.go.ke/guidance" },
+      ],
+      source_pdf_url: null,
+      source_url: null,
+    });
+
+    expect(links).toEqual([
+      { label: "Download official Form 25 PDF", url: "https://immigration.go.ke/form-25.pdf" },
+      { label: "Official source page", url: "https://immigration.go.ke/form-25" },
+      { label: "Application guidance", url: "https://immigration.go.ke/guidance" },
+    ]);
   });
 });

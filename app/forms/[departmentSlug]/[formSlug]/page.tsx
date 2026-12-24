@@ -143,19 +143,8 @@ export default async function GovernmentFormPage({
               </p>
             )}
 
-            <div className="govuk-inset-text">
-              <strong>Independent reference copy.</strong> This is not
-              a government service and does not submit or save
-              application details. Use the official PDF for the
-              authoritative form and submission instructions.
-            </div>
-
             {officialLinks.length > 0 && (
               <div className="govuk-!-margin-bottom-6">
-                <h2 className="govuk-heading-s">
-                  Official form PDF
-                </h2>
-
                 <GovernmentFormOfficialLinks links={officialLinks} />
               </div>
             )}

@@ -149,6 +149,19 @@ export function safeGovernmentFormUrl(value: string | null | undefined): string 
   }
 }
 
+// Older records were auto-filled with this generic label for the PDF link.
+// It is hidden when a source page link exists so only one legacy link remains.
+const LEGACY_OFFICIAL_PDF_LABEL = "download official pdf";
+
+function dropLegacyOfficialPdfLinks(
+  links: GovernmentFormOfficialLink[],
+): GovernmentFormOfficialLink[] {
+  const withoutLegacyPdf = links.filter(
+    (link) => link.label.trim().toLowerCase() !== LEGACY_OFFICIAL_PDF_LABEL,
+  );
+  return withoutLegacyPdf.length > 0 ? withoutLegacyPdf : links;
+}
+
 export function getGovernmentFormOfficialLinks(
   form: Pick<GovernmentForm, "official_links" | "source_pdf_url" | "source_url">,
 ): GovernmentFormOfficialLink[] {
@@ -161,9 +174,9 @@ export function getGovernmentFormOfficialLinks(
       }).slice(0, 10)
     : [];
 
-  if (storedLinks.length) return storedLinks;
+  if (storedLinks.length) return dropLegacyOfficialPdfLinks(storedLinks);
 
-  return [
+  const legacyLinks = [
     form.source_pdf_url
       ? { label: "Download official PDF", url: safeGovernmentFormUrl(form.source_pdf_url) }
       : null,
@@ -171,6 +184,8 @@ export function getGovernmentFormOfficialLinks(
       ? { label: "Official source page", url: safeGovernmentFormUrl(form.source_url) }
       : null,
   ].filter((link): link is GovernmentFormOfficialLink => Boolean(link?.url));
+
+  return dropLegacyOfficialPdfLinks(legacyLinks);
 }
 
 export function isGovernmentFormsTableMissing(error: unknown): boolean {
