@@ -90,29 +90,25 @@ export default async function GovernmentFormPage({ params }: PageProps) {
             <h1 className="govuk-heading-xl">{form.title}</h1>
             {form.summary && <p className="govuk-body-l">{form.summary}</p>}
             {form.form_code && <p className="govuk-body"><strong>Form number:</strong> {form.form_code}</p>}
+            <div className="govuk-inset-text">
+              <strong>Independent reference copy.</strong> This is not a government service and does not submit or save application details. Use the official PDF for the authoritative form and submission instructions.
+            </div>
             {officialLinks.length > 0 && (
               <div className="govuk-!-margin-bottom-6">
-                <h2 className="govuk-heading-s">Official form and source links</h2>
+                <h2 className="govuk-heading-s">Official form PDF</h2>
                 <GovernmentFormOfficialLinks links={officialLinks} />
               </div>
             )}
           </div>
         </div>
 
-        <section aria-label="HTML version of the official form">
-          <GovernmentFormContent sanitizedHtml={safeHtml(form.content_html)} />
+        <section aria-label="HTML transcription of the official form">
+          <GovernmentFormContent sanitizedHtml={safeHtml(form.content_html)} isFillable={form.is_fillable} />
         </section>
 
         <p className="govuk-body-s govuk-!-margin-top-3">
-          This HTML version is provided for accessibility. Check the official form and instructions before submitting.
+          This HTML transcription is for reference only. If fields are enabled, entered information remains in your browser and is not sent or stored by this site. Use the official PDF for any application or submission.
         </p>
-
-        {officialLinks.length > 0 && (
-          <section className="govuk-!-margin-top-6" aria-labelledby="official-form-links-heading">
-            <h2 id="official-form-links-heading" className="govuk-heading-s">Official form and source links</h2>
-            <GovernmentFormOfficialLinks links={officialLinks} />
-          </section>
-        )}
 
         <p className="govuk-body govuk-!-margin-top-6">
           <Link href={`/forms/${encodeURIComponent(form.department_slug)}`} className="govuk-back-link">

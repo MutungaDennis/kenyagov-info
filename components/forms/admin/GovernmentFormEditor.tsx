@@ -24,6 +24,7 @@ type FormState = {
   form_code: string;
   content_html: string;
   official_links: GovernmentFormOfficialLink[];
+  is_fillable: boolean;
   is_published: boolean;
   sort_order: string;
 };
@@ -38,6 +39,7 @@ const EMPTY_FORM: FormState = {
   form_code: "",
   content_html: "",
   official_links: [],
+  is_fillable: false,
   is_published: false,
   sort_order: "0",
 };
@@ -59,6 +61,7 @@ function toFormState(form: GovernmentForm): FormState {
     form_code: form.form_code || "",
     content_html: form.content_html,
     official_links: getGovernmentFormOfficialLinks(form),
+    is_fillable: form.is_fillable ?? false,
     is_published: form.is_published,
     sort_order: String(form.sort_order),
   };
@@ -288,9 +291,20 @@ export default function GovernmentFormEditor({ id }: { id?: string }) {
               <textarea className="govuk-textarea" id="government-form-summary" rows={3} value={form.summary} onChange={(event) => update("summary", event.target.value)} maxLength={3000} />
             </div>
 
+            <fieldset className="govuk-fieldset govuk-!-margin-bottom-6" aria-describedby="government-form-mode-hint">
+              <legend className="govuk-fieldset__legend govuk-fieldset__legend--m">Public HTML display</legend>
+              <p className="govuk-hint" id="government-form-mode-hint">By default, visitors see a read-only transcription with dotted answer lines. Enabling fillable fields lets visitors type in the browser, but this site does not submit or store their responses.</p>
+              <div className="govuk-checkboxes govuk-checkboxes--small">
+                <div className="govuk-checkboxes__item">
+                  <input className="govuk-checkboxes__input" id="government-form-fillable" name="is_fillable" type="checkbox" checked={form.is_fillable} onChange={(event) => update("is_fillable", event.target.checked)} />
+                  <label className="govuk-label govuk-checkboxes__label" htmlFor="government-form-fillable">Allow visitors to fill in this HTML version</label>
+                </div>
+              </div>
+            </fieldset>
+
             <fieldset className="govuk-fieldset govuk-!-margin-bottom-6" aria-describedby="government-form-links-hint">
               <legend className="govuk-fieldset__legend govuk-fieldset__legend--m">Official form links</legend>
-              <p className="govuk-hint" id="government-form-links-hint">Add official government PDFs or source pages. These links appear above and below the public HTML form. Use HTTPS URLs.</p>
+              <p className="govuk-hint" id="government-form-links-hint">Add the official PDF or source page. The link appears above the public HTML transcription. Use HTTPS URLs.</p>
               {form.official_links.map((link, index) => (
                 <div className="govuk-form-group govuk-!-margin-bottom-4" key={`official-link-${index}`}>
                   <div className="govuk-grid-row">
@@ -357,7 +371,7 @@ export default function GovernmentFormEditor({ id }: { id?: string }) {
             <summary className="govuk-details__summary"><span className="govuk-details__summary-text">{previewOutdated ? "Preview is out of date — show last safe preview" : "Show safe formatted preview"}</span></summary>
             <div className="govuk-details__text">
               <p className="govuk-hint">This preview is sanitized on the server. Update it after editing the HTML source.</p>
-              <GovernmentFormContent sanitizedHtml={previewHtml} />
+              <GovernmentFormContent sanitizedHtml={previewHtml} isFillable={form.is_fillable} />
             </div>
           </details>
         )}

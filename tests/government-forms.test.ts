@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseGovernmentFormInput } from "@/lib/government-forms-validation";
+import { renderGovernmentFormContent } from "@/lib/government-forms";
 import { safeHtml } from "@/lib/safe-html";
 
 describe("government form input validation", () => {
@@ -37,6 +39,57 @@ describe("government form input validation", () => {
     expect(result.value.content_html).not.toContain("<script");
     expect(result.value.content_html).toContain("<table>");
     expect(result.value.content_html).toContain("Entry permit");
+    expect(result.value.is_fillable).toBe(false);
+  });
+
+  it("renders form fields as dotted lines unless fillable mode is enabled", () => {
+    const html = safeHtml(
+      '<label for="name">Full name</label><input id="name" type="text"><label for="details">Details</label><textarea id="details" rows="2"></textarea>',
+    );
+    const readOnlyHtml = renderGovernmentFormContent(html, false);
+    const fillableHtml = renderGovernmentFormContent(html, true);
+
+    expect(readOnlyHtml).not.toContain("<input");
+    expect(readOnlyHtml).not.toContain("<textarea");
+    expect(readOnlyHtml).toContain('<span class="govuk-label">Full name</span>');
+    expect(readOnlyHtml.match(/class="answer-line"/g)).toHaveLength(3);
+    expect(fillableHtml).toContain('<input id="name" type="text"');
+    expect(fillableHtml).toContain("<textarea");
+  });
+
+  it("keeps the Form 25 reading copy static and preserves the photo location", () => {
+    const migration = readFileSync(
+      "lib/supabase/migrations/20261224_government_forms_readonly_mode.sql",
+      "utf8",
+    );
+    const formMatch = migration.match(/content_html = \$form25\$([\s\S]*?)\$form25\$/);
+
+    expect(formMatch).not.toBeNull();
+    if (!formMatch) return;
+
+    const readOnlyHtml = renderGovernmentFormContent(safeHtml(formMatch[1]), false);
+    expect(readOnlyHtml).toContain("Affix photo");
+    expect(readOnlyHtml).toContain("5. Passport No.");
+    expect(readOnlyHtml).not.toContain("<input");
+    expect(readOnlyHtml).not.toContain("<textarea");
+    expect(readOnlyHtml).not.toContain("<img");
+    expect(readOnlyHtml.match(/class=\"form-page\"/g)).toHaveLength(6);
+  });
+
+  it("accepts an explicit admin fillable-mode setting", () => {
+    const result = parseGovernmentFormInput(
+      {
+        department_name: "Immigration",
+        title: "Form 25",
+        content_html: "<p>Form</p>",
+        is_fillable: true,
+      },
+      "create",
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.is_fillable).toBe(true);
   });
 
   it("rejects unsupported writable fields", () => {

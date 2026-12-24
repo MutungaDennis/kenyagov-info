@@ -119,8 +119,76 @@
   border-top: 1px solid var(--govuk-border-colour, #b1b4b6);
 }
 
+.document :global(.form-page + .form-page) {
+  margin-top: 2rem;
+}
+
+.document :global(.page-number) {
+  margin-top: 1rem;
+  text-align: right;
+  font-size: 0.9rem;
+}
+
 .document :global(.form-question) {
-  margin-block: 1rem;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-block: 0.75rem;
+}
+
+.document :global(.form-question--stacked) {
+  display: block;
+}
+
+.document :global(.form-question--stacked > .govuk-label) {
+  display: block;
+}
+
+.document :global(.form-question > .govuk-label) {
+  display: inline-block;
+  margin: 0;
+}
+
+.document :global(.form-question > .answer-line),
+.document :global(.form-question > .govuk-input) {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 4rem;
+  max-width: none;
+  margin: 0;
+}
+
+.document :global(.govuk-input),
+.document :global(.govuk-textarea) {
+  border: 0;
+  border-bottom: 1px dotted var(--govuk-hint-colour, #505a5f);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.document :global(.form-question--stacked > .govuk-textarea) {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin-top: 0.25rem;
+}
+
+.document :global(p > .answer-inline) {
+  display: inline-block;
+  width: 8rem;
+  min-width: 4rem;
+  margin-inline: 0.25rem;
+  vertical-align: baseline;
+}
+
+.document :global(.answer-line--inline) {
+  display: inline-block;
+  width: 8rem;
+  min-width: 4rem;
+  min-height: 1.2rem;
+  margin-inline: 0.25rem;
+  vertical-align: baseline;
 }
 
 .document :global(.answer-line) {
@@ -134,6 +202,14 @@
   display: grid;
   gap: 0.7rem;
   margin-top: 0.25rem;
+}
+
+.document :global(.answer-checkbox) {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid var(--govuk-hint-colour, #505a5f);
+  vertical-align: middle;
 }
 
 .document :global(.official-use) {
@@ -207,6 +283,14 @@
     grid-template-columns: 1fr;
     gap: 0.75rem;
   }
+
+  .document :global(.form-question) {
+    flex-wrap: wrap;
+  }
+
+  .document :global(.form-question > .govuk-input) {
+    min-width: 6rem;
+  }
 }
 
 @media print {
@@ -218,6 +302,11 @@
   }
 
   .document :global(.form-page) {
+    break-after: page;
     break-inside: avoid;
+  }
+
+  .document :global(.form-page:last-child) {
+    break-after: auto;
   }
 }

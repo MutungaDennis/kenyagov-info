@@ -17,6 +17,7 @@ const WRITABLE_FIELDS = new Set([
   "source_pdf_url",
   "source_url",
   "official_links",
+  "is_fillable",
   "is_published",
   "sort_order",
 ]);
@@ -160,6 +161,15 @@ export function parseGovernmentFormInput(input: unknown, mode: "create" | "updat
     value.official_links = officialLinks;
   } else if (mode === "create") {
     value.official_links = [];
+  }
+
+  if (present("is_fillable")) {
+    if (typeof input.is_fillable !== "boolean") {
+      return { ok: false, error: "Fillable status must be true or false." };
+    }
+    value.is_fillable = input.is_fillable;
+  } else if (mode === "create") {
+    value.is_fillable = false;
   }
 
   if (present("is_published")) {
