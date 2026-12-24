@@ -8,8 +8,10 @@ import useSWR from "swr";
 import { adminPath } from "@/lib/admin-path";
 import {
   GOVERNMENT_FORM_MAX_HTML_LENGTH,
+  getGovernmentFormOfficialLinks,
   slugifyGovernmentForm,
   type GovernmentForm,
+  type GovernmentFormOfficialLink,
 } from "@/lib/government-forms";
 import GovernmentFormContent from "@/components/forms/GovernmentFormContent";
 
@@ -21,8 +23,7 @@ type FormState = {
   summary: string;
   form_code: string;
   content_html: string;
-  source_pdf_url: string;
-  source_url: string;
+  official_links: GovernmentFormOfficialLink[];
   is_published: boolean;
   sort_order: string;
 };
@@ -36,8 +37,7 @@ const EMPTY_FORM: FormState = {
   summary: "",
   form_code: "",
   content_html: "",
-  source_pdf_url: "",
-  source_url: "",
+  official_links: [],
   is_published: false,
   sort_order: "0",
 };
@@ -58,8 +58,7 @@ function toFormState(form: GovernmentForm): FormState {
     summary: form.summary || "",
     form_code: form.form_code || "",
     content_html: form.content_html,
-    source_pdf_url: form.source_pdf_url || "",
-    source_url: form.source_url || "",
+    official_links: getGovernmentFormOfficialLinks(form),
     is_published: form.is_published,
     sort_order: String(form.sort_order),
   };
@@ -85,6 +84,25 @@ export default function GovernmentFormEditor({ id }: { id?: string }) {
 
   const update = <K extends keyof FormState>(field: K, value: FormState[K]) => {
     setFormOverride((current) => ({ ...(current ?? form), [field]: value }));
+  };
+
+  const updateOfficialLink = (index: number, field: keyof GovernmentFormOfficialLink, value: string) => {
+    update(
+      "official_links",
+      form.official_links.map((link, linkIndex) =>
+        linkIndex === index ? { ...link, [field]: value } : link,
+      ),
+    );
+  };
+
+  const addOfficialLink = () => {
+    if (form.official_links.length < 10) {
+      update("official_links", [...form.official_links, { label: "", url: "" }]);
+    }
+  };
+
+  const removeOfficialLink = (index: number) => {
+    update("official_links", form.official_links.filter((_, linkIndex) => linkIndex !== index));
   };
 
   const importHtml = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -156,8 +174,9 @@ export default function GovernmentFormEditor({ id }: { id?: string }) {
       sort_order: sortOrder,
       summary: form.summary || null,
       form_code: form.form_code || null,
-      source_pdf_url: form.source_pdf_url || null,
-      source_url: form.source_url || null,
+      official_links: form.official_links.filter((link) => link.label.trim() || link.url.trim()),
+      source_pdf_url: null,
+      source_url: null,
     };
 
     try {
@@ -269,20 +288,30 @@ export default function GovernmentFormEditor({ id }: { id?: string }) {
               <textarea className="govuk-textarea" id="government-form-summary" rows={3} value={form.summary} onChange={(event) => update("summary", event.target.value)} maxLength={3000} />
             </div>
 
-            <div className="govuk-grid-row">
-              <div className="govuk-grid-column-one-half">
-                <div className="govuk-form-group">
-                  <label className="govuk-label" htmlFor="government-form-pdf-url">Original PDF URL</label>
-                  <input className="govuk-input" id="government-form-pdf-url" type="url" inputMode="url" value={form.source_pdf_url} onChange={(event) => update("source_pdf_url", event.target.value)} maxLength={2048} placeholder="https://..." />
+            <fieldset className="govuk-fieldset govuk-!-margin-bottom-6" aria-describedby="government-form-links-hint">
+              <legend className="govuk-fieldset__legend govuk-fieldset__legend--m">Official form links</legend>
+              <p className="govuk-hint" id="government-form-links-hint">Add official government PDFs or source pages. These links appear above and below the public HTML form. Use HTTPS URLs.</p>
+              {form.official_links.map((link, index) => (
+                <div className="govuk-form-group govuk-!-margin-bottom-4" key={`official-link-${index}`}>
+                  <div className="govuk-grid-row">
+                    <div className="govuk-grid-column-one-half">
+                      <label className="govuk-label" htmlFor={`government-form-link-label-${index}`}>Link label</label>
+                      <input className="govuk-input" id={`government-form-link-label-${index}`} value={link.label} onChange={(event) => updateOfficialLink(index, "label", event.target.value)} maxLength={120} placeholder="Download official PDF" />
+                    </div>
+                    <div className="govuk-grid-column-one-half">
+                      <label className="govuk-label" htmlFor={`government-form-link-url-${index}`}>Official URL</label>
+                      <input className="govuk-input" id={`government-form-link-url-${index}`} type="url" inputMode="url" value={link.url} onChange={(event) => updateOfficialLink(index, "url", event.target.value)} maxLength={2048} placeholder="https://..." />
+                    </div>
+                  </div>
+                  <button className="govuk-button govuk-button--secondary govuk-!-margin-bottom-0" type="button" onClick={() => removeOfficialLink(index)} aria-label={`Remove official link ${index + 1}`}>Remove link</button>
                 </div>
-              </div>
-              <div className="govuk-grid-column-one-half">
-                <div className="govuk-form-group">
-                  <label className="govuk-label" htmlFor="government-form-source-url">Official source page URL</label>
-                  <input className="govuk-input" id="government-form-source-url" type="url" inputMode="url" value={form.source_url} onChange={(event) => update("source_url", event.target.value)} maxLength={2048} placeholder="https://..." />
-                </div>
-              </div>
-            </div>
+              ))}
+              {form.official_links.length < 10 ? (
+                <button className="govuk-button govuk-button--secondary" type="button" onClick={addOfficialLink}>Add another official link</button>
+              ) : (
+                <p className="govuk-hint">A form can have up to 10 official links.</p>
+              )}
+            </fieldset>
 
             <div className="govuk-form-group">
               <label className="govuk-label govuk-label--m" htmlFor="government-form-html-file">Upload converted HTML</label>

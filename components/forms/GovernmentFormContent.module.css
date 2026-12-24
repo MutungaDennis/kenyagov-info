@@ -11,6 +11,40 @@
   line-height: 1.6;
 }
 
+.document :global(.govuk-width-container) {
+  width: 100%;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+.document :global(.govuk-form-group) {
+  margin-block: 1.5rem;
+}
+
+.document :global(.govuk-fieldset) {
+  min-width: 0;
+  margin-block: 1.75rem;
+}
+
+.document :global(.govuk-input),
+.document :global(.govuk-select),
+.document :global(.govuk-textarea) {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+.document :global(.govuk-input--width-two-thirds) {
+  width: min(100%, 38rem);
+}
+
+.document :global(.govuk-input--width-one-half) {
+  width: min(100%, 28rem);
+}
+
+.document :global(.govuk-input--width-one-third) {
+  width: min(100%, 18rem);
+}
+
 .document :global(.form-document) {
   max-width: 54rem;
   margin-inline: auto;
@@ -19,6 +53,37 @@
 .document :global(.form-header) {
   margin-bottom: 2rem;
   text-align: center;
+}
+
+.document :global(.form-top-grid) {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(9rem, 1fr);
+  align-items: start;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.document :global(.form-address) {
+  margin-block: 0;
+}
+
+.document :global(.form-photo-box) {
+  display: flex;
+  min-height: 11rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--govuk-border-colour, #b1b4b6);
+  text-align: center;
+}
+
+.document :global(.form-photo-box p) {
+  margin: 0;
+}
+
+.document :global(.form-signature-grid) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
 }
 
 .document :global(.form-code) {
@@ -136,7 +201,9 @@
     padding: 1rem;
   }
 
-  .document :global(.signature-grid) {
+  .document :global(.form-top-grid),
+  .document :global(.signature-grid),
+  .document :global(.form-signature-grid) {
     grid-template-columns: 1fr;
     gap: 0.75rem;
   }

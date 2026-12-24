@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS public.government_forms (
   content_html text NOT NULL CHECK (char_length(btrim(content_html)) BETWEEN 1 AND 2000000),
   source_pdf_url text CHECK (source_pdf_url IS NULL OR source_pdf_url ~* '^https://[^[:space:]]+$'),
   source_url text CHECK (source_url IS NULL OR source_url ~* '^https://[^[:space:]]+$'),
+  official_links jsonb NOT NULL DEFAULT '[]'::jsonb CONSTRAINT government_forms_official_links_array_check CHECK (jsonb_typeof(official_links) = 'array'),
   is_published boolean NOT NULL DEFAULT false,
   sort_order integer NOT NULL DEFAULT 0 CHECK (sort_order BETWEEN 0 AND 100000),
   created_at timestamptz NOT NULL DEFAULT now(),

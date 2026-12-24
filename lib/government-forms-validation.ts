@@ -16,6 +16,7 @@ const WRITABLE_FIELDS = new Set([
   "content_html",
   "source_pdf_url",
   "source_url",
+  "official_links",
   "is_published",
   "sort_order",
 ]);
@@ -136,6 +137,29 @@ export function parseGovernmentFormInput(input: unknown, mode: "create" | "updat
       if (!parsed.ok) return parsed;
       value[key] = parsed.value;
     }
+  }
+
+  if (present("official_links")) {
+    if (!Array.isArray(input.official_links) || input.official_links.length > 10) {
+      return { ok: false, error: "Official links must be a list of no more than 10 links." };
+    }
+
+    const officialLinks = [];
+    for (const link of input.official_links) {
+      if (!isRecord(link) || Object.keys(link).some((key) => key !== "label" && key !== "url")) {
+        return { ok: false, error: "Each official link must contain only a label and URL." };
+      }
+      const label = requiredText(link.label, "Official link label", 120);
+      if (!label.ok) return label;
+      const rawUrl = requiredText(link.url, "Official link URL", 2048);
+      if (!rawUrl.ok) return rawUrl;
+      const url = safeGovernmentFormUrl(rawUrl.value);
+      if (!url) return { ok: false, error: "Official link URL must be a valid HTTPS URL." };
+      officialLinks.push({ label: label.value, url });
+    }
+    value.official_links = officialLinks;
+  } else if (mode === "create") {
+    value.official_links = [];
   }
 
   if (present("is_published")) {

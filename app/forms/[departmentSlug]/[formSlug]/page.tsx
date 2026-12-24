@@ -6,13 +6,13 @@ import { createClient } from "@/lib/supabase/server";
 import { safeHtml } from "@/lib/safe-html";
 import {
   GOVERNMENT_FORM_PUBLIC_SELECT,
+  getGovernmentFormOfficialLinks,
   isGovernmentFormSlug,
-  safeGovernmentFormUrl,
   type GovernmentForm,
 } from "@/lib/government-forms";
 import GovUKBreadcrumbs from "@/components/govuk/Breadcrumbs";
 import GovernmentFormContent from "@/components/forms/GovernmentFormContent";
-import PrintGovernmentFormButton from "@/components/forms/PrintGovernmentFormButton";
+import GovernmentFormOfficialLinks from "@/components/forms/GovernmentFormOfficialLinks";
 import { isPublicSupabaseConfigured } from "@/lib/supabase/public";
 
 const getPublishedForm = cache(async (departmentSlug: string, formSlug: string) => {
@@ -63,8 +63,7 @@ export default async function GovernmentFormPage({ params }: PageProps) {
   const form = await getPublishedForm(departmentSlug, formSlug);
   if (!form) notFound();
 
-  const sourcePdfUrl = safeGovernmentFormUrl(form.source_pdf_url);
-  const sourceUrl = safeGovernmentFormUrl(form.source_url);
+  const officialLinks = getGovernmentFormOfficialLinks(form);
   const updatedDate = form.updated_at
     ? new Intl.DateTimeFormat("en-KE", {
         day: "numeric",
@@ -91,38 +90,37 @@ export default async function GovernmentFormPage({ params }: PageProps) {
             <h1 className="govuk-heading-xl">{form.title}</h1>
             {form.summary && <p className="govuk-body-l">{form.summary}</p>}
             {form.form_code && <p className="govuk-body"><strong>Form number:</strong> {form.form_code}</p>}
-            {updatedDate && <p className="govuk-hint">Form page last updated {updatedDate}</p>}
-
-            <div className="govuk-inset-text">
-              This is an accessible HTML transcription provided by CitizenGuide.KE, an independent civic information website. The issuing department&apos;s original form and instructions are the authoritative source.
-            </div>
-
-            <div className="govuk-button-group govuk-!-margin-bottom-6">
-              <PrintGovernmentFormButton />
-              {sourcePdfUrl && (
-                <a className="govuk-button govuk-button--secondary" href={sourcePdfUrl} target="_blank" rel="noopener noreferrer">
-                  Open original PDF<span className="govuk-visually-hidden"> (opens in a new tab)</span>
-                </a>
-              )}
-              {sourceUrl && (
-                <a className="govuk-link" href={sourceUrl} target="_blank" rel="noopener noreferrer">
-                  Official source page<span className="govuk-visually-hidden"> (opens in a new tab)</span>
-                </a>
-              )}
-            </div>
+            {officialLinks.length > 0 && (
+              <div className="govuk-!-margin-bottom-6">
+                <h2 className="govuk-heading-s">Official form and source links</h2>
+                <GovernmentFormOfficialLinks links={officialLinks} />
+              </div>
+            )}
           </div>
         </div>
 
-        <section aria-labelledby="accessible-form-heading">
-          <h2 id="accessible-form-heading" className="govuk-heading-l">Accessible HTML form</h2>
+        <section aria-label="HTML version of the official form">
           <GovernmentFormContent sanitizedHtml={safeHtml(form.content_html)} />
         </section>
+
+        <p className="govuk-body-s govuk-!-margin-top-3">
+          This HTML version is provided for accessibility. Check the official form and instructions before submitting.
+        </p>
+
+        {officialLinks.length > 0 && (
+          <section className="govuk-!-margin-top-6" aria-labelledby="official-form-links-heading">
+            <h2 id="official-form-links-heading" className="govuk-heading-s">Official form and source links</h2>
+            <GovernmentFormOfficialLinks links={officialLinks} />
+          </section>
+        )}
 
         <p className="govuk-body govuk-!-margin-top-6">
           <Link href={`/forms/${encodeURIComponent(form.department_slug)}`} className="govuk-back-link">
             Back to {form.department_name} forms
           </Link>
         </p>
+
+        {updatedDate && <p className="govuk-hint govuk-!-margin-top-6">Form page last updated {updatedDate}</p>}
       </main>
     </div>
   );
