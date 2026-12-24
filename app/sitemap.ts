@@ -227,6 +227,41 @@ async function getGazetteUrls(): Promise<SitemapEntry[]> {
   return urls;
 }
 
+async function getGovernmentFormUrls(): Promise<SitemapEntry[]> {
+  const urls: SitemapEntry[] = [];
+  const pageSize = 500;
+
+  try {
+    const supabase = createPublicClient();
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await supabase
+        .from('government_forms')
+        .select('department_slug, slug, updated_at')
+        .eq('is_published', true)
+        .order('id', { ascending: true })
+        .range(offset, offset + pageSize - 1);
+
+      if (error) throw error;
+      if (!data?.length) break;
+
+      for (const form of data as { department_slug: string; slug: string; updated_at?: string | null }[]) {
+        urls.push({
+          url: `${BASE_URL}/forms/${encodeURIComponent(form.department_slug)}/${encodeURIComponent(form.slug)}`,
+          lastModified: form.updated_at ? new Date(form.updated_at) : undefined,
+          changeFrequency: 'monthly',
+          priority: 0.65,
+        });
+      }
+
+      if (data.length < pageSize) break;
+    }
+  } catch (error) {
+    console.error('[sitemap] Government form URLs unavailable:', error);
+  }
+
+  return urls;
+}
+
 async function getSupabaseUrls(): Promise<SitemapEntry[]> {
   const urls: SitemapEntry[] = [];
   const envOk = hasRealSupabasePublicEnv(resolveSupabasePublicEnv(false));
@@ -619,6 +654,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE_URL}/scams`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${BASE_URL}/emergency-safety`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${BASE_URL}/kenya-gazette`, changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${BASE_URL}/forms`, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${BASE_URL}/guides/having-a-baby`, changeFrequency: 'monthly', priority: 0.75 },
     { url: `${BASE_URL}/guides/registering-a-death`, changeFrequency: 'monthly', priority: 0.75 },
     { url: `${BASE_URL}/guides/starting-a-business`, changeFrequency: 'monthly', priority: 0.75 },
@@ -669,10 +705,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  const [supabaseUrls, sanityUrls, gazetteUrls] = await Promise.all([
+  const [supabaseUrls, sanityUrls, gazetteUrls, governmentFormUrls] = await Promise.all([
     getSupabaseUrls(),
     getSanityUrls(),
     getGazetteUrls(),
+    getGovernmentFormUrls(),
   ]);
 
   const allUrls = [
@@ -683,6 +720,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...supabaseUrls,
     ...sanityUrls,
     ...gazetteUrls,
+    ...governmentFormUrls,
   ];
 
   const unique = Array.from(

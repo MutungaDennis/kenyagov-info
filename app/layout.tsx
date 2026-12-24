@@ -181,6 +181,7 @@ export default function RootLayout({
       { "@type": "SiteNavigationElement", position: 5, name: "Elections and voting", url: `${SITE_URL}/elections` },
       { "@type": "SiteNavigationElement", position: 6, name: "Constitution of Kenya", url: `${SITE_URL}/constitution` },
       { "@type": "SiteNavigationElement", position: 7, name: "Open government data", url: `${SITE_URL}/open-data` },
+      { "@type": "SiteNavigationElement", position: 8, name: "Government forms", url: `${SITE_URL}/forms` },
     ],
   };
 

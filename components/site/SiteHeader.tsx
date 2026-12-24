@@ -46,6 +46,7 @@ const MENU_SECTIONS: {
       { href: "/constitution", label: "Constitution of Kenya", bold: true },
       { href: "/legislation/acts", label: "Acts of Parliament" },
       { href: "/documents", label: "Official documents" },
+      { href: "/forms", label: "Government forms", bold: true },
       {
         href: "/government/legislature/hansard/national-assembly",
         label: "Hansard",

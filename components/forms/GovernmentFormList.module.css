@@ -1,0 +1,10 @@
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  padding-block: 1.25rem;
+  border-top: 1px solid var(--govuk-border-colour, #b1b4b6);
+}
