@@ -13,7 +13,7 @@ export const ADMIN_NAVIGATION = [
   ] },
   { title: "Law and publications", items: [
     { path: "constitution", label: "Constitution" }, { path: "legislation", label: "Acts and county laws" },
-    { path: "gazette", label: "Kenya Gazette" }, { path: "documents", label: "Documents" },
+    { path: "gazette", label: "Kenya Gazette" }, { path: "forms", label: "Government forms" }, { path: "documents", label: "Documents" },
   ] },
   { title: "Services and elections", items: [
     { path: "services", label: "Public services" }, { path: "guides", label: "Guides glossary and acronyms" }, { path: "polling-stations/upload", label: "Polling stations" },
