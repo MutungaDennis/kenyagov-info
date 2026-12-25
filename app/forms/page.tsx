@@ -134,10 +134,6 @@ export default async function GovernmentFormsPage({
           </div>
         </div>
 
-        <div className="govuk-inset-text">
-          CitizenGuide.KE is an independent civic information website, not a Government of Kenya service. Check the issuing department&apos;s official instructions before completing or submitting a form.
-        </div>
-
         <form action="/forms" method="get" role="search" className="govuk-!-margin-bottom-6">
           <div className="govuk-grid-row">
             <div className="govuk-grid-column-one-half">
