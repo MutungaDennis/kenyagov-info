@@ -28,6 +28,7 @@ export const ADMIN_NAVIGATION = [
     { path: "open-data-publication", label: "Open-data publishing" },
   ] },
   { title: "Site management", items: [
+    { path: "search", label: "Site search" },
     { path: "homepage-highlights", label: "Homepage highlights" },
     { path: "analytics", label: "Analytics" }, { path: "site-status", label: "Site status" },
   ] },
