@@ -46,7 +46,7 @@ export const hansardDocumentSchema = z.object({
     source_url: httpUrl, file_name: text, storage_path: text, document_file_id: uuid,
     page_count: page, sha256: z.string().regex(/^[a-fA-F0-9]{64}$/).nullable().optional(),
     is_official_source: z.boolean().default(true),
-    extraction_method: z.enum(["manual", "pdf-text", "ocr", "grok", "other"]).default("manual"),
+    extraction_method: z.enum(["manual", "pdf-text", "ocr", "grok", "gemini", "other"]).default("manual"),
     extracted_at: z.iso.datetime().nullable().optional(),
   })).default([]),
 });

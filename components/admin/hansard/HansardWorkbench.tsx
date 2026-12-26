@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { emptyHansardDocument, prepareHansardDocument, publicationIssues, type HansardDocument, type ContributionRecord, type MemberCandidate } from "@/lib/hansard/document";
-import { documentFromGrok } from "@/lib/hansard/grok-document";
+import { documentFromGemini } from "@/lib/hansard/grok-document";
 import { safeHtml } from "@/lib/safe-html";
 import { PROCEEDING_TYPES, REPOSITORY_COMMUNITIES } from "@/lib/hansard/collections";
 import { adminPath } from "@/lib/admin-path";
@@ -31,7 +31,7 @@ export default function HansardWorkbench({ sittings, initialDocument }: { sittin
   const [linkKey, setLinkKey] = useState<string | null>(null);
   const [memberQuery, setMemberQuery] = useState("");
   const [members, setMembers] = useState<MemberCandidate[]>([]);
-  const [grokText, setGrokText] = useState("");
+  const [geminiText, setGeminiText] = useState("");
   function change(next: HansardDocument) { setDoc(next); setDirty(true); }
   function metadata(patch: Partial<HansardDocument["sitting"]>) {
     const roleContextChanged = patch.house_type !== undefined || patch.sitting_date !== undefined || patch.proceeding_type !== undefined;
@@ -74,9 +74,9 @@ export default function HansardWorkbench({ sittings, initialDocument }: { sittin
   async function extract() {
     if (!confirmReplace()) return;
     await run(async () => {
-      const result = await api("process", { text: grokText, houseType: doc.sitting.house_type });
-      const next = documentFromGrok(doc, result.structured);
-      change(next); setNotice("Grok suggestions loaded. Compare against the source PDF and confirm each member before publishing.");
+      const result = await api("process", { text: geminiText, houseType: doc.sitting.house_type });
+      const next = documentFromGemini(doc, result.structured);
+      change(next); setNotice("Gemini suggestions loaded. Compare against the source PDF and confirm each member before publishing.");
     });
   }
   const visible = doc.contributions.filter(c => (!unlinked || ["unmatched", "suggested"].includes(c.link_status)) && `${c.speaker_name} ${c.body_text} ${c.body_html}`.toLowerCase().includes(filter.toLowerCase()));
@@ -121,7 +121,7 @@ export default function HansardWorkbench({ sittings, initialDocument }: { sittin
         <div className="flex flex-wrap gap-5"><label><input type="checkbox" checked={c.is_chair} onChange={e => patchContribution(c.contribution_key, { is_chair: e.target.checked })} /> Speaking as chair</label><label><input type="checkbox" checked={c.review_status === "reviewed"} onChange={e => patchContribution(c.contribution_key, { review_status: e.target.checked ? "reviewed" : "pending" })} /> Checked against the source PDF</label></div>
       </article>)}
     </section>
-    <details className="rounded border p-4"><summary className="cursor-pointer font-semibold">Optional Grok extraction from pasted text</summary><p className="my-2 text-sm">Use only if you need help structuring text. This sends the pasted text to xAI and uses your configured API credits. It creates unreviewed suggestions and replaces the editor content. PDF-to-JSON imports do not need Grok.</p><textarea aria-label="Text for Grok extraction" className={input} rows={8} value={grokText} onChange={e => setGrokText(e.target.value)} /><button className={button} disabled={busy || grokText.trim().length < 50} onClick={() => void extract()}>{busy ? "Processing..." : "Send text to Grok"}</button></details>
+    <details className="rounded border p-4"><summary className="cursor-pointer font-semibold">Optional Gemini extraction from pasted text</summary><p className="my-2 text-sm">Use only if you need help structuring text. This sends the pasted text to Gemini Helium and uses your configured API quota. It creates unreviewed suggestions and replaces the editor content. PDF-to-JSON imports do not need Gemini.</p><textarea aria-label="Text for Gemini extraction" className={input} rows={8} value={geminiText} onChange={e => setGeminiText(e.target.value)} /><button className={button} disabled={busy || geminiText.trim().length < 50} onClick={() => void extract()}>{busy ? "Processing..." : "Send text to Gemini"}</button></details>
     <footer className="sticky bottom-0 flex flex-wrap items-center gap-3 border bg-white p-4 shadow"><span>{dirty ? "Unsaved changes" : "No unsaved changes"} · {doc.sitting.status}</span><button className={button} disabled={busy} onClick={() => void save("draft")}>Save draft / unpublish</button><button className="rounded bg-emerald-800 px-4 py-2 text-white disabled:opacity-50" disabled={busy} onClick={() => void save("published")}>Publish reviewed sitting</button>{doc.sitting.id && <><Link className={button} href={`/government/legislature/hansard/sitting/${doc.sitting.slug}`} target="_blank">Public page</Link><button className={button} disabled={busy} onClick={() => { if (window.confirm("Permanently delete this sitting and its contributions?")) void run(async () => { await api("delete", { documentId: doc.sitting.id }); setDoc(emptyHansardDocument()); setDirty(false); router.refresh(); setNotice("Sitting deleted."); }); }}>Delete sitting</button></>}</footer>
   </main>;
 }

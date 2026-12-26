@@ -1,6 +1,6 @@
 import { requireAdminApi } from "@/lib/admin-api";
 import { NextRequest, NextResponse } from "next/server";
-import { structureWithGrok, GrokExtractionError } from "@/lib/hansard/grok-extract";
+import { structureWithGemini, GeminiExtractionError } from "@/lib/hansard/grok-extract";
 type HouseType = "national-assembly" | "senate" | "county-assembly";
 
 export async function POST(request: NextRequest) {
@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json(
           {
             error:
-              "PDF upload is no longer supported. Paste the Hansard text and Grok will extract contributions.",
+              "PDF upload is no longer supported. Paste the Hansard text and Gemini will extract contributions.",
           },
           { status: 400 },
         );
@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
 
     if (markdown.length < 50) return NextResponse.json({ error: "Paste at least 50 characters of Hansard text." }, { status: 400 });
     if (markdown.length > 300_000) return NextResponse.json({ error: "Paste up to 300,000 characters at a time. Split this sitting into smaller passages." }, { status: 413 });
-    const structured = await structureWithGrok(markdown.replace(/\r\n?/g, "\n"), houseType);
+    const structured = await structureWithGemini(markdown.replace(/\r\n?/g, "\n"), houseType);
     const contributions = structured.contributions.map(c => ({ ...c, supabaseLeaderId: undefined, matchStatus: "unmatched" }));
     const matchIssues: unknown[] = [];
     const stats = { linked: 0, ambiguous: 0, unmatched: contributions.length };
@@ -95,15 +95,15 @@ export async function POST(request: NextRequest) {
       processingTimeMs: Date.now() - start,
       source: "text",
       chunksProcessed: structured.chunksProcessed,
-      model: process.env.HANSARD_XAI_MODEL || "grok-3-latest",
+      model: structured.model,
       linkedLeaders: stats.linked,
     });
   } catch (error: unknown) {
     const message =
-      error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name) ? "Grok took too long. Try a shorter passage; your editor content has not been changed." : error instanceof Error ? error.message : "Failed to process Hansard";
+      error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name) ? "Gemini took too long. Try a shorter passage; your editor content has not been changed." : error instanceof Error ? error.message : "Failed to process Hansard";
     return NextResponse.json(
       { success: false, error: message },
-      { status: error instanceof GrokExtractionError ? error.status : error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name) ? 504 : 500 },
+      { status: error instanceof GeminiExtractionError ? error.status : error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name) ? 504 : 500 },
     );
   }
 }

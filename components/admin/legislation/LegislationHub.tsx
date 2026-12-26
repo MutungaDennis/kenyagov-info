@@ -83,7 +83,7 @@ export default function LegislationHub({
       <h1 className="govuk-heading-xl">Acts &amp; county laws</h1>
       <p className="govuk-body-l">
         Upload National Assembly, Senate, and County Assembly Acts. Fill unique
-        identity fields first, then paste the official text for Grok to structure
+        identity fields first, then paste the official text for Gemini to structure
         — formats vary, so review before saving.
       </p>
 

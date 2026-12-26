@@ -58,7 +58,7 @@ export default function LegislationUploadPanel({ counties, onSaved }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [publicPath, setPublicPath] = useState<string | null>(null);
-  /** Last Grok-proposed Plain English summary (admin may use or replace) */
+  /** Last Gemini-proposed Plain English summary (admin may use or replace) */
   const [suggestedSummary, setSuggestedSummary] = useState<string | null>(null);
   /** Hansard-style manual tables (Act schedules / dense data) */
   const [manualTables, setManualTables] = useState<SpeechTableDraft[]>([]);
@@ -118,16 +118,16 @@ export default function LegislationUploadPanel({ counties, onSaved }: Props) {
         throw new Error(json.error || "Processing failed");
       }
       setStructured(json.structured);
-      const grokSummary = String(
+      const aiSummary = String(
         json.suggestedSummary || json.structured.globalSummary || "",
       ).trim();
-      if (grokSummary) {
-        setSuggestedSummary(grokSummary);
+      if (aiSummary) {
+        setSuggestedSummary(aiSummary);
         // Prefill when empty; if admin already typed a summary, keep theirs
         setMeta((m) =>
           m.globalSummary.trim()
             ? m
-            : { ...m, globalSummary: grokSummary },
+            : { ...m, globalSummary: aiSummary },
         );
       }
       if (json.structured.detectedTitle && !meta.title) {
@@ -190,7 +190,7 @@ export default function LegislationUploadPanel({ counties, onSaved }: Props) {
       <h2 className="govuk-heading-l">Paste an Act</h2>
       <p className="govuk-body">
         Fill the identity fields first (they distinguish one law from another),
-        then paste official text. Grok will propose Parts, Sections, and a{" "}
+        then paste official text. Gemini will propose Parts, Sections, and a{" "}
         <strong>Plain English summary</strong> you can keep, edit, or replace
         with your own before saving.
       </p>
@@ -387,7 +387,7 @@ export default function LegislationUploadPanel({ counties, onSaved }: Props) {
           Plain English summary (optional)
         </label>
         <div className="govuk-hint">
-          After you process the paste, Grok fills this when empty. You can edit
+          After you process the paste, Gemini fills this when empty. You can edit
           it or paste your own summary instead.
         </div>
         <textarea
@@ -415,7 +415,7 @@ export default function LegislationUploadPanel({ counties, onSaved }: Props) {
                   setMeta((m) => ({ ...m, globalSummary: suggestedSummary }))
                 }
               >
-                Use Grok’s generated summary
+                Use Gemini’s generated summary
               </button>
               {" · "}
               <button
@@ -454,7 +454,7 @@ export default function LegislationUploadPanel({ counties, onSaved }: Props) {
         disabled={isProcessing}
         onClick={() => void handleProcess()}
       >
-        {isProcessing ? "Grok is reading the Act…" : "Process with Grok"}
+        {isProcessing ? "Gemini is reading the Act…" : "Process with Gemini"}
       </button>
 
       {structured && (
@@ -515,7 +515,7 @@ export default function LegislationUploadPanel({ counties, onSaved }: Props) {
               tables={manualTables}
               onChange={setManualTables}
               title="Manual tables (Act schedules)"
-              hint="Same as Hansard: add columns, edit headers, type cells. Use this when Grok misses tabular schedules."
+              hint="Same as Hansard: add columns, edit headers, type cells. Use this when Gemini misses tabular schedules."
               addLabel="+ Add table"
               defaultColumns={2}
               defaultRows={4}

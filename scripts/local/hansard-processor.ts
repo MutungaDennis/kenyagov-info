@@ -1,7 +1,10 @@
-import { createXai } from '@ai-sdk/xai';
-import { createOpenRouter } from '@openrouter/ai-sdk-provider';
-import { generateObject } from 'ai';
 import { z } from 'zod';
+import {
+  createGeminiInteraction,
+  DEFAULT_GEMINI_MAX_OUTPUT_TOKENS,
+  getGeminiModel,
+  getGeminiThinkingLevel,
+} from '../../lib/gemini/interactions';
 
 // ============================================
 // TYPES & SCHEMAS
@@ -26,6 +29,35 @@ export const HansardStructuredSchema = z.object({
 
 export type Contribution = z.infer<typeof ContributionSchema>;
 export type HansardStructured = z.infer<typeof HansardStructuredSchema>;
+
+const HANSARD_LOCAL_RESPONSE_SCHEMA: Record<string, unknown> = {
+  type: 'object',
+  properties: {
+    contributions: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          order: { type: 'number' },
+          speakerName: { type: 'string' },
+          speakerTitle: { type: 'string' },
+          constituency: { type: 'string' },
+          party: { type: 'string' },
+          role: { type: 'string' },
+          speech: { type: 'string' },
+          startTime: { type: 'string' },
+        },
+        required: ['order', 'speakerName', 'speech'],
+      },
+    },
+    suggestedTopics: {
+      type: 'array',
+      items: { type: 'string' },
+    },
+    editorialSummary: { type: 'string' },
+  },
+  required: ['contributions'],
+};
 
 // ============================================
 // LLAMA PARSE (unchanged - high quality)
@@ -117,16 +149,8 @@ export async function parsePdfWithLlamaParse(
 }
 
 // ============================================
-// PROVIDERS
+// GEMINI HELIUM (Interactions API)
 // ============================================
-
-const xai = createXai({
-  apiKey: process.env.XAI_API_KEY!,
-});
-
-const openrouter = createOpenRouter({
-  apiKey: process.env.OPENROUTER_API_KEY!,
-});
 
 const SYSTEM_PROMPT = `You are an expert Kenyan Parliamentary Hansard analyst.
 
@@ -146,89 +170,38 @@ CRITICAL RULES:
 
 Return ONLY valid JSON matching the schema. Be extremely precise with Kenyan MP names and constituencies.`;
 
-// ============================================
-// XAI (Primary)
-// ============================================
-
-async function structureWithXAI(markdownText: string, houseType: string): Promise<HansardStructured> {
-  if (!process.env.XAI_API_KEY) {
-    throw new Error('XAI_API_KEY is not configured');
-  }
-
-  const model = process.env.HANSARD_XAI_MODEL || 'grok-3-latest';
-  const maxChars = 180000;
-  const textToProcess = markdownText.length > maxChars 
-    ? markdownText.substring(0, maxChars) + '\n\n[CONTENT TRUNCATED]' 
-    : markdownText;
-
-  const { object } = await generateObject({
-    model: xai(model),
-    schema: HansardStructuredSchema,
-    system: SYSTEM_PROMPT,
-    prompt: `House: ${houseType}\n\nHansard content:\n\n${textToProcess}`,
-    temperature: 0.1,
-    maxOutputTokens: 8000,
-  });
-
-  return object;
-}
-
-// ============================================
-// OPENROUTER (Fallback)
-// ============================================
-
-async function structureWithOpenRouter(markdownText: string, houseType: string): Promise<HansardStructured> {
-  if (!process.env.OPENROUTER_API_KEY) {
-    throw new Error('OPENROUTER_API_KEY is not configured');
-  }
-
-  const model = process.env.HANSARD_OPENROUTER_MODEL || 'google/gemini-2.5-flash';
-  const maxChars = 180000;
-  const textToProcess = markdownText.length > maxChars 
-    ? markdownText.substring(0, maxChars) + '\n\n[CONTENT TRUNCATED]' 
-    : markdownText;
-
-  const { object } = await generateObject({
-    model: openrouter(model),
-    schema: HansardStructuredSchema,
-    system: SYSTEM_PROMPT,
-    prompt: `House: ${houseType}\n\nHansard content:\n\n${textToProcess}`,
-    temperature: 0.1,
-    maxOutputTokens: 8000,
-  });
-
-  return object;
-}
-
-// ============================================
-// MAIN AI STRUCTURING (with automatic fallback)
-// ============================================
-
 export async function structureHansardWithAI(
   markdownText: string,
   houseType: string = 'national-assembly'
 ): Promise<HansardStructured> {
-  // Try XAI first
-  try {
-    console.log('[Hansard] Trying primary provider: xAI (Grok)');
-    const result = await structureWithXAI(markdownText, houseType);
-    console.log('[Hansard] ✅ Success with xAI');
-    return result;
-  } catch (xaiError: any) {
-    console.warn(`[Hansard] xAI failed: ${xaiError.message}. Falling back to OpenRouter...`);
+  const model = getGeminiModel(['HANSARD_GEMINI_MODEL']);
+  const thinkingLevel = getGeminiThinkingLevel(['HANSARD_GEMINI_THINKING_LEVEL'], 'low');
+  const maxChars = 180000;
+  const textToProcess =
+    markdownText.length > maxChars
+      ? markdownText.substring(0, maxChars) + '\n\n[CONTENT TRUNCATED]'
+      : markdownText;
 
-    // Fallback to OpenRouter
-    try {
-      const result = await structureWithOpenRouter(markdownText, houseType);
-      console.log('[Hansard] ✅ Success with OpenRouter fallback');
-      return result;
-    } catch (openRouterError: any) {
-      console.error('[Hansard] Both providers failed');
-      throw new Error(
-        `AI structuring failed. xAI: ${xaiError.message} | OpenRouter: ${openRouterError.message}`
-      );
-    }
-  }
+  console.log(`[Hansard] Structuring with Gemini (${model})`);
+  const { text } = await createGeminiInteraction({
+    model,
+    systemInstruction: SYSTEM_PROMPT,
+    input: `House: ${houseType}\n\nHansard content:\n\n${textToProcess}`,
+    thinkingLevel,
+    maxOutputTokens: DEFAULT_GEMINI_MAX_OUTPUT_TOKENS,
+    responseFormat: {
+      type: 'text',
+      mime_type: 'application/json',
+      schema: HANSARD_LOCAL_RESPONSE_SCHEMA,
+    },
+    timeoutMs: 120_000,
+    store: false,
+    label: 'Gemini',
+  });
+
+  const cleaned = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  const parsed = JSON.parse(cleaned);
+  return HansardStructuredSchema.parse(parsed);
 }
 
 // ============================================
@@ -256,17 +229,19 @@ export async function processHansardPdf(
     const llamaResult = await parsePdfWithLlamaParse(pdfBuffer, fileName);
     markdown = llamaResult.markdown;
     console.log(`[Hansard] LlamaParse OK. Job: ${llamaResult.jobId}, Length: ${markdown.length}`);
-  } catch (error: any) {
-    throw new Error(`PDF parsing failed: ${error.message}`);
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(`PDF parsing failed: ${message}`);
   }
 
-  // 2. AI Structuring (XAI → OpenRouter fallback)
+  // 2. AI Structuring (Gemini Helium via Interactions API)
   let structured: HansardStructured;
   try {
     structured = await structureHansardWithAI(markdown, houseType);
-    console.log(`[Hansard] AI extracted ${structured.contributions?.length || 0} contributions`);
-  } catch (error: any) {
-    throw new Error(`AI structuring failed: ${error.message}`);
+    console.log(`[Hansard] Gemini extracted ${structured.contributions?.length || 0} contributions`);
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(`AI structuring failed: ${message}`);
   }
 
   return {

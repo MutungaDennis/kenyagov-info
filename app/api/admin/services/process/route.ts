@@ -1,5 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/admin-api";
+import {
+  createGeminiInteraction,
+  DEFAULT_GEMINI_MAX_OUTPUT_TOKENS,
+  GeminiApiError,
+  getGeminiModel,
+  getGeminiThinkingLevel,
+} from "@/lib/gemini/interactions";
 
 let SYSTEM_PROMPT_CACHE: string | null = null;
 
@@ -45,7 +52,7 @@ function repairJson(content: string): unknown {
   const start = s.indexOf("{");
   const end = s.lastIndexOf("}");
   if (start >= 0 && end > start) return JSON.parse(s.slice(start, end + 1));
-  throw new Error("Grok response was not valid JSON");
+  throw new Error("Gemini response was not valid JSON");
 }
 
 export async function POST(request: NextRequest) {
@@ -68,20 +75,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const apiKey = process.env.XAI_API_KEY;
-    if (!apiKey) {
-      return NextResponse.json(
-        { success: false, error: "XAI_API_KEY is not configured" },
-        { status: 500 },
-      );
-    }
-
-    const model =
-      process.env.SERVICES_XAI_MODEL ||
-      process.env.LEGISLATION_XAI_MODEL ||
-      process.env.CONSTITUTION_XAI_MODEL ||
-      process.env.HANSARD_XAI_MODEL ||
-      "grok-3-latest";
+    const model = getGeminiModel([
+      "SERVICES_GEMINI_MODEL",
+      "LEGISLATION_GEMINI_MODEL",
+      "CONSTITUTION_GEMINI_MODEL",
+      "HANSARD_GEMINI_MODEL",
+    ]);
+    const thinkingLevel = getGeminiThinkingLevel(
+      ["SERVICES_GEMINI_THINKING_LEVEL"],
+      "low",
+    );
 
     const userParts = [
       "Structure this Kenyan government service guidance into the JSON schema.",
@@ -94,52 +97,43 @@ export async function POST(request: NextRequest) {
       .filter(Boolean)
       .join("\n");
 
-    const res = await fetch("https://api.x.ai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
+    const { text: content } = await createGeminiInteraction({
+      model,
+      systemInstruction: await getSystemPrompt(),
+      input: userParts,
+      thinkingLevel,
+      maxOutputTokens: DEFAULT_GEMINI_MAX_OUTPUT_TOKENS,
+      responseFormat: {
+        type: "text",
+        mime_type: "application/json",
       },
-      body: JSON.stringify({
-        model,
-        temperature: 0.1,
-        messages: [
-          { role: "system", content: await getSystemPrompt() },
-          { role: "user", content: userParts },
-        ],
-      }),
+      timeoutMs: 120_000,
+      store: false,
+      label: "Gemini",
     });
 
-    if (!res.ok) {
-      const errText = await res.text().catch(() => "");
-      return NextResponse.json(
-        {
-          success: false,
-          error: `Grok request failed (${res.status}): ${errText.slice(0, 400)}`,
-        },
-        { status: 502 },
-      );
-    }
-
-    const json = await res.json();
-    const content = json?.choices?.[0]?.message?.content;
-    if (!content || typeof content !== "string") {
-      return NextResponse.json(
-        { success: false, error: "Empty Grok response" },
-        { status: 502 },
-      );
-    }
-
     const structured = repairJson(content) as Record<string, unknown>;
-    return NextResponse.json({ success: true, structured });
+    return NextResponse.json({ success: true, structured, model });
   } catch (err) {
     console.error("[services process]", err);
+    if (err instanceof GeminiApiError) {
+      return NextResponse.json(
+        { success: false, error: err.message },
+        { status: err.status },
+      );
+    }
+    const isTimeout =
+      err instanceof Error && ["TimeoutError", "AbortError"].includes(err.name);
     return NextResponse.json(
       {
         success: false,
-        error: err instanceof Error ? err.message : "Process failed",
+        error: isTimeout
+          ? "Gemini took too long. Try a shorter passage."
+          : err instanceof Error
+            ? err.message
+            : "Process failed",
       },
-      { status: 500 },
+      { status: isTimeout ? 504 : 500 },
     );
   }
 }

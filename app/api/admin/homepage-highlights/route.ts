@@ -22,12 +22,12 @@ function isSameOrigin(request: Request): boolean {
 }
 
 export async function PUT(request: Request) {
+  const admin = await requireAdminApi();
+  if (!admin.ok) return admin.response;
+
   if (!isSameOrigin(request)) {
     return errorResponse("This update must come from the admin site.", 403);
   }
-
-  const admin = await requireAdminApi();
-  if (!admin.ok) return admin.response;
 
   let body: unknown;
   try {

@@ -29,7 +29,7 @@ export default function ServicesUploadPanel({ onStructured }: Props) {
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
-        throw new Error(json.error || "Grok processing failed");
+        throw new Error(json.error || "Gemini processing failed");
       }
       const s = json.structured || {};
       const form = emptyServiceForm();
@@ -97,7 +97,7 @@ export default function ServicesUploadPanel({ onStructured }: Props) {
     <div>
       <h2 className="govuk-heading-l">Paste official guidance</h2>
       <p className="govuk-body">
-        Paste text from eCitizen, a ministry site, or an official leaflet. Grok
+        Paste text from eCitizen, a ministry site, or an official leaflet. Gemini
         will propose a GOV.UK-style structure. You review and save in the editor
         — nothing is published until you save.
       </p>
@@ -153,7 +153,7 @@ export default function ServicesUploadPanel({ onStructured }: Props) {
         disabled={loading || text.trim().length < 80}
         onClick={() => void process()}
       >
-        {loading ? "Structuring with Grok…" : "Structure with Grok"}
+        {loading ? "Structuring with Gemini…" : "Structure with Gemini"}
       </button>
     </div>
   );

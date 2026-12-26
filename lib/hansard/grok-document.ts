@@ -6,7 +6,7 @@ type ExtractedTurn = {
 };
 
 /** Keep extracted debate boundaries and printed metadata; never approve AI identities. */
-export function documentFromGrok(current: HansardDocument, result: {
+export function documentFromGemini(current: HansardDocument, result: {
   contributions: ExtractedTurn[]; editorialSummary?: string; suggestedTopics?: string[];
 }): HansardDocument {
   const next = emptyHansardDocument();
@@ -14,7 +14,7 @@ export function documentFromGrok(current: HansardDocument, result: {
     source_access: "unknown", summary_text: result.editorialSummary || "", summary_html: "",
     topics: result.suggestedTopics || [] };
   next.sections = [];
-  next.sources = current.sources.map(source => ({ ...source, extraction_method: "grok" }));
+  next.sources = current.sources.map(source => ({ ...source, extraction_method: "gemini" }));
   let active: HansardDocument["sections"][number] | undefined;
   for (const turn of result.contributions) {
     const header = turn.type === "header" || turn.type === "mini-header";
@@ -36,6 +36,9 @@ export function documentFromGrok(current: HansardDocument, result: {
       leader_id: null, leader_role_id: null, body_html: "", body_text: turn.speech || "", language: "en",
       link_status: collective ? "not-applicable" : "unmatched", review_status: "pending" });
   }
-  if (!next.contributions.length) throw new Error("Grok returned no speeches. Review the source text and try again.");
+  if (!next.contributions.length) throw new Error("Gemini returned no speeches. Review the source text and try again.");
   return next;
 }
+
+/** @deprecated Use `documentFromGemini`. */
+export const documentFromGrok = documentFromGemini;

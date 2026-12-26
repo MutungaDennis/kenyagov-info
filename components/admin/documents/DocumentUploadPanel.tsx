@@ -8,10 +8,10 @@ import { htmlToPortableText } from "@/lib/html-to-portable-text";
 const TipTapEditor = dynamic(() => import('./TipTapEditor'), { ssr: false });
 
 type Props = {
-  initialMode?: "grok" | "tiptap";
+  initialMode?: "gemini" | "grok" | "tiptap";
 };
 
-export default function DocumentUploadPanel({ initialMode = "grok" }: Props) {
+export default function DocumentUploadPanel({ initialMode = "gemini" }: Props) {
   const [title, setTitle] = useState("");
   const [referenceNumber, setReferenceNumber] = useState("");
   const [yearPublished, setYearPublished] = useState(new Date().getFullYear().toString());
@@ -133,17 +133,17 @@ export default function DocumentUploadPanel({ initialMode = "grok" }: Props) {
         <div className="govuk-radios__item">
           <input 
             className="govuk-radios__input" 
-            id="use-grok" 
+            id="use-gemini" 
             name="uploadMethod" 
             type="radio" 
             checked={!useTipTap} 
             onChange={() => setUseTipTap(false)} 
           />
-          <label className="govuk-label govuk-radios__label" htmlFor="use-grok">
-            <strong>Paste text and let Grok structure it automatically</strong>
+          <label className="govuk-label govuk-radios__label" htmlFor="use-gemini">
+            <strong>Paste text and let Gemini structure it automatically</strong>
           </label>
           <div className="govuk-hint govuk-radios__hint">
-            Best for large documents. Grok will extract metadata and format headings, paragraphs, and tables.
+            Best for large documents. Gemini will extract metadata and format headings, paragraphs, and tables.
           </div>
         </div>
         <div className="govuk-radios__item">
@@ -313,7 +313,7 @@ export default function DocumentUploadPanel({ initialMode = "grok" }: Props) {
         <div className="govuk-form-group">
           <label className="govuk-label" htmlFor="doc_paste">Document Text</label>
           <div className="govuk-hint">
-            Paste the full text. Grok will automatically structure it into paragraphs, headings, and tables.
+            Paste the full text. Gemini will automatically structure it into paragraphs, headings, and tables.
           </div>
           <textarea 
             id="doc_paste" 
@@ -331,7 +331,7 @@ export default function DocumentUploadPanel({ initialMode = "grok" }: Props) {
         disabled={isProcessing || (useTipTap ? htmlContent.trim().length < 50 : pastedText.trim().length < 200)}
         onClick={() => void handleProcess()}
       >
-        {isProcessing ? "Processing..." : useTipTap ? "Convert to Structured Format" : "Process with Grok"}
+        {isProcessing ? "Processing..." : useTipTap ? "Convert to Structured Format" : "Process with Gemini"}
       </button>
 
       {processed && (

@@ -137,7 +137,7 @@ export default function ServicesHub({ initialTab = "list" }: Props) {
             [
               ["list", "All services"],
               ["new", "New (form)"],
-              ["upload", "Paste → Grok"],
+              ["upload", "Paste → Gemini"],
               ["links", "Link phrases"],
               ["taxonomy", "Categories"],
             ] as const

@@ -185,6 +185,11 @@ const nextConfig: NextConfig = {
             key: "X-Frame-Options",
             value: "SAMEORIGIN",
           },
+          {
+            key: "Content-Security-Policy",
+            value:
+              "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'; upgrade-insecure-requests; img-src 'self' data: blob: https://jgejmhskscqxhapscirw.supabase.co https://cdn.sanity.io https://www.google-analytics.com https://*.clarity.ms https://c.bing.com; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://www.googletagmanager.com https://www.clarity.ms https://scripts.clarity.ms; worker-src 'self' blob:; frame-src 'self' https://challenges.cloudflare.com; connect-src 'self' https://jgejmhskscqxhapscirw.supabase.co wss://jgejmhskscqxhapscirw.supabase.co https://*.sanity.io https://*.api.sanity.io https://challenges.cloudflare.com https://www.google-analytics.com https://region1.google-analytics.com https://*.analytics.google.com https://*.clarity.ms https://c.bing.com",
+          },
         ],
       },
       {
@@ -225,6 +230,10 @@ const nextConfig: NextConfig = {
             key: "X-Frame-Options",
             value: "DENY",
           },
+          {
+            key: "Cross-Origin-Opener-Policy",
+            value: "same-origin",
+          },
         ],
       },
     ];
@@ -262,6 +271,10 @@ const nextConfig: NextConfig = {
           {
             key: "X-Frame-Options",
             value: "DENY",
+          },
+          {
+            key: "Cross-Origin-Opener-Policy",
+            value: "same-origin",
           },
         ],
       });

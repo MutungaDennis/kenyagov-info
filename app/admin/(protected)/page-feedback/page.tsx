@@ -1,4 +1,5 @@
 import { createServiceClient } from "@/lib/supabase/service";
+import { requireAdmin } from "@/lib/supabase/server";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { adminPath } from "@/lib/admin-path";
@@ -320,12 +321,14 @@ function LineChart({
 // ────────────────────────────────────────────────
 async function saveAdminComment(formData: FormData) {
   "use server";
+  const adminUser = await requireAdmin();
 
   const pagePath = String(formData.get("page_path") || "").trim();
-  const comment = String(formData.get("comment") || "").trim();
-  const adminName = String(formData.get("admin_name") || "Admin").trim();
+  const comment = String(formData.get("comment") || "").trim().slice(0, 2000);
 
-  if (!pagePath) return;
+  if (!pagePath || !pagePath.startsWith("/") || pagePath.startsWith("//") || pagePath.length > 2048) {
+    return;
+  }
 
   const supabase = createServiceClient();
 
@@ -347,7 +350,7 @@ async function saveAdminComment(formData: FormData) {
     .update({
       admin_comment: comment || null,
       admin_comment_at: new Date().toISOString(),
-      admin_comment_by: adminName || "Admin",
+      admin_comment_by: adminUser.email || adminUser.id,
     })
     .eq("page_path", pagePath)
     .eq("created_at", latest.created_at);

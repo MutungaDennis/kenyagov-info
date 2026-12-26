@@ -1,13 +1,13 @@
 import { expect, it } from "vitest";
 import { emptyHansardDocument } from "@/lib/hansard/document";
-import { documentFromGrok } from "@/lib/hansard/grok-document";
+import { documentFromGemini } from "@/lib/hansard/grok-document";
 
 it("preserves debate transitions, printed metadata and source provenance without approving identities", () => {
   const current = emptyHansardDocument();
   current.sitting.status = "published";
   current.sitting.source_access = "public";
   current.sources = [{ source_url: "https://example.org/report.pdf", is_official_source: true, extraction_method: "manual" }];
-  const doc = documentFromGrok(current, { contributions: [
+  const doc = documentFromGemini(current, { contributions: [
     { type: "header", speech: "PAPERS" },
     { speakerName: "Printed name", speech: "First paragraph.\n\nSecond paragraph.", constituency: "Printed place", party: "Printed party" },
     { speakerName: "Chair name", speech: "Next item.", sectionHeader: "QUESTIONS", role: "Deputy Speaker", startTime: "2.30 pm" },
@@ -20,10 +20,10 @@ it("preserves debate transitions, printed metadata and source provenance without
   expect(doc.contributions[1]).toMatchObject({ is_chair: true, capacity: "Deputy Speaker", spoken_at: "2.30 pm" });
   expect(doc.contributions[2]).toMatchObject({ speaker_kind: "collective", link_status: "not-applicable" });
   expect(doc.sitting).toMatchObject({ status: "draft", source_access: "unknown", review_status: "pending" });
-  expect(doc.sources[0]).toMatchObject({ source_url: "https://example.org/report.pdf", extraction_method: "grok" });
+  expect(doc.sources[0]).toMatchObject({ source_url: "https://example.org/report.pdf", extraction_method: "gemini" });
   expect(current.sitting.status).toBe("published");
 });
 
 it("rejects an extraction containing headings only", () => {
-  expect(() => documentFromGrok(emptyHansardDocument(), { contributions: [{ type: "header", speech: "PAPERS" }] })).toThrow("no speeches");
+  expect(() => documentFromGemini(emptyHansardDocument(), { contributions: [{ type: "header", speech: "PAPERS" }] })).toThrow("no speeches");
 });

@@ -39,7 +39,7 @@ const TASKS = [
   {
     segment: "hansard",
     title: "Hansard",
-    body: "Browse sittings, enter contributions manually, or upload a PDF for Grok extraction — all on one page.",
+    body: "Browse sittings, enter contributions manually, or paste Hansard text for Gemini extraction — all on one page.",
     group: "Parliament & Hansard",
   },
   {
@@ -51,7 +51,7 @@ const TASKS = [
   {
     segment: "legislation",
     title: "Acts & county laws",
-    body: "Paste National Assembly, Senate, or County Assembly Acts — fill unique identity fields, then let Grok structure the body.",
+    body: "Paste National Assembly, Senate, or County Assembly Acts — fill unique identity fields, then let Gemini structure the body.",
     group: "Law & Constitution",
   },
   {
