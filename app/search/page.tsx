@@ -2,10 +2,10 @@
 import { safeHtml } from "@/lib/safe-html";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { createPublicClient } from "@/lib/supabase/public";
+
 import GovUKBreadcrumbs from "@/components/govuk/Breadcrumbs";
 import SearchAutocomplete from "@/components/govuk/SearchAutocomplete";
-import { searchSite } from "@/lib/search/search";
+import { searchSiteCached } from "@/lib/search/cached-search";
 import { resultHref } from "@/lib/search/results";
 
 interface SearchParams {
@@ -15,7 +15,7 @@ interface SearchParams {
 }
 
 /** Short revalidate — search is dynamic via searchParams but keep Worker light */
-export const revalidate = 60;
+export const revalidate = 3600;
 
 export async function generateMetadata({
   searchParams,
@@ -49,7 +49,7 @@ export default async function SearchResultsPage({
   const selectedType = parsedParams.type || "";
 
   const { results: allResults, partialFailure } = q
-    ? await searchSite(createPublicClient(), q, selectedType, 100)
+    ? await searchSiteCached(q, selectedType, 100)
     : { results: [], partialFailure: false };
   const page = Math.max(1, Math.min(Math.ceil(allResults.length / 20) || 1, Math.floor(Number(parsedParams.page)) || 1));
   const results = allResults.slice((page - 1) * 20, page * 20);

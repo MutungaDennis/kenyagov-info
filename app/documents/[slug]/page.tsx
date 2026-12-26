@@ -8,7 +8,8 @@ import {
 } from "@/components/documents/DocumentContent";
 import { getPublicDocument } from "@/lib/documents/queries";
 
-export const dynamic = "force-dynamic";
+// Edge + R2 incremental cache (invalidated immediately on document changes).
+export const revalidate = 3600;
 
 function displayPublicationDate(document: any) {
   if (!document.publication_date) return null;

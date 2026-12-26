@@ -15,7 +15,8 @@ export const metadata = buildPageMetadata({
 });
 
 
-export const dynamic = "force-dynamic";
+// Edge + R2 incremental cache (invalidated immediately on document changes).
+export const revalidate = 3600;
 
 export default async function DocumentsPage({
   searchParams,

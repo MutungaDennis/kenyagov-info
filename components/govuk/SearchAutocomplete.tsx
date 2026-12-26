@@ -2,8 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createBrowserClientAsync } from "@/lib/supabase/client";
-import { searchSite } from "@/lib/search/search";
+import { buildCanonicalSearchUrl, normalizeSearchQuery } from "@/lib/search/cache-key";
 import { resultHref, type SearchHit } from "@/lib/search/results";
 
 declare module "react" {
@@ -39,27 +38,32 @@ export default function SearchAutocomplete({ initialQuery = "", onSelect, placeh
 
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
     const generation = ++request.current;
     const timer = window.setTimeout(async () => {
-      const term = query.trim();
+      const term = normalizeSearchQuery(query);
       if (term.length < 2) { setSuggestions([]); setLoading(false); return; }
-      const key = `${filterType}:${term.toLowerCase()}`;
+      const key = `${filterType}:${term}`;
       const cached = cache.current.get(key);
       if (cached && cached.expiresAt > Date.now()) { setSuggestions(cached.results); setLoading(false); return; }
       if (cached) cache.current.delete(key);
       setLoading(true);
       try {
-        const db = await createBrowserClientAsync();
-        const { results } = await searchSite(db, term, filterType, 8, results => {
-          if (!cancelled && generation === request.current) { setSuggestions(results); if (results.length) setLoading(false); }
+        const url = buildCanonicalSearchUrl("/api/search/autocomplete", {
+          q: term,
+          type: filterType || undefined,
         });
+        const response = await fetch(url, { signal: controller.signal });
+        if (!response.ok) throw new Error("Autocomplete unavailable");
+        const payload = (await response.json()) as { results?: SearchHit[] };
+        const results = Array.isArray(payload.results) ? payload.results : [];
         if (cancelled || generation !== request.current) return;
         if (cache.current.size >= 30) cache.current.delete(cache.current.keys().next().value!);
-        cache.current.set(key, { results, expiresAt: Date.now() + 30_000 }); setSuggestions(results);
+        cache.current.set(key, { results, expiresAt: Date.now() + 60_000 }); setSuggestions(results);
       } catch { if (!cancelled && generation === request.current) setSuggestions([]); }
       finally { if (!cancelled && generation === request.current) setLoading(false); }
     }, 250);
-    return () => { window.clearTimeout(timer); cancelled = true; };
+    return () => { window.clearTimeout(timer); controller.abort(); cancelled = true; };
   }, [query, filterType]);
 
   function select(hit: SearchHit) {

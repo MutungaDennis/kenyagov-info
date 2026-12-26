@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { requireAdminApi } from "@/lib/admin-api";
+import { refreshDocuments } from "@/lib/content/revalidate";
 
 const EDITABLE_FIELDS = [
   "title",
@@ -45,10 +46,18 @@ export async function PATCH(
     update.published_at = null;
   }
 
-  const { error } = await auth.supabase
+  const { data: existing } = await auth.supabase
+    .from("documents")
+    .select("slug")
+    .eq("id", id)
+    .maybeSingle();
+
+  const { data: updated, error } = await auth.supabase
     .from("documents")
     .update(update)
-    .eq("id", id);
+    .eq("id", id)
+    .select("slug")
+    .maybeSingle();
 
   if (error) {
     return NextResponse.json(
@@ -56,6 +65,11 @@ export async function PATCH(
       { status: 400 },
     );
   }
+
+  await refreshDocuments({
+    slug: updated?.slug || (typeof update.slug === "string" ? update.slug : existing?.slug),
+    previousSlug: existing?.slug,
+  });
 
   return NextResponse.json({ id });
 }

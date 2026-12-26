@@ -1,6 +1,11 @@
-import { createClient } from "@/lib/supabase/server";
+import { unstable_cache } from "next/cache";
+
+import { normalizeSearchQuery } from "@/lib/search/cache-key";
+import { createPublicClient } from "@/lib/supabase/public";
 
 export const DOCUMENT_PAGE_SIZE = 30;
+export const DOCUMENTS_CACHE_TAG = "documents";
+export const DOCUMENT_SEARCH_CACHE_TAG = "document-search";
 
 export type DocumentSearchParams = {
   q?: string;
@@ -83,160 +88,165 @@ function parsePage(value?: string) {
   return parsed;
 }
 
-export async function searchPublicDocuments(
-  params: DocumentSearchParams,
-) {
-  const supabase = await createClient();
+const getCachedDocumentSearch = unstable_cache(
+  async (
+    q: string | null,
+    category: string | null,
+    type: string | null,
+    topic: string | null,
+    institution: string | null,
+    status: string | null,
+    yearFrom: number | null,
+    yearTo: number | null,
+    sort: string,
+    page: number,
+  ) => {
+    const supabase = createPublicClient();
+    const offset = (page - 1) * DOCUMENT_PAGE_SIZE;
 
-  const page = parsePage(params.page);
-  const offset = (page - 1) * DOCUMENT_PAGE_SIZE;
+    const { data, error } = await supabase.rpc("search_documents", {
+      p_query: q,
+      p_category_slug: category,
+      p_type_slug: type,
+      p_topic_slug: topic,
+      p_institution_id: institution,
+      p_status: status,
+      p_year_from: yearFrom,
+      p_year_to: yearTo,
+      p_sort: sort,
+      p_limit: DOCUMENT_PAGE_SIZE,
+      p_offset: offset,
+    });
 
-  const { data, error } = await supabase.rpc("search_documents", {
-    p_query: params.q?.trim() || null,
-    p_category_slug: params.category || null,
-    p_type_slug: params.type || null,
-    p_topic_slug: params.topic || null,
-    p_institution_id: params.institution || null,
-    p_status: params.status || null,
-    p_year_from: parseOptionalYear(params.year_from),
-    p_year_to: parseOptionalYear(params.year_to),
-    p_sort: params.sort || "newest",
-    p_limit: DOCUMENT_PAGE_SIZE,
-    p_offset: offset,
-  });
+    if (error) {
+      throw new Error(`Unable to load documents: ${error.message}`);
+    }
 
-  if (error) {
-    throw new Error(
-      `Unable to load documents: ${error.message}`,
-    );
-  }
+    const rawRows = (data ?? []) as DocumentSearchRow[];
+    const rows = rawRows.filter((row) => Boolean(row.slug));
 
-  const rawRows = (data ?? []) as DocumentSearchRow[];
+    return {
+      rows,
+      page,
+      pageSize: DOCUMENT_PAGE_SIZE,
+      total: Number(rows[0]?.total_count ?? 0),
+    };
+  },
+  ["public-documents-search-v1"],
+  {
+    revalidate: 3600,
+    tags: [DOCUMENTS_CACHE_TAG, DOCUMENT_SEARCH_CACHE_TAG],
+  },
+);
 
-  const rows = rawRows.filter((row) =>
-    Boolean(row.slug),
+export async function searchPublicDocuments(params: DocumentSearchParams) {
+  const normalizedQ = normalizeSearchQuery(params.q);
+  return getCachedDocumentSearch(
+    normalizedQ || null,
+    params.category?.trim() || null,
+    params.type?.trim() || null,
+    params.topic?.trim() || null,
+    params.institution?.trim() || null,
+    params.status?.trim() || null,
+    parseOptionalYear(params.year_from),
+    parseOptionalYear(params.year_to),
+    params.sort?.trim() || "newest",
+    parsePage(params.page),
   );
-
-  return {
-    rows,
-    page,
-    pageSize: DOCUMENT_PAGE_SIZE,
-    total: Number(rows[0]?.total_count ?? 0),
-  };
 }
 
-export async function getDocumentFilters() {
-  const supabase = await createClient();
+const getCachedDocumentFilters = unstable_cache(
+  async () => {
+    const supabase = createPublicClient();
 
-  const [
-    {
-      data: categories,
-      error: categoriesError,
-    },
-    {
-      data: types,
-      error: typesError,
-    },
-    {
-      data: topics,
-      error: topicsError,
-    },
-  ] = await Promise.all([
-    supabase
-      .from("document_categories")
-      .select("id,name,slug,description")
-      .eq("is_active", true)
-      .order("sort_order", {
-        ascending: true,
-      })
-      .order("name", {
-        ascending: true,
-      }),
+    const [
+      { data: categories, error: categoriesError },
+      { data: types, error: typesError },
+      { data: topics, error: topicsError },
+    ] = await Promise.all([
+      supabase
+        .from("document_categories")
+        .select("id,name,slug,description")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true })
+        .order("name", { ascending: true }),
 
-    supabase
-      .from("document_types")
-      .select("id,name,slug,category_id")
-      .eq("is_active", true)
-      .order("sort_order", {
-        ascending: true,
-      })
-      .order("name", {
-        ascending: true,
-      }),
+      supabase
+        .from("document_types")
+        .select("id,name,slug,category_id")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true })
+        .order("name", { ascending: true }),
 
-    supabase
-      .from("document_topics")
-      .select("id,name,slug")
-      .eq("is_active", true)
-      .order("sort_order", {
-        ascending: true,
-      })
-      .order("name", {
-        ascending: true,
-      }),
-  ]);
+      supabase
+        .from("document_topics")
+        .select("id,name,slug")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true })
+        .order("name", { ascending: true }),
+    ]);
 
-  if (categoriesError) {
-    throw new Error(
-      `Unable to load document categories: ${categoriesError.message}`,
-    );
-  }
+    if (categoriesError) {
+      throw new Error(
+        `Unable to load document categories: ${categoriesError.message}`,
+      );
+    }
 
-  if (typesError) {
-    throw new Error(
-      `Unable to load document types: ${typesError.message}`,
-    );
-  }
+    if (typesError) {
+      throw new Error(
+        `Unable to load document types: ${typesError.message}`,
+      );
+    }
 
-  if (topicsError) {
-    throw new Error(
-      `Unable to load document topics: ${topicsError.message}`,
-    );
-  }
+    if (topicsError) {
+      throw new Error(
+        `Unable to load document topics: ${topicsError.message}`,
+      );
+    }
 
-  return {
-    categories:
-      (categories ?? []) as DocumentCategoryFilter[],
+    return {
+      categories: (categories ?? []) as DocumentCategoryFilter[],
+      types: (types ?? []) as DocumentTypeFilter[],
+      topics: (topics ?? []) as DocumentTopicFilter[],
+    };
+  },
+  ["public-documents-filters-v1"],
+  {
+    revalidate: 86_400,
+    tags: [DOCUMENTS_CACHE_TAG, DOCUMENT_SEARCH_CACHE_TAG],
+  },
+);
 
-    types:
-      (types ?? []) as DocumentTypeFilter[],
-
-    topics:
-      (topics ?? []) as DocumentTopicFilter[],
-  };
+export function getDocumentFilters() {
+  return getCachedDocumentFilters();
 }
 
-export async function getPublicDocument(
-  slug: string,
-) {
-  const supabase = await createClient();
+async function fetchPublicDocumentBySlug(slug: string) {
+  const supabase = createPublicClient();
 
-  const { data: document, error } =
-    await supabase
-      .from("documents")
-      .select(`
-        *,
-        document_type:document_types(
-          id,
-          name,
-          slug,
-          category_id
-        ),
-        series:document_series(
-          id,
-          name,
-          slug
-        )
-      `)
-      .eq("slug", slug)
-      .not("published_at", "is", null)
-      .neq("status", "Draft")
-      .maybeSingle();
+  const { data: document, error } = await supabase
+    .from("documents")
+    .select(`
+      *,
+      document_type:document_types(
+        id,
+        name,
+        slug,
+        category_id
+      ),
+      series:document_series(
+        id,
+        name,
+        slug
+      )
+    `)
+    .eq("slug", slug)
+    .not("published_at", "is", null)
+    .neq("status", "Draft")
+    .maybeSingle();
 
   if (error) {
-    throw new Error(
-      `Unable to load document: ${error.message}`,
-    );
+    throw new Error(`Unable to load document: ${error.message}`);
   }
 
   if (!document) {
@@ -244,52 +254,32 @@ export async function getPublicDocument(
   }
 
   const [
-    {
-      data: sections,
-      error: sectionsError,
-    },
-    {
-      data: files,
-      error: filesError,
-    },
-    {
-      data: versions,
-      error: versionsError,
-    },
-    {
-      data: topicLinks,
-      error: topicsError,
-    },
+    { data: sections, error: sectionsError },
+    { data: files, error: filesError },
+    { data: versions, error: versionsError },
+    { data: topicLinks, error: topicsError },
   ] = await Promise.all([
     supabase
       .from("document_sections")
       .select("*")
       .eq("document_id", document.id)
-      .order("sort_order", {
-        ascending: true,
-      }),
+      .order("sort_order", { ascending: true }),
 
     supabase
       .from("document_files")
       .select("*")
       .eq("document_id", document.id)
-      .order("is_primary", {
-        ascending: false,
-      }),
+      .order("is_primary", { ascending: false }),
 
     supabase
       .from("document_versions")
       .select("*")
       .eq("document_id", document.id)
-      .order("version_date", {
-        ascending: false,
-      }),
+      .order("version_date", { ascending: false }),
 
     supabase
       .from("document_topic_links")
-      .select(
-        "topic:document_topics(id,name,slug)",
-      )
+      .select("topic:document_topics(id,name,slug)")
       .eq("document_id", document.id),
   ]);
 
@@ -316,4 +306,17 @@ export async function getPublicDocument(
     versions: versions ?? [],
     topicLinks: topicLinks ?? [],
   };
+}
+
+export function getPublicDocument(slug: string) {
+  const cleanSlug = slug.trim();
+  const cached = unstable_cache(
+    () => fetchPublicDocumentBySlug(cleanSlug),
+    ["public-document-v1", cleanSlug],
+    {
+      revalidate: 3600,
+      tags: [DOCUMENTS_CACHE_TAG, `document-${cleanSlug}`],
+    },
+  );
+  return cached();
 }

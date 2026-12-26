@@ -193,6 +193,58 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: "/documents",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=60, s-maxage=3600, stale-while-revalidate=86400, stale-if-error=86400",
+          },
+          {
+            key: "Cloudflare-CDN-Cache-Control",
+            value: "public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400",
+          },
+        ],
+      },
+      {
+        source: "/documents/:slug*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=60, s-maxage=3600, stale-while-revalidate=86400, stale-if-error=86400",
+          },
+          {
+            key: "Cloudflare-CDN-Cache-Control",
+            value: "public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400",
+          },
+        ],
+      },
+      {
+        source: "/search",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=60, s-maxage=3600, stale-while-revalidate=86400, stale-if-error=86400",
+          },
+          {
+            key: "Cloudflare-CDN-Cache-Control",
+            value: "public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400",
+          },
+        ],
+      },
+      {
+        source: "/search/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=60, s-maxage=3600, stale-while-revalidate=86400, stale-if-error=86400",
+          },
+          {
+            key: "Cloudflare-CDN-Cache-Control",
+            value: "public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400",
+          },
+        ],
+      },
+      {
         /*
          * The internal admin path should not be indexed, even in local or
          * accidental upstream responses. middleware.ts returns 404 for this path
