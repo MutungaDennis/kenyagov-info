@@ -3,6 +3,8 @@ import Link from "next/link";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import GovUKBreadcrumbs from "@/components/govuk/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
+import { buildPageMetadata, SITE_URL } from "@/lib/seo";
 import { createPublicClient } from "@/lib/supabase/public";
 import type { FundParent, FundRecord } from "@/lib/funds/types";
 
@@ -44,13 +46,27 @@ const getFund = cache(async (slug: string): Promise<FundDetail | null> => {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const result = await getFund(slug);
-  if (!result) return { title: "Fund not found — citizenguide.Ke" };
-  return {
+  const path = `/government/funds-levies/${encodeURIComponent(slug)}`;
+  if (!result) {
+    return buildPageMetadata({
+      title: "Fund not found",
+      description: "Kenyan government funds, levies and schemes on CitizenGuide.KE.",
+      path,
+      noIndex: true,
+    });
+  }
+  return buildPageMetadata({
     title: `${result.fund.name} — government fund or scheme`,
-    description: result.fund.description || result.fund.mandate || `Information about ${result.fund.name}, its administering institution and official access points.`,
-    alternates: { canonical: `https://www.citizenguide.ke/government/funds-levies/${encodeURIComponent(slug)}` },
-    robots: { index: true, follow: true },
-  };
+    description: (
+      result.fund.description ||
+      result.fund.mandate ||
+      `Information about ${result.fund.name}, its administering institution and official access points.`
+    )
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 300),
+    path,
+  });
 }
 
 function safeExternalUrl(value: string | null | undefined): string | null {
@@ -83,9 +99,23 @@ export default async function FundDetailPage({ params }: PageProps) {
   const officialLink = safeExternalUrl(fund.application_url) || safeExternalUrl(fund.portal_url) || safeExternalUrl(fund.website_url);
   const officialLabel = safeExternalUrl(fund.application_url) ? "Apply or access this fund" : safeExternalUrl(fund.portal_url) ? "Open the official portal" : "Visit the official website";
   const legalBasis = fund.legal_basis_reference || fund.legal_basis_name || fund.establishment_act;
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "GovernmentService",
+    name: fund.name,
+    description: purpose || undefined,
+    url: `${SITE_URL}/government/funds-levies/${encodeURIComponent(slug)}`,
+    serviceType: fund.fund_levy_type || "Public fund or scheme",
+    areaServed: { "@type": "Country", name: "Kenya" },
+    provider: parent || ministry
+      ? { "@type": "GovernmentOrganization", name: (parent || ministry)!.name }
+      : undefined,
+    sameAs: officialLink ? [officialLink] : undefined,
+  };
 
   return (
     <div className="govuk-width-container">
+      <JsonLd data={schema} />
       <GovUKBreadcrumbs items={[
         { text: "Home", href: "/" },
         { text: "Government", href: "/government" },

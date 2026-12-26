@@ -193,6 +193,37 @@ export default async function PersonProfileLayout({ children, params }: Props) {
           : undefined,
         nationality: { "@type": "Country", name: "Kenya" },
       };
+    } else {
+      const { data: mca } = await createPublicClient()
+        .from("mcas")
+        .select("slug, first_name, other_names, surname, assembly_role, bio, image_url, counties (name), wards (name)")
+        .eq("slug", slug)
+        .neq("status", "Unpublished")
+        .maybeSingle();
+      if (mca) {
+        const name = [mca.first_name, mca.other_names, mca.surname]
+          .filter(Boolean)
+          .join(" ")
+          .trim() || "MCA";
+        const county = (mca.counties as { name?: string } | null)?.name || null;
+        const ward = (mca.wards as { name?: string } | null)?.name || null;
+        const role = mca.assembly_role || "Member of County Assembly";
+        schema = {
+          "@context": "https://schema.org",
+          "@type": "Person",
+          name,
+          url: `${SITE_URL}/government/people/${mca.slug || slug}`,
+          jobTitle: role,
+          image: mca.image_url || undefined,
+          description: mca.bio
+            ? String(mca.bio).replace(/\s+/g, " ").trim().slice(0, 300)
+            : [name, role, ward ? `for ${ward}` : null, county ? `${county} County` : null].filter(Boolean).join(" "),
+          worksFor: county
+            ? { "@type": "GovernmentOrganization", name: `${county} County Assembly` }
+            : undefined,
+          nationality: { "@type": "Country", name: "Kenya" },
+        };
+      }
     }
   } catch {
     /* metadata is optional */

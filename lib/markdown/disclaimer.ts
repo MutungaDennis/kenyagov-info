@@ -40,7 +40,8 @@ export function markdownResponse(
       status: 304,
       headers: {
         ETag: etag,
-        "Cache-Control": "public, max-age=3600, s-maxage=86400",
+        "Cache-Control":
+          "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400, stale-if-error=86400",
         Vary: "Accept, User-Agent",
         "X-Robots-Tag": "noindex",
       },
@@ -51,7 +52,8 @@ export function markdownResponse(
     status: 200,
     headers: {
       "Content-Type": "text/markdown; charset=utf-8",
-      "Cache-Control": "public, max-age=3600, s-maxage=86400",
+      "Cache-Control":
+        "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400, stale-if-error=86400",
       "X-Robots-Tag": "noindex",
       Vary: "Accept, User-Agent",
       ETag: etag,

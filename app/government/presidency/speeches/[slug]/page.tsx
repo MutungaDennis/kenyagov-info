@@ -1,6 +1,7 @@
 
 import type { Metadata } from "next";
-import { buildPageMetadata } from "@/lib/seo";
+import { buildPageMetadata, SITE_URL } from "@/lib/seo";
+import { JsonLd } from "@/components/JsonLd";
 import { safeHtml } from "@/lib/safe-html";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -41,7 +42,7 @@ export async function generateMetadata({
   if (!publication) {
     return buildPageMetadata({
       title: "Presidential speech",
-      description: "Presidential speeches and communiqu?s on CitizenGuide.KE.",
+      description: "Presidential speeches and communiqués on CitizenGuide.KE.",
       path,
       noIndex: true,
     });
@@ -51,12 +52,13 @@ export async function generateMetadata({
     description: (
       publication.summary ||
       publication.excerpt ||
-      `${publication.title} ? presidential speech or communiqu? on CitizenGuide.KE.`
+      `${publication.title} — presidential speech or communiqué on CitizenGuide.KE.`
     )
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, 300),
     path,
+    type: "article",
   });
 }
 
@@ -136,8 +138,24 @@ export default async function PresidentialSpeechPage({
         additionalSources.length > 0,
     );
 
+  const canonicalUrl = `${SITE_URL}/government/presidency/speeches/${encodeURIComponent(slug)}`;
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: publication.title,
+    description: publication.summary || publication.excerpt || undefined,
+    url: canonicalUrl,
+    datePublished: publication.speechDate || undefined,
+    inLanguage: "en-KE",
+    author: presidentName ? { "@type": "Person", name: presidentName } : { "@type": "GovernmentOrganization", name: "The Presidency of Kenya" },
+    publisher: { "@id": `${SITE_URL}/#organization` },
+    mainEntityOfPage: canonicalUrl,
+    sameAs: publication.officialSourceUrl ? [publication.officialSourceUrl] : undefined,
+  };
+
   return (
     <>
+      <JsonLd data={schema} />
       <GovUKBreadcrumbs
         items={[
           {

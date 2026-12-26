@@ -62,6 +62,10 @@ export const metadata: Metadata = {
           url: "/llms.txt",
           title: "llms.txt",
         },
+        {
+          url: "/llms-full.txt",
+          title: "llms-full.txt",
+        },
       ],
     },
   },

@@ -14,6 +14,8 @@ import {
 import GovUKBreadcrumbs from "@/components/govuk/Breadcrumbs";
 import GovernmentFormContent from "@/components/forms/GovernmentFormContent";
 import GovernmentFormOfficialLinks from "@/components/forms/GovernmentFormOfficialLinks";
+import { JsonLd } from "@/components/JsonLd";
+import { buildPageMetadata, SITE_URL } from "@/lib/seo";
 import { isPublicSupabaseConfigured } from "@/lib/supabase/public";
 
 const getPublishedForm = cache(
@@ -66,21 +68,24 @@ export async function generateMetadata({
     form.department_slug,
   )}/${encodeURIComponent(form.slug)}`;
 
-  return {
+  return buildPageMetadata({
     title: `${form.title} | ${form.department_name} forms`,
-    description:
+    description: (
       form.summary ||
-      `Accessible HTML transcription of ${form.title} from ${form.department_name}.`,
-    alternates: { canonical },
-    openGraph: {
-      type: "article",
-      title: form.title,
-      description:
-        form.summary ||
-        `Accessible HTML transcription of ${form.title}.`,
-      url: canonical,
-    },
-  };
+      `Accessible HTML transcription of ${form.title} from ${form.department_name}.`
+    )
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 300),
+    path: canonical,
+    type: "article",
+    keywords: [
+      form.title,
+      form.form_code || "",
+      form.department_name,
+      "Kenya government form",
+    ].filter(Boolean) as string[],
+  });
 }
 
 export default async function GovernmentFormPage({
@@ -110,8 +115,25 @@ export default async function GovernmentFormPage({
       }).format(new Date(form.updated_at))
     : null;
 
+  const canonicalUrl = `${SITE_URL}/forms/${encodeURIComponent(form.department_slug)}/${encodeURIComponent(form.slug)}`;
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "DigitalDocument",
+    name: form.title,
+    identifier: form.form_code || undefined,
+    description:
+      form.summary ||
+      `Accessible HTML transcription of ${form.title} from ${form.department_name}.`,
+    url: canonicalUrl,
+    dateModified: form.updated_at || undefined,
+    inLanguage: "en-KE",
+    publisher: { "@type": "GovernmentOrganization", name: form.department_name },
+    sameAs: officialLinks.length > 0 ? officialLinks.map((l) => l.url) : undefined,
+  };
+
   return (
     <div className="govuk-width-container">
+      <JsonLd data={schema} />
       <GovUKBreadcrumbs
         items={[
           { text: "Home", href: "/" },

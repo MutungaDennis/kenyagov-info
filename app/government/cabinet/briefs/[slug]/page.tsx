@@ -5,6 +5,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import GovUKBreadcrumbs from "@/components/govuk/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
+import { buildPageMetadata, SITE_URL } from "@/lib/seo";
 
 import {
   getPublicCabinetBriefBySlug,
@@ -43,28 +45,28 @@ export async function generateMetadata({
     await getPublicCabinetBriefBySlug(slug);
 
   if (!brief) {
-    return {
+    return buildPageMetadata({
       title: "Cabinet brief not found",
-    };
+      description: "Published Cabinet briefs and decisions on CitizenGuide.KE.",
+      path: `/government/cabinet/briefs/${encodeURIComponent(slug)}`,
+      noIndex: true,
+    });
   }
 
-  return {
-    title:
-      brief.metaTitle ||
-      brief.shortTitle ||
-      brief.title,
-
-    description:
+  return buildPageMetadata({
+    title: brief.metaTitle || brief.shortTitle || brief.title,
+    description: (
       brief.metaDescription ||
       brief.excerpt ||
       brief.summary ||
-      undefined,
-
-    alternates: {
-      canonical:
-        brief.canonicalPath,
-    },
-  };
+      `${brief.title} — Cabinet brief on CitizenGuide.KE.`
+    )
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 300),
+    path: brief.canonicalPath || `/government/cabinet/briefs/${encodeURIComponent(slug)}`,
+    type: "article",
+  });
 }
 
 export default async function CabinetBriefPage({
@@ -101,8 +103,24 @@ export default async function CabinetBriefPage({
     hasOfficialSource ||
     hasAdditionalSources;
 
+  const canonicalUrl = `${SITE_URL}${brief.canonicalPath || `/government/cabinet/briefs/${encodeURIComponent(slug)}`}`;
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: brief.title,
+    description: brief.excerpt || brief.summary || undefined,
+    url: canonicalUrl,
+    datePublished: brief.briefDate || undefined,
+    inLanguage: "en-KE",
+    author: { "@type": "GovernmentOrganization", name: "Cabinet of Kenya" },
+    publisher: { "@id": `${SITE_URL}/#organization` },
+    mainEntityOfPage: canonicalUrl,
+    sameAs: brief.officialSourceUrl ? [brief.officialSourceUrl] : undefined,
+  };
+
   return (
     <>
+      <JsonLd data={schema} />
       <GovUKBreadcrumbs
         items={[
           {

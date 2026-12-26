@@ -408,7 +408,7 @@ async function markdownAct(slug: string, request: NextRequest) {
   }
 
   let md = `# ${act.shortTitle || act.title}\n\n`;
-  md += `> Source: [${SITE_URL}/acts/parliament/${slug}](${SITE_URL}/acts/parliament/${slug})\n\n`;
+  md += `> Source: [${SITE_URL}/legislation/acts/${slug}](${SITE_URL}/legislation/acts/${slug})\n\n`;
   md += `**Full title:** ${act.title || "N/A"}\n\n`;
   md += `**Citation:** ${act.citation || "N/A"}\n\n`;
   md += `**Year:** ${act.yearEnacted ?? "N/A"} | **Status:** ${act.status || "N/A"}\n\n`;
@@ -429,7 +429,7 @@ async function markdownAct(slug: string, request: NextRequest) {
     }
   }
 
-  return markdownResponse(md, `/acts/parliament/${slug}`, request);
+  return markdownResponse(md, `/legislation/acts/${slug}`, request);
 }
 
 async function markdownConstitutionArticle(
@@ -450,7 +450,7 @@ async function markdownConstitutionArticle(
     );
   }
 
-  const path = `/constitution/chapter/${chapter}/article/${article}`;
+  const path = `/constitution/article/${article}`;
   const officialMd = await portableTextToMarkdown(data.officialText);
   const plainMd = data.plainEnglish
     ? await portableTextToMarkdown(data.plainEnglish)

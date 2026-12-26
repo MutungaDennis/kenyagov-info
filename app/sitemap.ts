@@ -266,15 +266,15 @@ async function getSupabaseUrls(): Promise<SitemapEntry[]> {
   const urls: SitemapEntry[] = [];
   const envOk = hasRealSupabasePublicEnv(resolveSupabasePublicEnv(false));
 
-  // 1. LEADERS â†’ /government/people/[slug]
+  // 1. LEADERS -> /government/people/[slug] (match public RLS: active OR historical non-Active)
   let leaders = envOk
     ? await fetchAllSlugs('leaders', {
-        apply: (q) => q.eq('is_active', true),
+        apply: (q) => q.or('is_active.eq.true,status.neq.Active'),
         maxRows: 2000,
       })
     : [];
   if (leaders.length === 0) {
-    leaders = await fetchSlugsViaRest('leaders', 'is_active=eq.true', 2000);
+    leaders = await fetchSlugsViaRest('leaders', 'or=(is_active.eq.true,status.neq.Active)', 2000);
   }
   for (const leader of leaders) {
     urls.push({
@@ -352,6 +352,123 @@ async function getSupabaseUrls(): Promise<SitemapEntry[]> {
     });
   }
 
+  let fundsLevies = envOk
+    ? await fetchAllSlugs('institutions', {
+        apply: (q) => q.eq('is_active', true).eq('record_kind', 'fund_levy'),
+        maxRows: 2000,
+      })
+    : [];
+  if (fundsLevies.length === 0) {
+    fundsLevies = await fetchSlugsViaRest(
+      'institutions',
+      'is_active=eq.true&record_kind=eq.fund_levy',
+      2000,
+    );
+  }
+  for (const fund of fundsLevies) {
+    urls.push({
+      url: `${BASE_URL}/government/funds-levies/${encodeURIComponent(fund.slug)}`,
+      lastModified: fund.updated_at ? new Date(fund.updated_at) : undefined,
+      changeFrequency: 'monthly',
+      priority: 0.65,
+    });
+  }
+
+  // Published documents -> /documents/[slug] (match RLS: published_at IS NOT NULL AND status <> 'Draft')
+  let documents = envOk
+    ? await fetchAllSlugs('documents', {
+        apply: (q) => q.not('published_at', 'is', null).neq('status', 'Draft'),
+        maxRows: 5000,
+      })
+    : [];
+  if (documents.length === 0) {
+    documents = await fetchSlugsViaRest(
+      'documents',
+      'published_at=not.is.null&status=neq.Draft',
+      5000,
+    );
+  }
+  for (const doc of documents) {
+    urls.push({
+      url: `${BASE_URL}/documents/${encodeURIComponent(doc.slug)}`,
+      lastModified: doc.updated_at ? new Date(doc.updated_at) : undefined,
+      changeFrequency: 'monthly',
+      priority: 0.7,
+    });
+  }
+
+  // Published presidential speeches & communiqués -> /government/presidency/speeches/[slug]
+  let speeches = envOk
+    ? await fetchAllSlugs('presidential_speeches', {
+        apply: (q) => q.eq('is_published', true),
+        maxRows: 5000,
+      })
+    : [];
+  if (speeches.length === 0) {
+    speeches = await fetchSlugsViaRest('presidential_speeches', 'is_published=eq.true', 5000);
+  }
+  for (const speech of speeches) {
+    urls.push({
+      url: `${BASE_URL}/government/presidency/speeches/${encodeURIComponent(speech.slug)}`,
+      lastModified: speech.updated_at ? new Date(speech.updated_at) : undefined,
+      changeFrequency: 'monthly',
+      priority: 0.65,
+    });
+  }
+
+  // Published cabinet briefs -> /government/cabinet/briefs/[slug]
+  let cabinetBriefs = envOk
+    ? await fetchAllSlugs('cabinet_briefs', {
+        apply: (q) => q.eq('is_published', true),
+        maxRows: 2000,
+      })
+    : [];
+  if (cabinetBriefs.length === 0) {
+    cabinetBriefs = await fetchSlugsViaRest('cabinet_briefs', 'is_published=eq.true', 2000);
+  }
+  for (const brief of cabinetBriefs) {
+    urls.push({
+      url: `${BASE_URL}/government/cabinet/briefs/${encodeURIComponent(brief.slug)}`,
+      lastModified: brief.updated_at ? new Date(brief.updated_at) : undefined,
+      changeFrequency: 'monthly',
+      priority: 0.65,
+    });
+  }
+
+  // Registered political parties from Supabase -> /elections/political-parties/[slug]
+  const politicalParties: Array<{ slug: string; updated_at?: string | null; status?: string | null }> = [];
+  if (envOk) {
+    try {
+      const supabase = createPublicClient();
+      const { data, error } = await supabase
+        .from('political_parties')
+        .select('slug, updated_at, status')
+        .not('slug', 'is', null)
+        .limit(1000);
+      if (!error && data) {
+        for (const row of data as Array<{ slug?: string | null; updated_at?: string | null; status?: string | null }>) {
+          if (row.slug) {
+            politicalParties.push({
+              slug: row.slug,
+              updated_at: row.updated_at,
+              status: row.status,
+            });
+          }
+        }
+      }
+    } catch (e) {
+      console.error('[sitemap] political_parties failed:', e);
+    }
+  }
+  for (const party of politicalParties) {
+    urls.push({
+      url: `${BASE_URL}/elections/political-parties/${encodeURIComponent(party.slug)}`,
+      lastModified: party.updated_at ? new Date(party.updated_at) : undefined,
+      changeFrequency: 'monthly',
+      priority: (party.status || '').toLowerCase() === 'active' ? 0.65 : 0.45,
+    });
+  }
+
   let committees = envOk
     ? await fetchAllSlugs('parliamentary_committees', {
         apply: (q) => q.eq('is_published', true),
@@ -411,9 +528,24 @@ async function getSupabaseUrls(): Promise<SitemapEntry[]> {
     });
 
     for (let offset = 0; ; offset += 500) {
-      const { data, error } = await createPublicClient().from('hansard_sittings').select('slug,updated_at').order('id').range(offset,offset+499);
+      const { data, error } = await createPublicClient()
+        .from('hansard_sittings')
+        .select('slug,updated_at')
+        .eq('status', 'published')
+        .not('published_at', 'is', null)
+        .order('id')
+        .range(offset, offset + 499);
       if (error) throw error;
-      for (const row of data || []) urls.push({ url: `${BASE_URL}/government/legislature/hansard/sitting/${row.slug}`, lastModified: new Date(row.updated_at), changeFrequency: 'monthly', priority: 0.6 });
+      for (const row of data || []) {
+        if (row.slug) {
+          urls.push({
+            url: `${BASE_URL}/government/legislature/hansard/sitting/${encodeURIComponent(row.slug)}`,
+            lastModified: row.updated_at ? new Date(row.updated_at) : undefined,
+            changeFrequency: 'monthly',
+            priority: 0.6,
+          });
+        }
+      }
       if (!data || data.length < 500) break;
     }
   } catch (error) { console.error('Content sitemap unavailable', error); }
@@ -432,7 +564,7 @@ async function getSupabaseUrls(): Promise<SitemapEntry[]> {
   );
 
   console.info(
-    `[sitemap] supabase urls: leaders=${leaders.length} mcas=${mcas.length} institutions=${institutions.length} wards=${wards.length} total_dynamic=${urls.length}`,
+    `[sitemap] supabase urls: leaders=${leaders.length} mcas=${mcas.length} institutions=${institutions.length} funds=${fundsLevies.length} docs=${documents.length} speeches=${speeches.length} briefs=${cabinetBriefs.length} parties=${politicalParties.length} wards=${wards.length} total_dynamic=${urls.length}`,
   );
 
   return urls;
@@ -561,8 +693,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     { url: `${BASE_URL}/government`, changeFrequency: 'weekly', priority: 0.9 },
     { url: `${BASE_URL}/government/cabinet`, changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${BASE_URL}/government/cabinet/briefs`, changeFrequency: 'weekly', priority: 0.75 },
     { url: `${BASE_URL}/government/commissions`, changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${BASE_URL}/government/diplomatic-missions`, changeFrequency: 'monthly', priority: 0.75 },
     { url: `${BASE_URL}/government/presidency`, changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${BASE_URL}/government/presidency/speeches`, changeFrequency: 'weekly', priority: 0.75 },
     { url: `${BASE_URL}/government/deputy-presidency`, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${BASE_URL}/government/prime-cabinet-secretary`, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${BASE_URL}/government/people`, changeFrequency: 'weekly', priority: 0.8 },
@@ -570,7 +705,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE_URL}/government/funds-levies`, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${BASE_URL}/government/judiciary`, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${BASE_URL}/government/legislature`, changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${BASE_URL}/government/legislature/hansard`, changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${BASE_URL}/government/legislature/hansard/national-assembly`, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${BASE_URL}/government/legislature/hansard/senate`, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${BASE_URL}/government/legislature/hansard/county-assemblies`, changeFrequency: 'weekly', priority: 0.65 },
+    { url: `${BASE_URL}/government/legislature/hansard/members`, changeFrequency: 'weekly', priority: 0.65 },
     { url: `${BASE_URL}/government/counties`, changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${BASE_URL}/government/counties/wards`, changeFrequency: 'monthly', priority: 0.75 },
     { url: `${BASE_URL}/government/presidential-visits`, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${BASE_URL}/government/cabinet-decisions`, changeFrequency: 'weekly', priority: 0.65 },
     { url: `${BASE_URL}/government/executive-orders`, changeFrequency: 'weekly', priority: 0.65 },
@@ -599,7 +740,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE_URL}/constitution/article/245`, changeFrequency: 'monthly', priority: 0.8 },
     { url: `${BASE_URL}/constitution/article/248`, changeFrequency: 'monthly', priority: 0.8 },
     { url: `${BASE_URL}/constitution/article/250`, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${BASE_URL}/legislation`, changeFrequency: 'weekly', priority: 0.85 },
     { url: `${BASE_URL}/legislation/acts`, changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${BASE_URL}/legislation/counties`, changeFrequency: 'weekly', priority: 0.75 },
+    { url: `${BASE_URL}/legislation/subsidiary`, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${BASE_URL}/legislation/treaties`, changeFrequency: 'monthly', priority: 0.7 },
 
     { url: `${BASE_URL}/documents`, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${BASE_URL}/documents/vision-2030`, changeFrequency: 'monthly', priority: 0.7 },
@@ -654,6 +799,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE_URL}/scams`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${BASE_URL}/emergency-safety`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${BASE_URL}/kenya-gazette`, changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${BASE_URL}/kenya-gazette/archive`, changeFrequency: 'monthly', priority: 0.65 },
+    { url: `${BASE_URL}/kenya-gazette/issues`, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${BASE_URL}/kenya-gazette/search`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${BASE_URL}/forms`, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${BASE_URL}/guides/having-a-baby`, changeFrequency: 'monthly', priority: 0.75 },
     { url: `${BASE_URL}/guides/registering-a-death`, changeFrequency: 'monthly', priority: 0.75 },

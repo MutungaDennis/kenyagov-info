@@ -17,6 +17,12 @@ export default function robots(): MetadataRoute.Robots {
     '/studio/',
     '/api/admin',
     '/api/admin/',
+    '/api/revalidate',
+    '/api/revalidate/',
+    '/api/hansard',
+    '/api/hansard/',
+    '/api/upload-iebc',
+    '/api/upload-iebc/',
   ];
 
   return {
@@ -37,6 +43,8 @@ export default function robots(): MetadataRoute.Robots {
           'ClaudeBot',
           'anthropic-ai',
           'PerplexityBot',
+          'DuckAssistBot',
+          'MistralAI-User',
           'Applebot',
           'Applebot-Extended',
           'Amazonbot',
@@ -70,7 +78,10 @@ export default function robots(): MetadataRoute.Robots {
         disallow: privatePaths,
       },
     ],
-    sitemap: `${SITE_URL}/sitemap.xml`,
+    sitemap: [
+      `${SITE_URL}/sitemap.xml`,
+      `${SITE_URL}/schools-sitemap.xml`,
+    ],
     host: SITE_URL,
   };
 }
