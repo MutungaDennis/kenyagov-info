@@ -30,6 +30,7 @@ export const ADMIN_NAVIGATION = [
   { title: "Site management", items: [
     { path: "search", label: "Site search" },
     { path: "homepage-highlights", label: "Homepage highlights" },
+    { path: "site-banner", label: "Site banner" },
     { path: "analytics", label: "Analytics" }, { path: "site-status", label: "Site status" },
   ] },
 ] as const;

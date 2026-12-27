@@ -8,6 +8,7 @@ import "@/app/globals.css";
 import { ClientLayoutWrapper } from "./ClientLayoutWrapper";
 import GoogleAnalytics from "@/components/analytics/GoogleAnalytics";
 import ClarityAnalytics from "@/components/analytics/ClarityAnalytics";
+import { getSiteBanner } from "@/lib/site-banner";
 import {
   DEFAULT_DESCRIPTION,
   DEFAULT_OG_IMAGE,
@@ -125,11 +126,13 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const siteBanner = await getSiteBanner();
+
   const runtimeSupabaseUrl =
     process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || "";
 
@@ -314,7 +317,7 @@ export default function RootLayout({
         <GoogleAnalytics />
         <ClarityAnalytics />
 
-        <ClientLayoutWrapper>
+        <ClientLayoutWrapper siteBanner={siteBanner}>
           {children}
         </ClientLayoutWrapper>
       </body>
