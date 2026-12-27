@@ -85,10 +85,22 @@ const TASKS = [
     group: "System",
   },
   {
+    segment: "open-data-corrections",
+    title: "Open-data corrections",
+    body: "Search county, ward and polling-station records and correct the data users download.",
+    group: "Open data",
+  },
+  {
+    segment: "open-data-publication",
+    title: "Open-data publishing",
+    body: "Choose which datasets appear on the public open-data pages and in their download links.",
+    group: "Open data",
+  },
+  {
     segment: "open-data-downloads",
     title: "Open-data downloads",
     body: "See which datasets were downloaded, in what format, and when exports were generated.",
-    group: "System",
+    group: "Open data",
   },
   {
     segment: "site-status",
@@ -104,6 +116,7 @@ const GROUPS = [
   "Law & Constitution",
   "Elections data",
   "Citizen responses",
+  "Open data",
   "System",
 ] as const;
 
