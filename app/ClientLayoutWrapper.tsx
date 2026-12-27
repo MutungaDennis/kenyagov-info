@@ -15,12 +15,23 @@ import ServiceWorkerRegister from "@/components/govuk/ServiceWorkerRegister";
 import WebMCPRegistration from "@/components/agentic/WebMCPRegistration";
 import { logPageViewClient } from "@/lib/supabase/log-page-view";
 import { isAdminFilesystemPath, isAdminPublicPath } from "@/lib/admin-path";
+import { getActiveSiteNotifications } from "@/lib/site-notifications";
+import type { SiteBannerConfig } from "@/lib/site-banner-schema";
 
-export function ClientLayoutWrapper({ children }: { children: React.ReactNode }) {
+export function ClientLayoutWrapper({
+  children,
+  siteBanner,
+}: {
+  children: React.ReactNode;
+  siteBanner: SiteBannerConfig;
+}) {
   const pathname = usePathname();
   const isAdminRoute = !!pathname && (isAdminFilesystemPath(pathname) || isAdminPublicPath(pathname));
   const isHome = pathname === "/";
   const isServicesPage = pathname === "/services" || pathname?.startsWith("/services/");
+  const showsBanner = siteBanner.enabled && siteBanner.message.trim().length > 0;
+  const hasNotifications = getActiveSiteNotifications().length > 0;
+  const hasTopSlot = showsBanner || hasNotifications;
 
   // GOV.UK: mark JS support on body
   useEffect(() => {
@@ -81,10 +92,12 @@ export function ClientLayoutWrapper({ children }: { children: React.ReactNode })
         <>
           {isHome ? (
             <>
-              <div className="govuk-width-container">
-                <GovUKPhaseBanner />
-                <SiteNotifications />
-              </div>
+              {hasTopSlot && (
+                <div className="govuk-width-container">
+                  <GovUKPhaseBanner banner={siteBanner} />
+                  <SiteNotifications />
+                </div>
+              )}
 
               <main className="govuk-main-wrapper app-main--home" id="main-content" role="main">
                 {children}
@@ -103,10 +116,14 @@ export function ClientLayoutWrapper({ children }: { children: React.ReactNode })
 
               <div className={isServicesPage ? "service-page-shell" : undefined}>
                 <div className="govuk-width-container">
-                  <GovUKPhaseBanner />
+                  {showsBanner && <GovUKPhaseBanner banner={siteBanner} />}
                   <SiteNotifications />
 
-                  <main className="govuk-main-wrapper" id="main-content" role="main">
+                  <main
+                    className={showsBanner ? "govuk-main-wrapper" : "govuk-main-wrapper app-main--no-banner"}
+                    id="main-content"
+                    role="main"
+                  >
                     {children}
                   </main>
 

@@ -1,35 +1,44 @@
-// The site is no longer in beta. To restore the phase banner, uncomment the
-// import and Props type below, add `{ tag = "Beta" }: Props` to the function
-// signature, and uncomment the return block.
-// import Link from "next/link";
-//
-// type Props = {
-//   tag?: string;
-// };
+import Link from "next/link";
+
+import type { SiteBannerConfig } from "@/lib/site-banner-schema";
 
 /**
- * Site-wide GOV.UK phase banner.
- * Mount once in the page template (layout), not on individual pages.
+ * Site-wide banner slot mounted in the page template under the header.
+ * Content and visibility come from the admin "Site banner" setting, so the
+ * same slot can carry a beta notice, an announcement or an advert.
  */
-export default function GovUKPhaseBanner() {
-  return null;
+export default function GovUKPhaseBanner({
+  banner,
+}: {
+  banner: SiteBannerConfig;
+}) {
+  const message = banner.message.trim();
+  if (!banner.enabled || !message) return null;
 
-  /*
+  const tag = banner.tag.trim();
+  const linkLabel = banner.linkLabel.trim();
+  const linkUrl = banner.linkUrl.trim();
+
   return (
     <div className="govuk-phase-banner govuk-!-display-none-print">
       <p className="govuk-phase-banner__content">
-        <strong className="govuk-tag govuk-phase-banner__content__tag">
-          {tag}
-        </strong>
+        {tag && (
+          <strong className="govuk-tag govuk-phase-banner__content__tag">
+            {tag}
+          </strong>
+        )}
         <span className="govuk-phase-banner__text">
-          This is an independent new website (not a government service) — your{" "}
-          <Link className="govuk-link" href="/feedback">
-            feedback
-          </Link>{" "}
-          will help us improve it.
+          {message}
+          {linkLabel && linkUrl && (
+            <>
+              {" "}
+              <Link className="govuk-link govuk-!-font-weight-bold" href={linkUrl}>
+                {linkLabel}
+              </Link>
+            </>
+          )}
         </span>
       </p>
     </div>
   );
-  */
 }

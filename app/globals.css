@@ -571,6 +571,11 @@ body {
   margin-bottom: 0;
 }
 
+/* No banner configured: don't leave an empty band above the page content. */
+.govuk-main-wrapper.app-main--no-banner {
+  padding-top: 15px;
+}
+
 .govuk-breadcrumbs {
   margin-top: 0;
 }
