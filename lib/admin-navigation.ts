@@ -24,8 +24,9 @@ export const ADMIN_NAVIGATION = [
     { path: "page-feedback", label: "Page feedback" }, { path: "bug-reports", label: "Bug reports" },
   ] },
   { title: "Open data", items: [
-    { path: "open-data-downloads", label: "Open-data downloads" },
+    { path: "open-data-corrections", label: "Open-data corrections" },
     { path: "open-data-publication", label: "Open-data publishing" },
+    { path: "open-data-downloads", label: "Open-data downloads" },
   ] },
   { title: "Site management", items: [
     { path: "search", label: "Site search" },

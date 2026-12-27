@@ -76,10 +76,17 @@ const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
+    heading: "Open data",
+    items: [
+      { segment: "open-data-corrections", label: "Open-data corrections" },
+      { segment: "open-data-publication", label: "Open-data publishing" },
+      { segment: "open-data-downloads", label: "Open-data downloads" },
+    ],
+  },
+  {
     heading: "System",
     items: [
       { segment: "analytics", label: "Analytics" },
-      { segment: "open-data-downloads", label: "Open-data downloads" },
       { segment: "site-status", label: "Site status" },
       {
         segment: "",

@@ -1,4 +1,6 @@
+import Link from "next/link";
 import OpenDataPublicationManager from "@/components/admin/OpenDataPublicationManager";
+import { adminPath } from "@/lib/admin-path";
 import { getHubCounts } from "@/lib/open-data/aggregates";
 import { getDatasetPublicationStatuses } from "@/lib/open-data/publication";
 
@@ -39,6 +41,13 @@ export default async function OpenDataPublicationPage() {
       </p>
       <p className="govuk-inset-text">
         Check the record count and available download before publishing. Unpublished datasets are hidden from public listings, dataset pages, downloads and the machine-readable catalogue.
+      </p>
+      <p className="govuk-body">
+        Need to fix a record before publishing?{" "}
+        <Link href={adminPath("open-data-corrections")} className="govuk-link">
+          Use open-data corrections
+        </Link>{" "}
+        to edit county, ward and polling-station data.
       </p>
       <OpenDataPublicationManager initialItems={items} />
     </main>

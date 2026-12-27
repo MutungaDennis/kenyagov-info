@@ -1,3 +1,4 @@
+import { OPEN_DATASETS } from "@/lib/open-data/catalogue";
 import { getOpenDataDownloadAnalytics } from "@/lib/open-data/download-analytics";
 
 export const dynamic = "force-dynamic";
@@ -24,8 +25,14 @@ function formatFilters(filters: Record<string, string | boolean>) {
   return applied.length ? applied.join(" · ") : "All published records";
 }
 
-export default async function OpenDataDownloadsAdminPage() {
-  const analytics = await getOpenDataDownloadAnalytics();
+export default async function OpenDataDownloadsAdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ dataset?: string }>;
+}) {
+  const { dataset: requestedDataset } = await searchParams;
+  const selectedDataset = OPEN_DATASETS.find((dataset) => dataset.slug === requestedDataset) ?? null;
+  const analytics = await getOpenDataDownloadAnalytics(selectedDataset?.slug);
 
   return (
     <main>
@@ -33,6 +40,37 @@ export default async function OpenDataDownloadsAdminPage() {
       <p className="govuk-body-l">
         Monitor successful dataset export requests, the format and filters used, and when each export was generated.
       </p>
+
+      <form method="get" className="govuk-!-margin-bottom-6">
+        <div className="govuk-form-group">
+          <label className="govuk-label govuk-label--s" htmlFor="download-dataset-filter">
+            Filter download totals and recent activity by dataset
+          </label>
+          <select
+            id="download-dataset-filter"
+            name="dataset"
+            className="govuk-select"
+            defaultValue={selectedDataset?.slug ?? ""}
+          >
+            <option value="">All datasets</option>
+            {OPEN_DATASETS.map((dataset) => (
+              <option key={dataset.slug} value={dataset.slug}>
+                {dataset.title}
+              </option>
+            ))}
+          </select>
+        </div>
+        <button type="submit" className="govuk-button govuk-button--secondary govuk-!-margin-bottom-0">
+          Apply filter
+        </button>
+      </form>
+
+      {selectedDataset && (
+        <p className="govuk-body">
+          Showing download activity for <strong>{selectedDataset.title}</strong>. Choose “All datasets” to see
+          every dataset.
+        </p>
+      )}
 
       <div className="admin-task-grid govuk-!-margin-bottom-6">
         <section className="admin-task-card" aria-label="All-time downloads">
@@ -73,7 +111,11 @@ export default async function OpenDataDownloadsAdminPage() {
       <h2 className="govuk-heading-l">Recent downloads</h2>
       <p className="govuk-body-s">Times are shown in East Africa Time. Visitor IP addresses are not collected.</p>
       {analytics.recentDownloads.length === 0 ? (
-        <p className="govuk-inset-text">No dataset downloads have been recorded yet.</p>
+        <p className="govuk-inset-text">
+          {selectedDataset
+            ? `No downloads have been recorded for ${selectedDataset.title} yet.`
+            : "No dataset downloads have been recorded yet."}
+        </p>
       ) : (
         <div className="govuk-table-responsive">
           <table className="govuk-table">

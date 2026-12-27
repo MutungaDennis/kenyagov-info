@@ -46,22 +46,42 @@ export async function getDatasetDownloadCount(dataset: string) {
   return count ?? 0;
 }
 
-export async function getOpenDataDownloadAnalytics() {
+export async function getOpenDataDownloadAnalytics(datasetFilter?: string) {
   await requireAdmin();
   const supabase = createServiceClient();
+  const filterSlug =
+    datasetFilter && OPEN_DATASETS.some((dataset) => dataset.slug === datasetFilter)
+      ? datasetFilter
+      : null;
   const now = Date.now();
   const sevenDaysAgo = new Date(now - 7 * 24 * 60 * 60 * 1000).toISOString();
   const thirtyDaysAgo = new Date(now - 30 * 24 * 60 * 60 * 1000).toISOString();
 
+  let allTimeQuery = supabase
+    .from("open_data_downloads")
+    .select("id", { count: "exact", head: true });
+  let sevenDayQuery = supabase
+    .from("open_data_downloads")
+    .select("id", { count: "exact", head: true });
+  let thirtyDayQuery = supabase
+    .from("open_data_downloads")
+    .select("id", { count: "exact", head: true });
+  let recentQuery = supabase
+    .from("open_data_downloads")
+    .select("id, dataset, format, row_count, filters, created_at");
+
+  if (filterSlug) {
+    allTimeQuery = allTimeQuery.eq("dataset", filterSlug);
+    sevenDayQuery = sevenDayQuery.eq("dataset", filterSlug);
+    thirtyDayQuery = thirtyDayQuery.eq("dataset", filterSlug);
+    recentQuery = recentQuery.eq("dataset", filterSlug);
+  }
+
   const [allTime, lastSevenDays, lastThirtyDays, recent] = await Promise.all([
-    supabase.from("open_data_downloads").select("id", { count: "exact", head: true }),
-    supabase.from("open_data_downloads").select("id", { count: "exact", head: true }).gte("created_at", sevenDaysAgo),
-    supabase.from("open_data_downloads").select("id", { count: "exact", head: true }).gte("created_at", thirtyDaysAgo),
-    supabase
-      .from("open_data_downloads")
-      .select("id, dataset, format, row_count, filters, created_at")
-      .order("created_at", { ascending: false })
-      .limit(100),
+    allTimeQuery,
+    sevenDayQuery.gte("created_at", sevenDaysAgo),
+    thirtyDayQuery.gte("created_at", thirtyDaysAgo),
+    recentQuery.order("created_at", { ascending: false }).limit(100),
   ]);
 
   const failed = [allTime, lastSevenDays, lastThirtyDays, recent].find((result) => result.error);
@@ -76,6 +96,7 @@ export async function getOpenDataDownloadAnalytics() {
   );
 
   return {
+    filteredDataset: filterSlug,
     totalDownloads: allTime.count ?? 0,
     downloadsLastSevenDays: lastSevenDays.count ?? 0,
     downloadsLastThirtyDays: lastThirtyDays.count ?? 0,
