@@ -1,14 +1,20 @@
-import Link from "next/link";
-
-type Props = {
-  tag?: string;
-};
+// The site is no longer in beta. To restore the phase banner, uncomment the
+// import and Props type below, add `{ tag = "Beta" }: Props` to the function
+// signature, and uncomment the return block.
+// import Link from "next/link";
+//
+// type Props = {
+//   tag?: string;
+// };
 
 /**
  * Site-wide GOV.UK phase banner.
  * Mount once in the page template (layout), not on individual pages.
  */
-export default function GovUKPhaseBanner({ tag = "Beta" }: Props) {
+export default function GovUKPhaseBanner() {
+  return null;
+
+  /*
   return (
     <div className="govuk-phase-banner govuk-!-display-none-print">
       <p className="govuk-phase-banner__content">
@@ -25,4 +31,5 @@ export default function GovUKPhaseBanner({ tag = "Beta" }: Props) {
       </p>
     </div>
   );
+  */
 }
