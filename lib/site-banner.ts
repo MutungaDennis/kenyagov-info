@@ -12,27 +12,29 @@ export const SITE_BANNER_CACHE_TAG = "site-banner";
 async function loadSiteBanner(): Promise<SiteBannerConfig> {
   try {
     const { data, error } = await createPublicClient()
-      .from("site_banner")
+      .from("site_banners")
       .select("enabled, tag, message, link_label, link_url")
-      .eq("id", 1)
+      .eq("enabled", true)
+      .order("updated_at", { ascending: false })
+      .limit(1)
       .maybeSingle();
 
     if (error) {
       // Before the SQL migration runs the table may not exist: keep the banner hidden.
       console.error("Could not load the site banner:", error.message);
-      return { ...DEFAULT_SITE_BANNER, enabled: false };
+      return { ...DEFAULT_SITE_BANNER };
     }
 
-    if (!data) return { ...DEFAULT_SITE_BANNER, enabled: false };
+    if (!data) return { ...DEFAULT_SITE_BANNER };
 
     return parseSiteBannerRow(data);
   } catch (error) {
     console.error("Could not load the site banner:", error);
-    return { ...DEFAULT_SITE_BANNER, enabled: false };
+    return { ...DEFAULT_SITE_BANNER };
   }
 }
 
-export const getSiteBanner = unstable_cache(loadSiteBanner, ["site-banner-v1"], {
+export const getSiteBanner = unstable_cache(loadSiteBanner, ["site-banner-v2"], {
   revalidate: 300,
   tags: [SITE_BANNER_CACHE_TAG],
 });
