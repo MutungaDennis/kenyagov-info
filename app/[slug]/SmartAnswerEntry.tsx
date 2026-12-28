@@ -1,6 +1,7 @@
 import Link from "next/link";
 import GovUKBreadcrumbs from "@/components/govuk/Breadcrumbs";
 import ServiceRecency from "@/components/site/ServiceRecency";
+import ServiceVisualiseLink from "@/components/ServiceVisualiseLink";
 
 export default function SmartAnswerEntry({ service }: {
   service: {
@@ -13,6 +14,8 @@ export default function SmartAnswerEntry({ service }: {
     createdAt?: string;
     updatedAt?: string;
     reviewedAt?: string;
+    hasSmartAnswers?: boolean;
+    isVisualizationPublic?: boolean;
   };
 }) {
   return (
@@ -52,6 +55,11 @@ export default function SmartAnswerEntry({ service }: {
               <ul className="govuk-list govuk-list--bullet">{service.requiredDocuments.map((item, index) => <li key={`doc-${index}`}>{item}</li>)}</ul>
             </section>
           ) : null}
+          <ServiceVisualiseLink
+            slug={service.slug}
+            hasSmartAnswers={Boolean(service.hasSmartAnswers)}
+            isVisualizationPublic={Boolean(service.isVisualizationPublic)}
+          />
         </div>
       </div>
     </>

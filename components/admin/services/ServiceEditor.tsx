@@ -12,6 +12,7 @@ import {
 import { CheckboxMultiSelect, ExpandableTextarea } from "./form-controls";
 import InstitutionMultiPicker from "./InstitutionMultiPicker";
 import SmartAnswerBuilder from "./SmartAnswerBuilder";
+import SmartAnswerVisualEditor from "./SmartAnswerVisualEditor";
 import { validateSmartAnswerFlow } from "@/lib/services/smart-answer";
 
 function slugify(input: string): string {
@@ -836,10 +837,19 @@ export default function ServiceEditor({
 
         </>
       ) : (
-        <SmartAnswerBuilder
-          flow={form.smart_answer_flow}
-          onChange={(smart_answer_flow) => set("smart_answer_flow", smart_answer_flow)}
-        />
+        <>
+          <SmartAnswerVisualEditor
+            text={form.smart_answer_text}
+            onTextChange={(value) => set("smart_answer_text", value)}
+            flow={form.smart_answer_flow}
+            isPublic={form.is_visualization_public}
+            onPublicChange={(value) => set("is_visualization_public", value)}
+          />
+          <SmartAnswerBuilder
+            flow={form.smart_answer_flow}
+            onChange={(smart_answer_flow) => set("smart_answer_flow", smart_answer_flow)}
+          />
+        </>
       )}
 
       <div className="govuk-button-group">

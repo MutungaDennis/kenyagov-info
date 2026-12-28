@@ -4,6 +4,7 @@ import { buildPageMetadata } from "@/lib/seo";
 import { getServiceBySlug } from "@/lib/services/queries";
 import { resolveSmartAnswerRoute } from "@/lib/services/smart-answer";
 import { smartAnswerContentToSafeHtml } from "@/lib/services/smart-answer-content";
+import { hasSmartAnswerVisualisation } from "@/lib/smart-answer-graph";
 import GovUKBreadcrumbs from "@/components/govuk/Breadcrumbs";
 import SmartAnswerClientView from "../../SmartAnswerClientView";
 
@@ -40,7 +41,7 @@ export default async function SmartAnswerPage({ params }: PageProps) {
   return (
     <>
       <GovUKBreadcrumbs items={[{ text: "Home", href: "/" }, { text: "Services", href: "/services" }, { text: service.title, href: `/${encodeURIComponent(slug)}` }, { text: "Check your situation" }]} />
-      <SmartAnswerClientView serviceSlug={slug} serviceTitle={service.title} serviceCreatedAt={service._createdAt} serviceUpdatedAt={service._updatedAt} serviceReviewedAt={service.reviewedAt} answerValues={answers} resolution={clientResolution} />
+      <SmartAnswerClientView serviceSlug={slug} serviceTitle={service.title} serviceCreatedAt={service._createdAt} serviceUpdatedAt={service._updatedAt} serviceReviewedAt={service.reviewedAt} hasSmartAnswers={hasSmartAnswerVisualisation(service)} isVisualizationPublic={Boolean(service.is_visualization_public)} answerValues={answers} resolution={clientResolution} />
     </>
   );
 }

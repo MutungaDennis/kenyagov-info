@@ -92,6 +92,17 @@ export async function POST(request: NextRequest) {
       smartAnswerFlow = normalizeSmartAnswerFlow(payload.smart_answer_flow);
     }
 
+    const rawSmartAnswerText =
+      typeof payload.smart_answer_text === "string" ? payload.smart_answer_text : "";
+    if (rawSmartAnswerText.length > 50000) {
+      return NextResponse.json(
+        { success: false, error: "Plain-text Smart Answer logic must be 50,000 characters or fewer." },
+        { status: 400 },
+      );
+    }
+    const smartAnswerText = rawSmartAnswerText.trim();
+    const isVisualizationPublic = payload.is_visualization_public === true;
+
     if (!title || !slugRaw || !summary) {
       return NextResponse.json(
         { success: false, error: "title, slug and summary are required" },
@@ -223,6 +234,8 @@ export async function POST(request: NextRequest) {
       slug: { _type: "slug" as const, current: slugRaw },
       template_type: templateType,
       smart_answer_flow: smartAnswerFlow,
+      smart_answer_text: smartAnswerText || null,
+      is_visualization_public: isVisualizationPublic,
       summary,
       body: toBodyBlocks(payload.body, payload.bodyParagraphs),
       status: payload.status === "draft" ? "draft" : "published",
