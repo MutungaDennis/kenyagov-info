@@ -39,6 +39,8 @@ export interface SmartAnswerFlow {
 export type ServiceFormState = {
   template_type: "default" | "smart_answer";
   smart_answer_flow: SmartAnswerFlow;
+  smart_answer_text: string;
+  is_visualization_public: boolean;
   _id?: string;
   title: string;
   slug: string;
@@ -127,6 +129,8 @@ export function emptyServiceForm(): ServiceFormState {
   return {
     template_type: "default",
     smart_answer_flow: { questions: [], results: [] },
+    smart_answer_text: "",
+    is_visualization_public: false,
     title: "",
     slug: "",
     summary: "",
@@ -212,6 +216,8 @@ export function detailToForm(data: Record<string, unknown>): ServiceFormState {
     smart_answer_flow: d.smart_answer_flow && typeof d.smart_answer_flow === "object"
       ? d.smart_answer_flow as SmartAnswerFlow
       : { questions: [], results: [] },
+    smart_answer_text: String(d.smart_answer_text || ""),
+    is_visualization_public: d.is_visualization_public === true,
     title: String(d.title || ""),
     slug: String(d.slug?.current || d.slug || ""),
     summary: String(d.summary || ""),
@@ -309,6 +315,8 @@ export function formToPayload(form: ServiceFormState) {
     _id: form._id,
     template_type: form.template_type,
     smart_answer_flow: form.template_type === "smart_answer" ? form.smart_answer_flow : null,
+    smart_answer_text: form.smart_answer_text,
+    is_visualization_public: form.is_visualization_public,
     title: form.title,
     slug: form.slug,
     summary: form.summary,

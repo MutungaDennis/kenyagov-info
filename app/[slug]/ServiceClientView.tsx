@@ -10,6 +10,7 @@ import GovUKSummaryList from "@/components/govuk/SummaryList";
 import FromAttribution from "@/components/site/FromAttribution";
 import ServiceRecency from "@/components/site/ServiceRecency";
 import ServicePortableText from "@/components/sanity/ServicePortableText";
+import ServiceVisualiseLink from "@/components/ServiceVisualiseLink";
 import SmartAnswerEntry from "./SmartAnswerEntry";
 import type { SmartAnswerFlow } from "@/components/admin/services/types";
 
@@ -28,6 +29,8 @@ export interface ServiceClientViewProps {
     slug?: string;
     template_type?: "default" | "smart_answer";
     smart_answer_flow?: SmartAnswerFlow | null;
+    smart_answer_text?: string | null;
+    is_visualization_public?: boolean;
     summary: string;
     body?: unknown;
     reviewedAt?: string;
@@ -170,7 +173,8 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
   }
 
   if (service.template_type === "smart_answer") {
-    return <SmartAnswerEntry service={{ title: service.title, summary: service.summary, slug: service.slug || "", publicWarnings: service.publicWarnings, beforeYouStart: service.beforeYouStart, requiredDocuments: service.requiredDocuments, createdAt: service._createdAt, updatedAt: service._updatedAt, reviewedAt: service.reviewedAt }} />;
+    const hasSmartAnswers = Boolean(service.smart_answer_text?.trim() || service.smart_answer_flow?.questions?.length);
+    return <SmartAnswerEntry service={{ title: service.title, summary: service.summary, slug: service.slug || "", publicWarnings: service.publicWarnings, beforeYouStart: service.beforeYouStart, requiredDocuments: service.requiredDocuments, createdAt: service._createdAt, updatedAt: service._updatedAt, reviewedAt: service.reviewedAt, hasSmartAnswers, isVisualizationPublic: Boolean(service.is_visualization_public) }} />;
   }
 
   const breadcrumbItems = [
@@ -977,6 +981,12 @@ export default function ServiceClientView({ service }: ServiceClientViewProps) {
                 </ServiceLink>
             </div>
           )}
+
+          <ServiceVisualiseLink
+            slug={service.slug || ""}
+            hasSmartAnswers={Boolean(service.smart_answer_text?.trim())}
+            isVisualizationPublic={Boolean(service.is_visualization_public)}
+          />
         </div>
       </div>
     </>

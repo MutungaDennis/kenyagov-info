@@ -13,6 +13,8 @@ const SERVICE_EXTENSION_FIELDS = [
   "gazette_reference",
   "template_type",
   "smart_answer_flow",
+  "smart_answer_text",
+  "is_visualization_public",
   "public_warnings",
 ] as const;
 

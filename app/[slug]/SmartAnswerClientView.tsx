@@ -3,6 +3,7 @@
 import Link from "next/link";
 import ExternalLinkIcon from "@/components/govuk/ExternalLinkIcon";
 import ServiceRecency from "@/components/site/ServiceRecency";
+import ServiceVisualiseLink from "@/components/ServiceVisualiseLink";
 import { useRouter } from "next/navigation";
 import { useState, useRef, useEffect, type FormEvent } from "react";
 import type { SmartAnswerNode, SmartAnswerResult } from "@/components/admin/services/types";
@@ -14,6 +15,8 @@ type Props = {
   serviceCreatedAt?: string;
   serviceUpdatedAt?: string;
   serviceReviewedAt?: string;
+  hasSmartAnswers?: boolean;
+  isVisualizationPublic?: boolean;
   answerValues: string[];
   resolution: SmartAnswerResolution | (Extract<SmartAnswerResolution, { kind: "result" }> & { resultHtml: string });
 };
@@ -305,12 +308,14 @@ function QuestionPage({ serviceSlug, serviceTitle, answerValues, question, histo
   );
 }
 
-function ResultPage({ serviceSlug, serviceTitle, serviceCreatedAt, serviceUpdatedAt, serviceReviewedAt, result, resultHtml, history }: {
+function ResultPage({ serviceSlug, serviceTitle, serviceCreatedAt, serviceUpdatedAt, serviceReviewedAt, hasSmartAnswers, isVisualizationPublic, result, resultHtml, history }: {
   serviceSlug: string;
   serviceTitle: string;
   serviceCreatedAt?: string;
   serviceUpdatedAt?: string;
   serviceReviewedAt?: string;
+  hasSmartAnswers?: boolean;
+  isVisualizationPublic?: boolean;
   result: SmartAnswerResult;
   resultHtml: string;
   history: SmartAnswerHistoryEntry[];
@@ -350,13 +355,18 @@ function ResultPage({ serviceSlug, serviceTitle, serviceCreatedAt, serviceUpdate
         </section>
         <AnswerSummary serviceSlug={serviceSlug} answers={history} />
         <p className="govuk-body"><Link href={`/${encodeURIComponent(serviceSlug)}`} className="govuk-link">Return to the service guide</Link></p>
+        <ServiceVisualiseLink
+          slug={serviceSlug}
+          hasSmartAnswers={Boolean(hasSmartAnswers)}
+          isVisualizationPublic={Boolean(isVisualizationPublic)}
+        />
         <ServiceRecency createdAt={serviceCreatedAt} updatedAt={serviceUpdatedAt} reviewedAt={serviceReviewedAt} />
       </div>
     </div>
   );
 }
 
-export default function SmartAnswerClientView({ serviceSlug, serviceTitle, serviceCreatedAt, serviceUpdatedAt, serviceReviewedAt, answerValues, resolution }: Props) {
+export default function SmartAnswerClientView({ serviceSlug, serviceTitle, serviceCreatedAt, serviceUpdatedAt, serviceReviewedAt, hasSmartAnswers, isVisualizationPublic, answerValues, resolution }: Props) {
   if (resolution.kind === "invalid") {
     return (
       <div className="govuk-grid-row">
@@ -375,7 +385,7 @@ export default function SmartAnswerClientView({ serviceSlug, serviceTitle, servi
 
   if (resolution.kind === "result") {
     const resultHtml = "resultHtml" in resolution ? resolution.resultHtml : "";
-    return <ResultPage serviceSlug={serviceSlug} serviceTitle={serviceTitle} serviceCreatedAt={serviceCreatedAt} serviceUpdatedAt={serviceUpdatedAt} serviceReviewedAt={serviceReviewedAt} result={resolution.result} resultHtml={resultHtml} history={resolution.history} />;
+    return <ResultPage serviceSlug={serviceSlug} serviceTitle={serviceTitle} serviceCreatedAt={serviceCreatedAt} serviceUpdatedAt={serviceUpdatedAt} serviceReviewedAt={serviceReviewedAt} hasSmartAnswers={hasSmartAnswers} isVisualizationPublic={isVisualizationPublic} result={resolution.result} resultHtml={resultHtml} history={resolution.history} />;
   }
 
   if (resolution.kind === "end") {
@@ -388,6 +398,11 @@ export default function SmartAnswerClientView({ serviceSlug, serviceTitle, servi
           <p className="govuk-body">No further steps are available for this answer.</p>
           <AnswerSummary serviceSlug={serviceSlug} answers={resolution.history} />
           <p className="govuk-body"><Link href={`/${encodeURIComponent(serviceSlug)}/smart-answer`} className="govuk-button">Start again</Link></p>
+          <ServiceVisualiseLink
+            slug={serviceSlug}
+            hasSmartAnswers={Boolean(hasSmartAnswers)}
+            isVisualizationPublic={Boolean(isVisualizationPublic)}
+          />
         </div>
       </div>
     );
