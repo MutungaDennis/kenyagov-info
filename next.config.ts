@@ -70,6 +70,10 @@ const nextConfig: NextConfig = {
   // Resolve pdfjs-dist from node_modules at runtime.
   serverExternalPackages: ["pdfjs-dist"],
 
+  // Supabase reads are bounded (lib/supabase/fetch.ts); give slow-but-working
+  // pages more headroom than Next's 60s default before the worker gives up.
+  staticPageGenerationTimeout: 120,
+
   // ==========================================
   // SUPABASE STORAGE IMAGES
   // ==========================================

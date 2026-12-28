@@ -11,6 +11,7 @@ import { isAdminUserId } from "@/lib/supabase/admin-access";
 import { isPublicSupabaseConfigured } from "@/lib/supabase/public";
 import { hasServiceRoleKey } from "@/lib/supabase/service";
 import { resolveSupabasePublicEnv } from "@/lib/supabase/env";
+import { supabaseFetch } from "@/lib/supabase/fetch";
 
 /**
  * Creates a request-scoped Supabase client using the current request cookies.
@@ -27,6 +28,10 @@ export async function createClient(): Promise<SupabaseClient> {
     supabaseUrl,
     supabasePublicKey,
     {
+      global: {
+        fetch: supabaseFetch,
+      },
+
       cookies: {
         getAll() {
           return cookieStore.getAll();

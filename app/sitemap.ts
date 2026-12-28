@@ -3,6 +3,7 @@ import { sections as hgwSections } from './how-government-works/_shared';
 import { sections as hpmSections } from './how-public-money-works/_shared';
 import { MetadataRoute } from 'next';
 import { createPublicClient } from '@/lib/supabase/public';
+import { supabaseFetch } from '@/lib/supabase/fetch';
 import {
   hasRealSupabasePublicEnv,
   resolveSupabasePublicEnv,
@@ -123,7 +124,7 @@ async function fetchSlugsViaRest(
       const qs = new URLSearchParams();
       qs.set('select', 'slug,updated_at');
       const url = `${env.url}/rest/v1/${table}?${qs.toString()}${queryExtra ? `&${queryExtra}` : ''}`;
-      const res = await fetch(url, {
+      const res = await supabaseFetch(url, {
         headers: {
           apikey: env.key,
           Authorization: `Bearer ${env.key}`,
