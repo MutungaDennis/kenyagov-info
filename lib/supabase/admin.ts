@@ -9,6 +9,7 @@
 
 import "server-only";
 import { createClient } from '@supabase/supabase-js';
+import { supabaseFetch } from '@/lib/supabase/fetch';
 
 function getAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -22,6 +23,9 @@ function getAdminClient() {
     auth: {
       autoRefreshToken: false,
       persistSession: false,
+    },
+    global: {
+      fetch: supabaseFetch,
     },
   });
 }

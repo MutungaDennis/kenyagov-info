@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createPublicClient } from "@/lib/supabase/public";
+import { isBuildPhase } from "@/lib/supabase/fetch";
 
 export type ContentTable = "government_services" | "service_categories" | "service_providers" | "service_link_phrases";
 export type ContentDocument = { _id: string; _createdAt?: string; _updatedAt?: string; [key: string]: unknown };
@@ -43,14 +44,27 @@ export async function listContent<T = ContentDocument>(table: ContentTable, db: 
   const rows: T[] = [];
   for (let offset = 0; ; offset += 500) {
     const { data, error } = await db.from(table).select("*").order("id").range(offset, offset + 499);
-    if (error) throw error;
+    if (error) {
+      // A build must still finish when Supabase is unreachable; pages render their empty state and revalidate later.
+      if (isBuildPhase()) {
+        console.error(`[content] Could not read ${table} while prerendering:`, error.message);
+        return rows;
+      }
+      throw error;
+    }
     for (const row of data || []) rows.push(rowToDocument(row) as T);
     if (!data || data.length < 500) return rows;
   }
 }
 export async function getContent<T = ContentDocument>(table: ContentTable, column: "id" | "slug", value: string, db: SupabaseClient = createPublicClient()): Promise<T | null> {
   const { data, error } = await db.from(table).select("*").eq(column, value).maybeSingle();
-  if (error) throw error;
+  if (error) {
+    if (isBuildPhase()) {
+      console.error(`[content] Could not read ${table} while prerendering:`, error.message);
+      return null;
+    }
+    throw error;
+  }
   return data ? rowToDocument(data) as T : null;
 }
 export async function saveContent(table: ContentTable, document: Record<string, unknown>, db: SupabaseClient) {

@@ -15,6 +15,7 @@ import {
   resolveSupabasePublicEnv,
   type SupabasePublicEnv,
 } from "@/lib/supabase/env";
+import { supabaseFetch } from "@/lib/supabase/fetch";
 
 let publicClient: SupabaseClient | null = null;
 let publicClientKey: string | null = null;
@@ -55,6 +56,7 @@ export function createPublicClient(): SupabaseClient {
     global: {
       // Keep edge requests lean
       headers: { "X-Client-Info": "citizenguide-public" },
+      fetch: supabaseFetch,
     },
   });
   publicClientKey = cacheKey;

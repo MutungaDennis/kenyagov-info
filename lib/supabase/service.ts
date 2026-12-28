@@ -14,6 +14,8 @@ import {
   type SupabaseClient,
 } from "@supabase/supabase-js";
 
+import { supabaseFetch } from "@/lib/supabase/fetch";
+
 export function getSupabaseUrl(): string {
   const url =
     process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
@@ -99,6 +101,7 @@ export function createServiceClient(): SupabaseClient {
           "X-Client-Info":
             "citizenguide-admin-server",
         },
+        fetch: supabaseFetch,
       },
     },
   );

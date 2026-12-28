@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createPublicClient } from "@/lib/supabase/public";
+import { isBuildPhase } from "@/lib/supabase/fetch";
 import { getContent, listContent } from "@/lib/content/store";
 
 // --- NEW GOV.UK TYPES ---
@@ -105,7 +106,13 @@ export async function serviceCategoryLinks(db: SupabaseClient = createPublicClie
   const rows: CategoryLink[] = [];
   for (let offset = 0; ; offset += 500) {
     const { data, error } = await db.from("service_category_links").select("*").order("category_id").order("service_id").order("heading").range(offset, offset + 499);
-    if (error) throw error;
+    if (error) {
+      if (isBuildPhase()) {
+        console.error("[services] Could not read service_category_links while prerendering:", error.message);
+        return rows;
+      }
+      throw error;
+    }
     rows.push(...(data || []));
     if (!data || data.length < 500) return rows;
   }
