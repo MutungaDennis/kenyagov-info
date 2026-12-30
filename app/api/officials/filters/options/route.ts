@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { buildEdgeCacheHeaders } from '@/lib/search/cache-key';
 import {
   getAllCounties,
   getAllParties,
@@ -35,7 +36,7 @@ export async function GET() {
         title: p.title,
         level: p.level,
       })),
-    });
+    }, { headers: buildEdgeCacheHeaders(['officials', 'officials-filters']) });
   } catch (error) {
     console.error('API error:', error);
     return NextResponse.json(

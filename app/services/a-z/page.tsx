@@ -4,6 +4,8 @@ import PageIntro from "@/components/site/PageIntro";
 import ChevronLinkList from "@/components/site/ChevronLinkList";
 import { getServiceDirectory } from "@/lib/services/queries";
 
+export const revalidate = 3600;
+
 export const metadata: Metadata = {
   title: "Services A to Z",
   description:

@@ -24,8 +24,8 @@ const publicCacheHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
   "Access-Control-Allow-Headers": "Accept, Content-Type",
-  "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=3600",
-  "Cloudflare-CDN-Cache-Control": "public, max-age=300, stale-while-revalidate=3600",
+  "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=3600, stale-if-error=86400",
+  "Cloudflare-CDN-Cache-Control": "public, max-age=300, stale-while-revalidate=3600, stale-if-error=86400",
   Vary: "Accept-Encoding",
 };
 

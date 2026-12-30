@@ -2,6 +2,7 @@ import "server-only";
 import { createPublicClient } from "@/lib/supabase/public";
 import { collectExportRows, rowsToCsv, rowsToXml } from "./export-format";
 import { recordOpenDataDownload } from "./download-analytics";
+import { buildEdgeCacheHeaders } from "@/lib/search/cache-key";
 import { isOpenDatasetPublished } from "./publication";
 
 // Only the five previously published exports. Never accept a table/column from the URL.
@@ -67,7 +68,7 @@ export async function datasetExport(request: Request, dataset: ExportDataset) {
     const headers = {
       "Content-Type": format === "csv" ? "text/csv; charset=utf-8" : format === "xml" ? "application/xml; charset=utf-8" : "application/json; charset=utf-8",
       "Content-Disposition": `attachment; filename="kenya-${dataset}-${generated.slice(0, 10)}.${format}"`,
-      "Cache-Control": "no-store",
+      ...buildEdgeCacheHeaders(["open-data", "exports", `export-${dataset}`]),
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Expose-Headers": "Content-Disposition, X-Total-Count, X-Generated-At, Link",
       "X-Content-Type-Options": "nosniff",

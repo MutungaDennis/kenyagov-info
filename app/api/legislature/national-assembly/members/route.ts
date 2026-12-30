@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { fetchNationalAssemblyMembers } from "@/lib/legislature/members";
+import { buildEdgeCacheHeaders } from "@/lib/search/cache-key";
 import { isPublicSupabaseConfigured } from "@/lib/supabase/public";
 
 /** Runtime-only: never bake a roster at Cloudflare build (env is placeholder there). */
@@ -24,9 +25,7 @@ export async function GET() {
     return NextResponse.json(
       { success: true, data, total: data.length },
       {
-        headers: {
-          "Cache-Control": "private, no-store",
-        },
+        headers: buildEdgeCacheHeaders(["legislature", "members", "national-assembly"]),
       },
     );
   } catch (e) {

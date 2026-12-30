@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDatasetMetadata } from "@/lib/open-data/catalogue";
 import { DATA_COLLECTIONS } from "@/lib/open-data/collections";
+import { buildEdgeCacheHeaders } from "@/lib/search/cache-key";
 import { getPublishedOpenDatasets } from "@/lib/open-data/publication";
 
 export const dynamic = "force-dynamic";
@@ -68,6 +69,11 @@ export async function GET() {
       collections,
       datasets: datasetRecords,
     },
-    { headers: { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" } },
+    {
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        ...buildEdgeCacheHeaders(["open-data", "datasets"]),
+      },
+    },
   );
 }

@@ -1,10 +1,4 @@
-﻿'use client';
-
-import Link from "next/link";
-import GovUKBreadcrumbs from "@/components/govuk/Breadcrumbs";
-
-
-export default function SitemapPage() {
+﻿export default function SitemapPage() {
   return (
     <>
     
