@@ -1,11 +1,8 @@
-'use client';
-
-import { useMemo } from 'react';
 import Link from 'next/link';
 import GovUKBreadcrumbs from '@/components/govuk/Breadcrumbs';
 import LastUpdated from '@/components/govuk/LastUpdated';
 import PrintPageButton from '@/components/govuk/PrintPageButton';
-import { holidays, Holiday } from '@/lib/data/holidays';
+import { Holiday } from '@/lib/data/holidays';
 import {
   getHolidayHighlight,
   getUpcomingHolidaysThisYear,
@@ -79,12 +76,12 @@ export default function HolidaysPage() {
   const nextYear = currentYear + 1;
   const yearAfterNext = currentYear + 2;
 
-  const highlight = useMemo(() => getHolidayHighlight(), []);
-  const upcomingThisYear = useMemo(() => getUpcomingHolidaysThisYear(), []);
-  const pastThisYear = useMemo(() => getPastHolidaysThisYear(), []);
-  const nextYearHolidays = useMemo(() => getHolidaysForYear(nextYear), [nextYear]);
-  const yearAfterNextHolidays = useMemo(() => getHolidaysForYear(yearAfterNext), [yearAfterNext]);
-  const pastYears = useMemo(() => getPastYearsRange(2020), []);
+  const highlight = getHolidayHighlight();
+  const upcomingThisYear = getUpcomingHolidaysThisYear();
+  const pastThisYear = getPastHolidaysThisYear();
+  const nextYearHolidays = getHolidaysForYear(nextYear);
+  const yearAfterNextHolidays = getHolidaysForYear(yearAfterNext);
+  const pastYears = getPastYearsRange(2020);
   const highlightHoliday = highlight?.holiday ?? null;
 
   return (
