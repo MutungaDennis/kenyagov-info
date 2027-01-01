@@ -1,8 +1,9 @@
 import { buildPageMetadata } from "@/lib/seo";
 
 export const metadata = buildPageMetadata({
-  title: "Support",
-  description: "Get help using CitizenGuide.KE.",
+  title: "Support CitizenGuide.KE",
+  description:
+    "Support independent, ad-free Kenyan civic guides. Funded by readers—not political parties, government ministries, or foreign donor agendas.",
   path: "/support",
 });
 
